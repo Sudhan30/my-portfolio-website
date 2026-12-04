@@ -1,7 +1,0 @@
-{
-  "title": "Building a production K3s blog",
-  "date": "2025-09-15",
-  "summary": "From a mini PC to a GitOps platform: the architecture, monitoring, and lessons behind the cluster my projects run on.",
-  "url": "https://blog.sudharsana.dev/post/k3s-blog-architecture",
-  "order": 3
-}
