@@ -2,14 +2,14 @@
   .vb-step .vb-row { fill: var(--panel); stroke: var(--ink-2); }
   .vb-step .vb-pill { fill: var(--page); stroke: var(--ink-3); }
   .vb-step[data-state="active"] .vb-row { stroke: var(--fig-a); stroke-width: 3; }
-  .vb-step[data-state="pass"] .vb-pill { fill: var(--fig-ok-tint); stroke: var(--accent); }
+  .vb-step[data-state="pass"] .vb-pill { fill: var(--fig-ok-tint); stroke: var(--ink); }
   .vb-step[data-state="fail"] .vb-row { fill: var(--fig-bad-tint); stroke: var(--fig-c); stroke-dasharray: 7 5; }
   .vb-step[data-state="fail"] .vb-pill { fill: var(--page); stroke: var(--fig-c); stroke-width: 3; }
   .vb-step[data-state="skip"] .vb-pill { stroke-dasharray: 2 4; }
   .vb-step[data-state="pending"] .vb-pill, .vb-step[data-state="active"] .vb-pill { stroke-dasharray: 5 4; }
   .vb-step[data-state="skip"] text { fill: var(--ink-3); }
   .vb-outcome-box { fill: var(--panel); stroke: var(--ink-2); }
-  .vb-outcome[data-tone="ok"] .vb-outcome-box { fill: var(--fig-ok-tint); stroke: var(--accent); }
+  .vb-outcome[data-tone="ok"] .vb-outcome-box { fill: var(--fig-ok-tint); stroke: var(--ink); }
   .vb-outcome[data-tone="alert"] .vb-outcome-box { fill: var(--fig-bad-tint); stroke: var(--fig-c); stroke-dasharray: 7 5; }
   .vb-outcome, .vb-now { transform-box: fill-box; transform-origin: center; }
   .vb-silent, .play[data-choice="silent"] .vb-steps { display: none; }

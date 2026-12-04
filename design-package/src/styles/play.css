@@ -4,26 +4,33 @@
  * and no shadows.
  *
  * Figure SVG conventions (every figure follows them):
- *   viewBox 600 wide (height as needed, at most 560). Primary labels are 22
+ *   viewBox 600 wide (height as needed, at most 600, which includes the one row a
+ *   dashed outline label may need). Primary labels are 22
  *   units or larger and secondary text 20 or larger, so text stays near 12px at
  *   phone width. Colour comes only from the classes below, which read the tokens
  *   (--ink, --ink-2, --ink-3, --panel, --rule, --accent, --fig-a, --fig-b,
  *   --fig-c); no SVG attribute, style string or script carries a colour.
- *   Categories never differ by colour alone: an "ok" state is solid, a "bad"
- *   state is dashed and amber, and every state also carries a word or a mark.
+ *   Green stays out of figures (it marks the primary action and public
+ *   evidence). Categories never differ by colour alone: an "ok" state is a solid
+ *   ink stroke, a "bad" state is dashed and amber, and every state also carries
+ *   a word or a mark. Type: 22 units for primary labels and values, 20 for the
+ *   rest; nothing larger.
  *   Rounded rects use rx 4 to 6. Anything that moves is a <g> with no transform
  *   attribute, moved only by run.tween(). Ids are prefixed with the figure id.
  */
 @layer components {
-  .play { --fig-ok-tint: var(--accent-tint); --fig-bad-tint: color-mix(in srgb, var(--fig-c) 14%, var(--page)); --fig-info-tint: color-mix(in srgb, var(--fig-a) 12%, var(--page)); }
+  .play { --fig-ok-tint: var(--page); --fig-bad-tint: color-mix(in srgb, var(--fig-c) 14%, var(--page)); --fig-info-tint: color-mix(in srgb, var(--fig-a) 12%, var(--page)); }
 
   /* Frame: the preview panel, widened to hold a stage and a notes panel */
-  .play.preview { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); grid-template-areas: 'label label' 'head head' 'stage notes' 'caption caption'; column-gap: var(--s-6); row-gap: 0; padding: var(--s-6); }
+  .play.preview { display: grid; grid-template-columns: minmax(0, min(540px, 55%)) minmax(0, 1fr); grid-template-areas: 'label label' 'head head' 'stage notes' 'caption caption'; column-gap: var(--s-6); row-gap: 0; padding: var(--s-6); }
   .play .preview-label { grid-area: label; margin-bottom: var(--s-4); }
   .play-head { grid-area: head; display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s-6); margin-bottom: var(--s-4); }
   .play-controls { min-width: 0; }
   .play-title { font-size: var(--fs-section); line-height: var(--lh-section); font-weight: var(--fw-section); }
   .play-intro { max-width: 62ch; margin-top: var(--s-2); color: var(--ink-2); }
+  /* The instruction to pick needs the chips, so it shows only once the script has enhanced the figure */
+  .play:not([data-enhanced]) .play-howto, .play[data-enhanced] .play-static { display: none; }
+  .play code { font-family: var(--font-mono); font-size: inherit; font-variant-numeric: tabular-nums; }
   .play .scenario-controls { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-4) 0 0; }
   .play .scenario-choice { display: flex; align-items: center; gap: var(--s-2); min-height: var(--target); padding: 0 var(--s-3); background: var(--page); border: 1px solid var(--rule); border-radius: var(--r-panel); font-size: var(--fs-meta); line-height: var(--lh-meta); font-weight: var(--fw-meta); color: var(--ink-2); cursor: pointer; }
   .play .scenario-choice input { width: 18px; height: 18px; margin: 0; flex-shrink: 0; accent-color: var(--accent); }
@@ -39,7 +46,7 @@
   .play-again:focus-visible { outline-offset: 2px; }
 
   .play-stage { grid-area: stage; min-width: 0; align-self: start; }
-  .play-stage svg { width: 100%; height: auto; font-family: var(--font-sans); fill: var(--ink); }
+  .play-stage svg { display: block; width: 100%; max-width: 600px; height: auto; font-family: var(--font-sans); fill: var(--ink); }
   :where(.play-stage svg) .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
   .play-notes { grid-area: notes; min-width: 0; align-self: start; padding: var(--s-5); background: var(--panel); border: 1px solid var(--rule); border-radius: var(--r-panel); }
   .play-notes .scenario-explanation + .scenario-explanation { margin-top: var(--s-5); }
@@ -48,7 +55,7 @@
   .play-notes .tradeoff { margin-top: var(--s-3); padding: var(--s-3) 0 0; border-left: 0; border-top: 1px solid var(--rule); font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--ink-2); }
   .play-caption { grid-area: caption; margin-top: var(--s-4); font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--ink-3); }
   .play:not([data-enhanced]) .scenario-controls, .play:not([data-enhanced]) .play-again { display: none; }
-  .play [data-fade] { transition: opacity 280ms ease, fill 280ms ease, stroke 280ms ease; }
+  .play [data-fade] { transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1), fill 280ms cubic-bezier(0.22, 1, 0.36, 1), stroke 280ms cubic-bezier(0.22, 1, 0.36, 1); }
 
   /* Figure colour vocabulary: fills, strokes and the one dash pattern */
   :where(.play-stage svg) .fl-page { fill: var(--page); }
@@ -63,13 +70,17 @@
   :where(.play-stage svg) .s-strong { stroke: var(--ink); }
   :where(.play-stage svg) .s-soft { stroke: var(--rule); }
   :where(.play-stage svg) .s-page { stroke: var(--page); }
-  :where(.play-stage svg) .s-ok { stroke: var(--accent); }
+  :where(.play-stage svg) .s-ok { stroke: var(--ink); }
   :where(.play-stage svg) .s-bad { stroke: var(--fig-c); }
   :where(.play-stage svg) .s-info { stroke: var(--fig-a); }
   :where(.play-stage svg) .dash { stroke-dasharray: 7 5; }
   :where(.play-stage svg) .ghost { fill: none; stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 5 5; opacity: .55; pointer-events: none; }
   :where(.play-stage svg) .ghost-label { fill: var(--ink-3); font-size: 20px; }
 
+  /* From 1081px the drawing stops at 540px, so 20 units read at 18px and 22 at about 20px, and the notes take the width */
+  @media (min-width: 1081px) {
+    .play-stage svg { max-width: 540px; }
+  }
   @media (max-width: 1080px) {
     .play.preview { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'label' 'head' 'stage' 'notes' 'caption'; }
     .play-notes { margin-top: var(--s-4); }
@@ -82,6 +93,10 @@
     .play-head { flex-direction: column; gap: var(--s-3); }
     .play-again { align-self: flex-start; }
     .play-notes { padding: var(--s-4); }
+  }
+  /* Reduced motion settles at once: no fades on fills, strokes or opacity anywhere in a figure */
+  @media (prefers-reduced-motion: reduce) {
+    .play, .play * { transition: none !important; }
   }
   @media (forced-colors: active) {
     .play-again, .play .scenario-choice { border: 2px solid ButtonText; }
