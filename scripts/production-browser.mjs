@@ -61,12 +61,22 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
     page.on('pageerror', (error) => item.pageErrors.push(error.message));
     page.on('request', (req) => { if (!req.url().startsWith(base)) item.externalRequests.push(req.url()); });
 
+    // A revisit may legitimately return 304 from a CDN. Accept it only for a URL this context already loaded with 200.
+    const loaded = new Set();
+    async function visit(url, expected) {
+      const response = await page.goto(url);
+      const status = response.status();
+      const revisit = expected === 200 && status === 304 && loaded.has(url);
+      assert.ok(status === expected || revisit, `${url}: expected ${expected}, got ${status}`);
+      if (status === 200) loaded.add(url);
+      return response;
+    }
+
     for (const width of [320, 375, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 1000 });
       for (const route of [...routes, missing]) {
         const notFound = route === missing;
-        const response = await page.goto(base + route);
-        assert.equal(response.status(), notFound ? 404 : 200, route);
+        await visit(base + route, notFound ? 404 : 200);
         await page.evaluate(() => document.fonts.ready);
         await noOverflow(page, `${width} ${route}`);
         assert.equal(await page.locator('h1').count(), 1, `${route}: one h1`);
