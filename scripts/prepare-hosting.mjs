@@ -7,8 +7,10 @@ const pages=(await readdir('build',{recursive:true})).filter(path=>path.endsWith
 const hashes=new Set();
 for(const path of pages) {
   const html=await readFile('build/'+path,'utf8');
-  for(const match of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)) {
-    if(match[1].trim()) hashes.add(`'sha256-${createHash('sha256').update(match[1]).digest('base64')}'`);
+  for(const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
+    if(!match[2].trim()) continue;
+    if(!/\btype="application\/ld\+json"/.test(match[1])) throw new Error(`${path}: inline script that is not JSON-LD; the CSP would need a hash for it`);
+    hashes.add(`'sha256-${createHash('sha256').update(match[2]).digest('base64')}'`);
   }
 }
 const csp=`default-src 'none'; script-src 'self' ${[...hashes].join(' ')}; style-src 'self'; style-src-attr 'none'; font-src 'self'; img-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'`;
