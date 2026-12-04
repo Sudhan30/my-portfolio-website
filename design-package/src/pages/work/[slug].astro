@@ -1,12 +1,13 @@
 ---
 import '../../styles/case.css';
 import { getCollection, render, type CollectionEntry } from 'astro:content';
-import { site } from '../../content/site';
+import { site, monthYear } from '../../content/site';
 import { edges, nodes } from '../../content/lineage';
 import Base from '../../layouts/Base.astro';
 import ProfileHeader from '../../components/catalog/ProfileHeader.astro';
 import Evidence from '../../components/catalog/Evidence.astro';
-import PreviewPanel from '../../components/catalog/PreviewPanel.astro';
+import MetaRail from '../../components/catalog/MetaRail.astro';
+import type { RailRow } from '../../components/catalog/MetaRail.astro';
 import AskAccount from '../../components/figures/AskAccount.astro';
 import ResolveRecords from '../../components/figures/ResolveRecords.astro';
 import FollowClick from '../../components/figures/FollowClick.astro';
@@ -34,64 +35,89 @@ const index = all.findIndex(item => item.id === story.id);
 const previous = index > 0 ? all[index - 1] : undefined;
 const next = index < all.length - 1 ? all[index + 1] : undefined;
 
-// Related: walk the lineage from this case's node, stopping at the next case.
+// Related: follow the lineage from this case's node in each direction, stopping at the next case.
+// A case reached downstream is one this case feeds; one reached upstream is one it is built on.
 const caseOf = (href?: string) => href?.match(/^\/work\/([a-z-]+)\/$/)?.[1];
 const start = nodes.filter(node => caseOf(node.href) === story.id).map(node => node.id);
-const seen = new Set(start);
-const found = new Set<string>();
-const queue = [...start];
-while (queue.length) {
-  const id = queue.shift()!;
-  for (const edge of edges) {
-    const other = edge.from === id ? edge.to : edge.to === id ? edge.from : undefined;
-    if (!other || seen.has(other)) continue;
-    seen.add(other);
-    const slug = caseOf(nodes.find(node => node.id === other)?.href);
-    if (slug) found.add(slug); else queue.push(other);
+const reach = (forward: boolean) => {
+  const seen = new Set(start);
+  const found = new Set<string>();
+  const queue = [...start];
+  while (queue.length) {
+    const id = queue.shift()!;
+    for (const edge of edges) {
+      const [here, other] = forward ? [edge.from, edge.to] : [edge.to, edge.from];
+      if (here !== id || seen.has(other)) continue;
+      seen.add(other);
+      const slug = caseOf(nodes.find(node => node.id === other)?.href);
+      if (slug) found.add(slug); else queue.push(other);
+    }
   }
-}
-const related = (found.size > 0 ? all.filter(item => found.has(item.id)) : all.filter(item => item.id !== story.id && item.data.group === data.group));
+  return found;
+};
+const feeds = reach(true);
+const builtOn = reach(false);
+const professional = data.group === 'professional';
+const related = [
+  ...all.filter(item => builtOn.has(item.id)).map(item => ({ item, relation: 'Built on' })),
+  ...all.filter(item => feeds.has(item.id)).map(item => ({ item, relation: 'Feeds' })),
+];
+const others = all.filter(item => item.id !== story.id && item.data.group === data.group);
+const relatedTitle = professional ? 'Related' : 'Other builds';
+const relatedItems = professional ? related : others.map(item => ({ item, relation: '' }));
 
-const reference = data.source ? { title: data.sourceLabel, url: data.source } : undefined;
-const hasReferences = data.references.length > 0 || Boolean(reference);
+const hasReferences = data.references.length > 0;
+const outcomeTitle = professional ? 'Outcome' : 'Key facts';
 const sections = [
-  { label: 'Context', id: 'context' }, { label: 'My role', id: 'role' }, { label: 'Decision', id: 'decision' }, { label: 'Outcome', id: 'outcome' },
-  ...(Figure ? [{ label: 'Preview', id: 'preview' }] : []), { label: 'Story', id: 'story' },
-  ...(data.change ? [{ label: 'What I would change', id: 'change' }] : []),
-  { label: 'Related', id: 'related' },
+  { label: 'Context', id: 'context' }, { label: 'My role', id: 'role' }, { label: 'Decision', id: 'decision' }, { label: outcomeTitle, id: 'outcome' },
+  ...(Figure ? [{ label: 'Preview', id: 'preview' }] : []), { label: 'The story', id: 'story' },
+  ...(relatedItems.length > 0 ? [{ label: relatedTitle, id: 'related' }] : []),
+  ...(hasReferences ? [{ label: 'References', id: 'references' }] : []),
 ];
 const tabs = sections.map(section => ({ label: section.label, href: `#${section.id}` }));
-const trail = [{ label: 'sudharsana.dev', href: '/' }, { label: 'Work', href: '/#work' }, { label: data.headline }];
-const byline = data.displayLabel.replace(' · ', ', ');
+const trail = [{ label: 'sudharsana.dev', href: '/' }, professional ? { label: 'Work', href: '/#work' } : { label: 'Builds', href: '/#lab' }, { label: data.headline }];
+const organization = professional ? 'Walmart Global Tech' : 'Personal project';
+const byline = professional ? `${site.role}, ${organization}` : organization;
+const first = data.outcomes[0];
+const firstText = `${first.value}${first.qualifier ? ` ${first.qualifier}` : ''}${/[.]$/.test(first.qualifier || first.value) ? '' : '.'} ${first.evidence === 'public' ? 'Public source.' : 'Self-reported.'}`;
+const railRows: RailRow[] = [
+  { label: 'Role', value: data.roleShort },
+  { label: 'Organization', value: organization },
+  { label: professional ? 'Outcome' : 'Key fact', value: firstText, href: first.evidence === 'public' ? first.href : undefined, external: true },
+  { label: 'Published', value: monthYear(data.date), mono: true },
+  { label: 'Updated', value: monthYear(data.updated), mono: true },
+  { label: 'Source', ...(data.source ? { value: 'Public repository', href: data.source, external: true } : { value: professional ? 'Self-reported, not public' : 'Private repository' }) },
+];
 ---
 <Base kind="case" caseMeta={{ slug: story.id, headline: data.headline, date: data.date, updated: data.updated }} title={`${data.headline} | ${site.fullName}`} description={data.subtitle} trail={trail} tabs={tabs}>
   <article class="case page">
-    <ProfileHeader type={data.group === 'professional' ? 'Case' : 'Build'} name={data.headline} nameAsH1 tags={[...data.domains, `Updated ${data.updated}`]} description={data.subtitle} />
+    <ProfileHeader name={data.headline} nameAsH1 tags={data.domains} updated={monthYear(data.updated)} description={data.subtitle} />
     <p class="case-byline"><a href="/#person" rel="author">{site.fullName}</a>, {byline}</p>
 
-    <section class="case-section" id="context" aria-labelledby="context-title"><h2 id="context-title">Context</h2><p class="case-lead">{data.summary}</p></section>
-    <section class="case-section" id="role" aria-labelledby="role-title"><h2 id="role-title">My role</h2><p>{data.role}</p></section>
-    <section class="case-section" id="decision" aria-labelledby="decision-title"><h2 id="decision-title">Decision</h2><p>{data.decision}</p>
-      <h3 class="case-minor">Alternatives considered</h3>
-      <ul class="case-list">{data.alternatives.map(item => <li>{item}</li>)}</ul>
-    </section>
-    <section class="case-section wide" id="outcome" aria-labelledby="outcome-title"><h2 id="outcome-title">Outcome</h2>
-      <div class="ledger-wrap"><table class="ledger">
-        <caption class="visually-hidden">Outcomes and the source type of each figure</caption>
-        <thead><tr><th scope="col">Measure</th><th scope="col">Result</th></tr></thead>
-        <tbody>{data.outcomes.map(outcome => <tr><th scope="row">{outcome.label}</th><td><Evidence value={outcome.value} qualifier={outcome.qualifier} evidence={outcome.evidence} href={outcome.href} /></td></tr>)}</tbody>
-      </table></div>
-    </section>
-    {Figure && <section class="case-section wide" id="preview" aria-labelledby="preview-title"><h2 id="preview-title">Preview</h2><PreviewPanel caption={data.caption}><Figure /></PreviewPanel></section>}
+    <div class="case-grid">
+      <section class="case-section" id="context" aria-labelledby="context-title"><h2 id="context-title">Context</h2><p class="case-lead">{data.summary}</p></section>
+      <section class="case-section" id="role" aria-labelledby="role-title"><h2 id="role-title">My role</h2><p>{data.role}</p></section>
+      <section class="case-section" id="decision" aria-labelledby="decision-title"><h2 id="decision-title">Decision</h2><p>{data.decision}</p>
+        <h3 class="case-minor">Alternatives considered</h3>
+        <ul class="case-list">{data.alternatives.map(item => <li>{item}</li>)}</ul>
+      </section>
+      <section class="case-section wide" id="outcome" aria-labelledby="outcome-title"><h2 id="outcome-title">{outcomeTitle}</h2>
+        <div class="ledger-wrap"><table class="ledger ledger--stack">
+          <caption class="visually-hidden">{professional ? 'Outcomes and the source type of each figure' : 'Key facts and the source type of each'}</caption>
+          <thead><tr><th scope="col">{professional ? 'Measure' : 'Fact'}</th><th scope="col">{professional ? 'Result' : 'Value'}</th></tr></thead>
+          <tbody>{data.outcomes.map(outcome => <tr><th scope="row">{outcome.label}</th><td><Evidence value={outcome.value} qualifier={outcome.qualifier} evidence={outcome.evidence} href={outcome.href} /></td></tr>)}</tbody>
+        </table></div>
+      </section>
+      <section class="case-rail" aria-label="Case facts"><MetaRail rows={railRows} /></section>
+    </div>
+    {Figure && <div class="case-section wide" id="preview"><Figure /></div>}
     <section class="case-section case-story" id="story" aria-labelledby="story-title"><h2 id="story-title">The story</h2><Content /></section>
-    {data.change && <section class="case-section" id="change" aria-labelledby="change-title"><h2 id="change-title">What I would change</h2><p>{data.change}</p></section>}
-    <section class="case-section" id="related" aria-labelledby="related-title"><h2 id="related-title">Related</h2>
-      <ul class="case-links">{related.map(item => <li><a href={`/work/${item.id}/`}>{item.data.headline}</a></li>)}</ul>
-    </section>
+    {relatedItems.length > 0 && <section class="case-section" id="related" aria-labelledby="related-title"><h2 id="related-title">{relatedTitle}</h2>
+      <ul class="case-links">{relatedItems.map(({ item, relation }) => <li>{relation && <span class="case-relation">{relation} </span>}<a href={`/work/${item.id}/`}>{item.data.headline}</a></li>)}</ul>
+    </section>}
     {hasReferences && <section class="case-section" id="references" aria-labelledby="references-title"><h2 id="references-title">References</h2>
       <ul class="case-links">
-        {data.references.map(ref => <li><a href={ref.url} rel="noopener">{ref.title}</a>, <time datetime={ref.date}>{ref.date}</time></li>)}
-        {reference && <li><a href={reference.url} rel="noopener">{reference.title}</a></li>}
+        {data.references.map(ref => <li><a class="ext" href={ref.url} rel="noopener">{ref.title}<span class="visually-hidden"> (external link)</span></a>{ref.date && <>, <time class="mono" datetime={ref.date}>{monthYear(ref.date)}</time></>}</li>)}
       </ul>
     </section>}
     <nav class="case-pager" aria-label="More cases">

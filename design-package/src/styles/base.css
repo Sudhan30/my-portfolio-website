@@ -10,7 +10,7 @@
 }
 
 @layer base {
-  html { -webkit-text-size-adjust: 100%; scroll-padding-top: var(--s-20); }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: var(--s-6); }
   body {
     background: var(--page);
     color: var(--ink);
@@ -39,4 +39,9 @@
   @media (prefers-reduced-motion: no-preference) {
     html { scroll-behavior: smooth; }
   }
+}
+
+/* Cross document view transitions. Browsers without support load pages normally. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
 }

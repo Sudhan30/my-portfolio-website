@@ -1,15 +1,16 @@
 ---
-title: "The system around the conversation"
 subtitle: "A self-hosted chat agent that checks whether it needs live data before it speaks, and keeps its database tools behind a boundary."
 date: "2026-09-27"
-status: draft
-source: "https://blog.sudharsana.dev/post/building-ai-chat-system"
-sourceLabel: "Read where it started: the February 2026 article"
+references:
+  - title: "Building an AI Chat System with Practical Memory, Search, and Multimodal Intelligence"
+    url: "https://blog.sudharsana.dev/post/building-ai-chat-system"
+    date: "2026-02-05"
 figure: decide-answer
 group: personal
 order: 1
 headline: "Grounded AI chat agent"
 role: "I built this self-hosted chat agent and run it myself."
+roleShort: "Built it and run it myself"
 alternatives:
   - "Answer from the model alone"
   - "Require a tool for live questions"
@@ -23,14 +24,8 @@ domains:
   - "Agents"
   - "Grounding"
   - "SQL boundaries"
-category: "Agents · grounding · SQL boundaries"
 summary: "I asked my own chat app for the CPU temperature of my server and got a neat table of five pods. Every row was invented."
 decision: "Decide whether a tool is needed before the model answers, in plain code that can be tested."
-evidenceLabel: "Private repository · September 2026"
-evidenceNote: "Scores in the figure come from running the app's own grounding function on each question. The linked article predates the current design."
-caption: "Scores come from running the chat app’s real grounding function on each question. Answers and data are illustrative."
-closing: "The interesting part was never the model. It was everything that decides what the model may say."
-displayLabel: "Personal project · conversation systems"
 ---
 
 ### The answer that started it

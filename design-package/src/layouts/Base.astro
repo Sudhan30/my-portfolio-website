@@ -4,6 +4,8 @@ import '../styles/fonts.css';
 import '../styles/base.css';
 import '../styles/components.css';
 import '../styles/play.css';
+import nextFont from '@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2?url';
+import monoFont from '@fontsource-variable/atkinson-hyperlegible-mono/files/atkinson-hyperlegible-mono-latin-wght-normal.woff2?url';
 import Breadcrumb from '../components/catalog/Breadcrumb.astro';
 import Tabs from '../components/catalog/Tabs.astro';
 import type { Crumb } from '../components/catalog/Breadcrumb.astro';
@@ -77,6 +79,8 @@ const structuredData = graph.length > 0 ? { '@context': 'https://schema.org', '@
       <meta name="twitter:image:alt" content={imageAlt} />
       {structuredData && <script type="application/ld+json" is:inline set:html={JSON.stringify(structuredData).replace(/</g, '\\u003c')} />}
     </>}
+    <link rel="preload" as="font" type="font/woff2" href={nextFont} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={monoFont} crossorigin />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
   <body>
@@ -85,8 +89,8 @@ const structuredData = graph.length > 0 ? { '@context': 'https://schema.org', '@
       <div class="page">
         <div class="topbar-row">
           <Breadcrumb trail={trail} />
-          <a class="name-link" href="/">{site.fullName}</a>
-          <a class="button" href={site.linkedin} rel="noopener">LinkedIn profile</a>
+          <a class="name-link" href="/">sudharsana.dev</a>
+          <a class:list={['button', { 'button--quiet': notFound }]} href={site.linkedin} rel="noopener">LinkedIn profile</a>
         </div>
         <Tabs items={tabs} current={currentTab} />
       </div>
@@ -100,9 +104,9 @@ const structuredData = graph.length > 0 ? { '@context': 'https://schema.org', '@
           <span class="footer-role">I lead data platform engineering and own its production pipelines.</span>
         </div>
         <ul class="footer-links">
-          <li><a href={site.linkedin} rel="noopener">LinkedIn</a></li>
-          <li><a href={site.github} rel="noopener">GitHub</a></li>
-          <li><a href={site.blog} rel="noopener">Blog</a></li>
+          <li><a class="ext" href={site.linkedin} rel="noopener">LinkedIn<span class="visually-hidden"> (external link)</span></a></li>
+          <li><a class="ext" href={site.github} rel="noopener">GitHub<span class="visually-hidden"> (external link)</span></a></li>
+          <li><a class="ext" href={site.blog} rel="noopener">Blog<span class="visually-hidden"> (external link)</span></a></li>
         </ul>
       </div>
     </footer>

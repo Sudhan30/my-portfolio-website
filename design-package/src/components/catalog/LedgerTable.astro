@@ -1,6 +1,16 @@
 ---
-export interface LedgerColumn { key: string; label: string; align?: 'start' | 'center' | 'end'; mono?: boolean }
-export type LedgerCell = string | { text: string; href: string; external?: boolean };
+export interface LedgerColumn {
+  key: string; label: string; align?: 'start' | 'center' | 'end'; mono?: boolean;
+  /** Stacked phone layout: repeat this column's label above its value. Off unless the label carries meaning. */
+  stackLabel?: boolean;
+  /** Stacked phone layout: set the value as a quiet line and keep it beside the next inline column. */
+  inline?: boolean;
+  /** Extra class on every cell of this column. */
+  cls?: string;
+}
+export interface LedgerLink { text: string; href: string; external?: boolean }
+/** A link, optionally followed by a second public link on its own line. */
+export type LedgerCell = string | (LedgerLink & { extra?: LedgerLink });
 interface Props { columns: LedgerColumn[]; rows: Record<string, LedgerCell>[]; caption?: string; stack?: boolean }
 const { columns, rows, caption, stack = false } = Astro.props;
 ---
@@ -13,10 +23,15 @@ const { columns, rows, caption, stack = false } = Astro.props;
     <tbody>
       {rows.map(row => <tr>{columns.map((column, index) => {
         const cell = row[column.key];
-        const content = typeof cell === 'string' || cell === undefined ? cell : cell.external
-          ? <a class="ext" href={cell.href} rel="noopener">{cell.text}<span class="visually-hidden"> (external link)</span></a>
-          : <a href={cell.href}>{cell.text}</a>;
-        const attrs = { 'data-align': column.align && column.align !== 'start' ? column.align : undefined, 'data-label': column.label, class: column.mono ? 'mono' : undefined };
+        const render = (item: LedgerLink) => item.external
+          ? <a class="ext" href={item.href} rel="noopener">{item.text}<span class="visually-hidden"> (external link)</span></a>
+          : <a href={item.href}>{item.text}</a>;
+        const content = typeof cell === 'string' || cell === undefined ? cell : <>{render(cell)}{cell.extra && <span class="cell-sub">{render(cell.extra)}</span>}</>;
+        const attrs = {
+          'data-align': column.align && column.align !== 'start' ? column.align : undefined,
+          'data-label': column.stackLabel ? column.label : undefined,
+          class: [column.mono ? 'mono' : '', column.inline ? 'cell-inline' : '', column.cls ?? ''].filter(Boolean).join(' ') || undefined,
+        };
         return index === 0 ? <th scope="row" {...attrs}>{content}</th> : <td {...attrs}>{content}</td>;
       })}</tr>)}
     </tbody>

@@ -1,6 +1,7 @@
 // Small RSS 2.0 parser for the notes loader. No dependencies, no I/O.
 // Maps feed items to the notes schema and skips any item it cannot trust.
 
+/** `summary` is '' when the feed offers no complete sentence. */
 export type NoteEntry = { title: string; date: string; summary: string; url: string; order: number };
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', hellip: '…' };
@@ -30,19 +31,13 @@ export function cleanTitle(title: string): string {
   return title.replace(/\s+[|·–—-]\s+[^|·–—]*(?:sudharsana|blog)[^|·–—]*$/i, '').trim();
 }
 
-/** First sentence, at most `limit` characters, never cut mid word. */
+/** First complete sentence, or '' when none ends within `limit` characters. Never cuts a sentence. */
 export function oneSentence(text: string, limit = 200): string {
   const clean = text.replace(/\s+/g, ' ').trim();
-  if (!clean) return '';
   const end = /[.!?](?=\s|$)/.exec(clean);
-  let out = end ? clean.slice(0, end.index + 1) : clean;
-  if (out.length > limit) {
-    // Reserve one character for the ellipsis, then back up to the last space.
-    const room = out.slice(0, limit);
-    const cut = room.lastIndexOf(' ');
-    out = (cut > 0 ? room.slice(0, cut) : room.slice(0, limit - 1)).replace(/[\s,;:\u2013\u2014-]+$/, '') + '\u2026';
-  }
-  return out;
+  if (!end) return '';
+  const sentence = clean.slice(0, end.index + 1);
+  return sentence.length <= limit ? sentence : '';
 }
 
 function toIsoDate(raw: string): string {
@@ -60,7 +55,7 @@ export function parseRss(xml: string): NoteEntry[] {
     const date = toIsoDate(readTag(item, 'pubDate'));
     if (!title || !date || !/^https?:\/\/\S+$/.test(url)) continue;
     try { new URL(url); } catch { continue; }
-    entries.push({ title, date, summary: oneSentence(readTag(item, 'description')) || title, url });
+    entries.push({ title, date, summary: oneSentence(readTag(item, 'description')), url });
   }
   entries.sort((a, b) => b.date.localeCompare(a.date));
   return entries.map((entry, index) => ({ ...entry, order: index + 1 }));

@@ -1,8 +1,10 @@
 ---
-export interface RailRow { label: string; value: string; href?: string }
+export interface RailRow { label: string; value: string; href?: string; external?: boolean; mono?: boolean }
 interface Props { rows: RailRow[] }
 const { rows } = Astro.props;
 ---
 <dl class="meta-rail">
-  {rows.map(row => <div><dt>{row.label}</dt><dd>{row.href ? <a href={row.href}>{row.value}</a> : row.value}</dd></div>)}
+  {rows.map(row => <div><dt>{row.label}</dt><dd class:list={{ mono: row.mono }}>{row.href
+    ? (row.external ? <a class="ext" href={row.href} rel="noopener">{row.value}<span class="visually-hidden"> (external link)</span></a> : <a href={row.href}>{row.value}</a>)
+    : row.value}</dd></div>)}
 </dl>
