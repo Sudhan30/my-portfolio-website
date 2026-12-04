@@ -21,7 +21,6 @@ domains:
   - "Data freshness"
   - "Tooling"
   - "Evidence"
-illustration: probe
 figure: fresh-vote
 category: "Data freshness · tooling · evidence"
 summary: "An agent asks an API for flight prices and gets HTTP 200. The fare changed three hours ago."

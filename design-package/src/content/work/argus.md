@@ -20,7 +20,6 @@ domains:
   - "Security monitoring"
   - "Rules"
   - "Operations"
-illustration: sentinel
 figure: severity-gate
 category: "Security monitoring · rules · operations"
 summary: "Security signal in my homelab existed in pieces: logs, metrics, the sign-in gate, cloud accounts. Nothing watched all of it, connected it, or told me when something mattered."

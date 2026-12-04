@@ -25,7 +25,6 @@ domains:
   - "Data architecture"
   - "Identity"
   - "Governance"
-illustration: identity
 figure: resolve-records
 category: "Data architecture · identity · governance"
 summary: "Every team had its own version of the same company, and they did not agree on how many customers the business had. I built the customer identity foundation that brings those pieces together."

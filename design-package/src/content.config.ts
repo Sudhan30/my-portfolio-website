@@ -8,7 +8,7 @@ const work = defineCollection({
   schema: z.object({
     title: z.string(), subtitle: z.string(), date: z.string(),
     status: z.literal('draft'), source: z.url().optional(),
-    sourceLabel: z.string(), illustration: z.enum(['chat', 'sql', 'probe', 'agents', 'identity', 'pipeline', 'platform', 'sentinel']).optional(),
+    sourceLabel: z.string(),
     headline: z.string(), role: z.string(), alternatives: z.array(z.string()).min(1),
     outcomes: z.array(z.object({ label: z.string(), value: z.string(), qualifier: z.string(), evidence: z.enum(['public', 'self-reported']), href: z.url().optional() })),
     updated: z.string(), domains: z.array(z.string()),

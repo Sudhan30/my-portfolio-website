@@ -1,5 +1,5 @@
 /* Repeat the layer order: page CSS can load before the layout CSS, and the first declaration wins. */
-@layer legacy, reset, tokens, base, components, utilities;
+@layer reset, tokens, base, components, utilities;
 
 @layer components {
   /* Case entity page */

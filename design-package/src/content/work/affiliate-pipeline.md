@@ -24,7 +24,6 @@ domains:
   - "Data engineering"
   - "Attribution"
   - "Business delivery"
-illustration: pipeline
 figure: follow-click
 category: "Data engineering · attribution · business delivery"
 summary: "A new acquisition channel brings a practical question. How does a partner’s click become something the business can read on Monday morning?"

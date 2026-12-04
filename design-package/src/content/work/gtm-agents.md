@@ -20,7 +20,6 @@ domains:
   - "Applied AI"
   - "Customer data"
   - "Delivery"
-illustration: agents
 figure: ask-account
 category: "Applied AI · technical discovery · delivery"
 summary: "A seller rarely needs more data. They need a next step: which account is warming up, who has gone quiet, what to say first."

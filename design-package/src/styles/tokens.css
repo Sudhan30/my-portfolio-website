@@ -1,5 +1,5 @@
 /* The only layer declaration in the project. Import this file first. */
-@layer legacy, reset, tokens, base, components, utilities;
+@layer reset, tokens, base, components, utilities;
 
 @layer tokens {
   :root {

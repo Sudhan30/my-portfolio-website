@@ -5,7 +5,6 @@ date: "2026-09-27"
 status: draft
 source: "https://blog.sudharsana.dev/post/building-ai-chat-system"
 sourceLabel: "Read where it started: the February 2026 article"
-illustration: chat
 figure: decide-answer
 group: personal
 order: 1

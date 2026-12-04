@@ -20,7 +20,6 @@ domains:
   - "Orchestration"
   - "Verification"
   - "Operations"
-illustration: platform
 figure: verified-backup
 source: "https://blog.sudharsana.dev/post/k3s-blog-architecture"
 sourceLabel: "Read how the platform is built"
