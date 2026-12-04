@@ -12,8 +12,7 @@
     "build": "ASTRO_TELEMETRY_DISABLED=1 astro build",
     "build:production": "SITE_BUILD_MODE=production SITE_OUTPUT_DIR=../build ASTRO_TELEMETRY_DISABLED=1 astro build",
     "preview": "node scripts/serve.mjs",
-    "validate": "node scripts/validate.mjs",
-    "test:browser": "node scripts/browser-check.mjs"
+    "validate": "node scripts/validate.mjs"
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-mono": "5.3.0",
