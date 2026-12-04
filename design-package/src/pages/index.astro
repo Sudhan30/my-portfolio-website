@@ -19,13 +19,8 @@ const professional = stories.filter(story => story.data.group === 'professional'
 const newest = stories.map(story => story.data.updated).sort().at(-1) ?? '';
 const notes = (await getCollection('notes')).sort((a, b) => b.data.date.localeCompare(a.data.date)).slice(0, 5);
 const jobs = (await getCollection('experience')).sort((a, b) => a.data.order - b.data.order);
-// Home page wording from the copy deck. Decision and outcomes come from the case files.
-const home: Record<string, { title: string; role: string; outcomes: number }> = {
-  'customer-identity': { title: 'Customer identity resolution', role: 'I built the customer identity foundation.', outcomes: 1 },
-  'affiliate-pipeline': { title: 'Affiliate attribution pipeline', role: 'I designed, built and deployed the pipeline end to end, and partnered with sales leadership on attribution.', outcomes: 2 },
-  'gtm-agents': { title: 'Sales and Marketing agents on a shared identity', role: 'I built the agents.', outcomes: 0 },
-};
-const agentsOutcome = 'Answers come from curated signals joined through one shared customer identity.';
+// Headline, role, decision and outcomes all come from the case frontmatter. Affiliate shows both outcomes.
+const outcomeCount = (id: string) => (id === 'affiliate-pipeline' ? 2 : 1);
 const identityCaption = stories.find(story => story.id === 'customer-identity')?.data.caption ?? '';
 const pageCount = stories.length + 1;
 const tags = [site.role, 'Walmart Global Tech', `Updated ${monthYear(newest)}`];
@@ -76,22 +71,17 @@ const credentialRows = [...education, certification].map(row => ({ credential: r
         <caption class="visually-hidden">Professional cases</caption>
         <thead><tr><th scope="col">Case</th><th scope="col">My role</th><th scope="col">Decision</th><th scope="col">Outcome</th><th scope="col">Updated</th></tr></thead>
         <tbody>
-          {professional.map(story => {
-            const copy = home[story.id];
-            return (
+          {professional.map(story => (
               <tr>
-                <th scope="row" data-label="Case"><a href={`/work/${story.id}/`}>{copy.title}</a></th>
-                <td data-label="My role">{copy.role}</td>
+                <th scope="row" data-label="Case"><a href={`/work/${story.id}/`}>{story.data.headline}</a></th>
+                <td data-label="My role">{story.data.role}</td>
                 <td data-label="Decision">{story.data.decision}</td>
                 <td data-label="Outcome">
-                  {copy.outcomes === 0
-                    ? agentsOutcome
-                    : <div class="outcome-list">{story.data.outcomes.slice(0, copy.outcomes).map(outcome => <Evidence value={outcome.value} qualifier={outcome.qualifier} evidence={outcome.evidence} href={outcome.href} />)}</div>}
+                  <div class="outcome-list">{story.data.outcomes.slice(0, outcomeCount(story.id)).map(outcome => <Evidence value={outcome.value} qualifier={outcome.qualifier} evidence={outcome.evidence} href={outcome.href} />)}</div>
                 </td>
                 <td data-label="Updated" class="mono">{story.data.updated}</td>
               </tr>
-            );
-          })}
+          ))}
         </tbody>
       </table>
     </div>
