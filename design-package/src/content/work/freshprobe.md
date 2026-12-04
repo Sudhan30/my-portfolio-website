@@ -12,11 +12,11 @@ alternatives:
   - "Answer UNKNOWN when signals disagree"
 outcomes:
   - label: "Share of fresh signals that reads FRESH"
-    value: "70%"
-    qualifier: "at least, with 30% or less reading STALE"
+    value: "70%+"
+    qualifier: "30% or less reads STALE, and anything between reads UNKNOWN"
     evidence: public
     href: "https://github.com/Sudhan30/freshprobe"
-updated: "2026-04-02"
+updated: "2026-12-04"
 domains:
   - "Data freshness"
   - "Tooling"
@@ -24,7 +24,7 @@ domains:
 illustration: probe
 figure: fresh-vote
 category: "Data freshness · tooling · evidence"
-summary: "freshprobe checks the evidence behind a successful response and returns a repeatable verdict an agent can act on: FRESH, STALE, or UNKNOWN."
+summary: "An agent asks an API for flight prices and gets HTTP 200. The fare changed three hours ago."
 decision: "Answer UNKNOWN when the signals disagree, instead of guessing."
 source: "https://github.com/Sudhan30/freshprobe"
 sourceLabel: "Explore the freshprobe repository"
@@ -35,20 +35,20 @@ closing: "Before an agent acts, it should know how old its facts are."
 displayLabel: "Personal project · data freshness"
 ---
 
-## Up is not the same as current
+### Up is not the same as current
 
 An agent asks an API for flight prices and gets HTTP 200. The fare changed three hours ago. Nothing in a status code says so.
 
-## Four signals, one vote
+### Four signals, one vote
 
 freshprobe reads the cache headers, fingerprints the body across repeated requests, checks that latency is steady, and compares the data’s age with a policy: 60 seconds for a real-time API, 24 hours for static content. Each signal votes. At least 70% fresh reads FRESH. 30% or less reads STALE.
 
-## The decision: say UNKNOWN
+### The decision: say UNKNOWN
 
 Between those thresholds, freshprobe answers UNKNOWN and lowers its confidence. A probe that always picks a side is easier to use, and it is wrong in exactly the cases that matter.
 
 Try “A static file” above. Two signals vote each way, and the honest answer is that it does not know.
 
-## Built to be called by agents
+### Built to be called by agents
 
 It is a single Go binary that runs as a command-line tool, an MCP server, or an HTTP service. The same inputs always produce the same verdict, so an agent can build on it.
