@@ -6,7 +6,6 @@ import MetaRail from '../components/catalog/MetaRail.astro';
 import LedgerTable from '../components/catalog/LedgerTable.astro';
 import ActivityRow from '../components/catalog/ActivityRow.astro';
 import Evidence from '../components/catalog/Evidence.astro';
-import PreviewPanel from '../components/catalog/PreviewPanel.astro';
 import LineageGraph from '../components/catalog/LineageGraph.astro';
 import ResolveRecords from '../components/figures/ResolveRecords.astro';
 import { site, education, certification } from '../content/site';
@@ -21,7 +20,6 @@ const notes = (await getCollection('notes')).sort((a, b) => b.data.date.localeCo
 const jobs = (await getCollection('experience')).sort((a, b) => a.data.order - b.data.order);
 // Headline, role, decision and outcomes all come from the case frontmatter. Affiliate shows both outcomes.
 const outcomeCount = (id: string) => (id === 'affiliate-pipeline' ? 2 : 1);
-const identityCaption = stories.find(story => story.id === 'customer-identity')?.data.caption ?? '';
 const pageCount = stories.length + 1;
 const tags = [site.role, 'Walmart Global Tech', `Updated ${monthYear(newest)}`];
 const railRows = [
@@ -42,7 +40,7 @@ const credentialRows = [...education, certification].map(row => ({ credential: r
 ---
 <Base description="I build the data foundations AI agents can trust. Staff Data Engineer at Walmart Global Tech: customer identity, attribution and applied AI.">
   <section id="person" class="home-hero page with-rail" aria-label="Profile">
-    <ProfileHeader type="Profile" name={site.fullName} tags={tags} nameAsH1>
+    <ProfileHeader name={site.fullName} tags={tags} nameAsH1>
       <p slot="headline" class="profile-headline">I build the data foundations AI agents can trust.</p>
       <Fragment slot="description">My <a href="/work/customer-identity/">customer identity platform</a> resolves tens of millions of records into 1.8 million organizations<span class="support-extra"> for 150+ people in sales, marketing and fraud</span>, and our Sales and Marketing agents answer from it.</Fragment>
     </ProfileHeader>
@@ -56,10 +54,8 @@ const credentialRows = [...education, certification].map(row => ({ credential: r
     <p class="section-note">Each link is drawn from a sentence in the case it opens.</p>
   </section>
 
-  <section class="home-section page" aria-labelledby="preview-title">
-    <h2 id="preview-title" class="section-title">Resolve eight records</h2>
-    <p class="section-intro">Pick a matching rule and watch how many organizations eight records become.</p>
-    <PreviewPanel caption={identityCaption}><ResolveRecords /></PreviewPanel>
+  <section id="flagship" class="home-section page" aria-labelledby="rr-legend">
+    <ResolveRecords />
     <p class="section-link"><a href="/work/customer-identity/">Read the customer identity case</a></p>
   </section>
 

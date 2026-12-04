@@ -6,7 +6,6 @@ import { edges, nodes } from '../../content/lineage';
 import Base from '../../layouts/Base.astro';
 import ProfileHeader from '../../components/catalog/ProfileHeader.astro';
 import Evidence from '../../components/catalog/Evidence.astro';
-import PreviewPanel from '../../components/catalog/PreviewPanel.astro';
 import AskAccount from '../../components/figures/AskAccount.astro';
 import ResolveRecords from '../../components/figures/ResolveRecords.astro';
 import FollowClick from '../../components/figures/FollowClick.astro';
@@ -66,7 +65,7 @@ const byline = data.displayLabel.replace(' · ', ', ');
 ---
 <Base kind="case" caseMeta={{ slug: story.id, headline: data.headline, date: data.date, updated: data.updated }} title={`${data.headline} | ${site.fullName}`} description={data.subtitle} trail={trail} tabs={tabs}>
   <article class="case page">
-    <ProfileHeader type={data.group === 'professional' ? 'Case' : 'Build'} name={data.headline} nameAsH1 tags={[...data.domains, `Updated ${data.updated}`]} description={data.subtitle} />
+    <ProfileHeader name={data.headline} nameAsH1 tags={[...data.domains, `Updated ${data.updated}`]} description={data.subtitle} />
     <p class="case-byline"><a href="/#person" rel="author">{site.fullName}</a>, {byline}</p>
 
     <section class="case-section" id="context" aria-labelledby="context-title"><h2 id="context-title">Context</h2><p class="case-lead">{data.summary}</p></section>
@@ -82,7 +81,7 @@ const byline = data.displayLabel.replace(' · ', ', ');
         <tbody>{data.outcomes.map(outcome => <tr><th scope="row">{outcome.label}</th><td><Evidence value={outcome.value} qualifier={outcome.qualifier} evidence={outcome.evidence} href={outcome.href} /></td></tr>)}</tbody>
       </table></div>
     </section>
-    {Figure && <section class="case-section wide" id="preview" aria-labelledby="preview-title"><h2 id="preview-title">Preview</h2><PreviewPanel caption={data.caption}><Figure /></PreviewPanel></section>}
+    {Figure && <div class="case-section wide" id="preview"><Figure /></div>}
     <section class="case-section case-story" id="story" aria-labelledby="story-title"><h2 id="story-title">The story</h2><Content /></section>
     {data.change && <section class="case-section" id="change" aria-labelledby="change-title"><h2 id="change-title">What I would change</h2><p>{data.change}</p></section>}
     <section class="case-section" id="related" aria-labelledby="related-title"><h2 id="related-title">Related</h2>

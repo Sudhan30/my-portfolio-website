@@ -33,7 +33,6 @@
 
   /* Profile header */
   .profile { display: grid; gap: var(--s-3); }
-  .profile-type { font-size: var(--fs-meta); line-height: var(--lh-meta); font-weight: var(--fw-meta); color: var(--ink-3); }
   .profile-name { font-size: var(--fs-title); line-height: var(--lh-title); font-weight: var(--fw-title); }
   .profile-description { max-width: 62ch; font-size: var(--fs-lead); line-height: var(--lh-lead); font-weight: var(--fw-lead); color: var(--ink-2); }
   .profile-description a { color: var(--ink); text-decoration-thickness: 1px; text-decoration-color: var(--ink-3); }
@@ -71,7 +70,6 @@
   /* Preview panel: dashed frame around illustrative data */
   .preview { padding: var(--s-4); background: var(--page); border: 1px dashed var(--ink-3); border-radius: var(--r-frame); }
   .preview-label { display: block; margin-bottom: var(--s-3); font-size: var(--fs-meta); line-height: var(--lh-meta); font-weight: var(--fw-meta); color: var(--ink-3); }
-  .preview figcaption { margin-top: var(--s-3); font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--ink-3); }
 
   /* Evidence: public is a link in accent, self-reported is neutral and labelled */
   .evidence { display: grid; gap: var(--s-1); }
