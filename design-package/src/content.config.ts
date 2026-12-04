@@ -28,6 +28,6 @@ const notes = defineCollection({
 });
 const experience = defineCollection({
   loader: glob({ pattern: '**/*.json', base: './src/content/experience' }),
-  schema: z.object({ company: z.string(), role: z.string(), period: z.string(), order: z.number(), summary: z.string(), chapter: z.string() }),
+  schema: z.object({ company: z.string(), role: z.string(), period: z.string(), order: z.number(), line: z.string().optional() }),
 });
 export const collections = { work, notes, experience };
