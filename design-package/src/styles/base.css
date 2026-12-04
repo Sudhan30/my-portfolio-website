@@ -1,0 +1,40 @@
+@layer reset {
+  *, *::before, *::after { box-sizing: border-box; }
+  body, h1, h2, h3, h4, p, figure, dl, dd, ul, ol, blockquote { margin: 0; }
+  ul[role='list'], ol[role='list'] { list-style: none; padding: 0; }
+  img, svg { display: block; max-width: 100%; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+  table { border-collapse: collapse; }
+  [hidden] { display: none !important; }
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: var(--s-20); }
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+    font-weight: var(--fw-body);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, h4 { font-family: inherit; text-wrap: balance; }
+  p, li, dd, figcaption { text-wrap: pretty; }
+  a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+  a:hover { text-decoration-thickness: 2px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: var(--r-tag); }
+  ::selection { background: var(--accent-tint); color: var(--ink); }
+  hr { border: 0; border-top: 1px solid var(--rule); margin: 0; }
+  code, kbd, samp, pre { font-family: var(--font-mono); font-size: var(--fs-meta); }
+  table { font-variant-numeric: tabular-nums; }
+}
+
+@layer base {
+  input, textarea, select { caret-color: var(--accent); accent-color: var(--accent); }
+  :root { scrollbar-color: var(--rule) var(--page); }
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+}

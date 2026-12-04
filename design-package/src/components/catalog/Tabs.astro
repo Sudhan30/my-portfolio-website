@@ -1,0 +1,10 @@
+---
+export interface TabItem { label: string; href: string }
+interface Props { items: TabItem[]; current?: string; label?: string }
+const { items, current, label = 'Sections' } = Astro.props;
+---
+<nav class="tabs" aria-label={label}>
+  <ul>
+    {items.map(item => <li><a href={item.href} aria-current={current === item.href || current === item.label ? 'page' : undefined}>{item.label}</a></li>)}
+  </ul>
+</nav>

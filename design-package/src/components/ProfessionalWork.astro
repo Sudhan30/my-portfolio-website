@@ -16,7 +16,7 @@ const { stories } = Astro.props;
         {story.data.metrics.length > 0 && <dl class="project-metrics">{story.data.metrics.map(metric => <div><dt>{metric.label}</dt><dd>{metric.value}</dd></div>)}</dl>}
         <a class="text-link" href={`/work/${story.id}/`}>Read the work story <span aria-hidden="true">↗</span></a>
       </div>
-      <figure class={`professional-art surface-${story.data.illustration}`}><WorkArt kind={story.data.illustration}/></figure>
+      <figure class={`professional-art surface-${story.data.illustration}`}><WorkArt kind={story.data.illustration!}/></figure>
     </article>)}
   </div>
 </section>

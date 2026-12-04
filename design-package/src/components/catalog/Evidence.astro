@@ -1,0 +1,8 @@
+---
+interface Props { value: string; qualifier: string; evidence: 'public' | 'self-reported'; href?: string }
+const { value, qualifier, evidence, href } = Astro.props;
+if (evidence === 'public' && !href) throw new Error(`Evidence "${value}" is marked public but has no href. Link a public source or mark it self-reported.`);
+---
+{evidence === 'public'
+  ? <div class="evidence evidence--public"><a href={href} rel="noopener"><span class="evidence-value">{value}</span><span class="evidence-qualifier">{qualifier}</span><span class="evidence-type">Public source</span></a></div>
+  : <div class="evidence evidence--self"><span class="evidence-value">{value}</span><span class="evidence-qualifier">{qualifier}</span><span class="evidence-type">Self-reported</span></div>}

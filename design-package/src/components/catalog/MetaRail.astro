@@ -1,0 +1,8 @@
+---
+export interface RailRow { label: string; value: string; href?: string }
+interface Props { rows: RailRow[] }
+const { rows } = Astro.props;
+---
+<dl class="meta-rail">
+  {rows.map(row => <div><dt>{row.label}</dt><dd>{row.href ? <a href={row.href}>{row.value}</a> : row.value}</dd></div>)}
+</dl>

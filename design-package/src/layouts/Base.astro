@@ -1,14 +1,25 @@
 ---
-import '../styles/global.css';
-import '../styles/resume-stories.css';
+import '../styles/tokens.css';
+import '../styles/fonts.css';
+import '../styles/legacy.css';
+import '../styles/base.css';
+import '../styles/components.css';
 import '../styles/play.css';
 import '../styles/art-preview.css';
-import '@fontsource/geist/latin-400.css';
-import '@fontsource/geist/latin-600.css';
-import '@fontsource/instrument-serif/latin-400-italic.css';
+import Breadcrumb from '../components/catalog/Breadcrumb.astro';
+import Tabs from '../components/catalog/Tabs.astro';
+import type { Crumb } from '../components/catalog/Breadcrumb.astro';
+import type { TabItem } from '../components/catalog/Tabs.astro';
 import { site, projects } from '../content/site';
-interface Props { title?: string; description?: string; }
-const { title = 'Sudharsana Rajasekaran | Staff Data Engineer', description = 'Data platform architecture and engineering leadership from Sudharsana Rajasekaran. Case studies in customer identity, attribution and applied AI.' } = Astro.props;
+interface Props { title?: string; description?: string; trail?: Crumb[]; tabs?: TabItem[]; currentTab?: string; }
+const defaultTabs: TabItem[] = [
+  { label: 'Overview', href: '/#person' },
+  { label: 'Work', href: '/#work' },
+  { label: 'Builds', href: '/#lab' },
+  { label: 'Writing', href: '/#notes' },
+  { label: 'Experience', href: '/#experience' },
+];
+const { trail = [{ label: 'sudharsana.dev' }], tabs = defaultTabs, currentTab, title = 'Sudharsana Rajasekaran | Staff Data Engineer', description = 'Data platform architecture and engineering leadership from Sudharsana Rajasekaran. Case studies in customer identity, attribution and applied AI.' } = Astro.props;
 const production = process.env.SITE_BUILD_MODE === 'production';
 const canonical = new URL(Astro.url.pathname, 'https://sudharsana.dev').href;
 const personId = 'https://sudharsana.dev/#person';
@@ -23,7 +34,7 @@ const structuredData = { '@context': 'https://schema.org', '@type': 'WebPage', n
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <meta name="robots" content={production && !Astro.url.pathname.includes('404') && !Astro.url.pathname.startsWith('/design/') ? 'index, follow' : 'noindex, nofollow'} />
-    <meta name="theme-color" content="#F5F1E8" />
+    <meta name="theme-color" content="#ffffff" />
     <title>{title}</title>
     {production && <>
       <link rel="canonical" href={canonical} />
@@ -46,17 +57,29 @@ const structuredData = { '@context': 'https://schema.org', '@type': 'WebPage', n
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-header wrap">
-      <a class="wordmark" href="/" aria-label="Portfolio home"><span class="name-dot" aria-hidden="true"></span>{site.fullName}</a>
-      <nav aria-label="Main navigation">
-        <a href="/#work">Work</a><a href={site.blog}>Blog</a><a href="/#about">About</a><a class="nav-connect" href="/#connect">Let’s talk <span aria-hidden="true">↗</span></a>
-      </nav>
+    <header class="topbar">
+      <div class="page">
+        <div class="topbar-row">
+          <Breadcrumb trail={trail} />
+          <a class="name-link" href="/">{site.fullName}</a>
+          <a class="button" href={site.linkedin} rel="noopener">LinkedIn profile</a>
+        </div>
+        <Tabs items={tabs} current={currentTab} />
+      </div>
     </header>
     <main id="main"><slot /></main>
-    <footer class="site-footer wrap">
-      <a class="wordmark" href="/">{site.fullName}</a>
-      <p>Data platforms and engineering leadership.</p>
-      <a href={site.github}>More on GitHub ↗</a>
+    <footer class="footer">
+      <div class="page footer-inner">
+        <div class="footer-id">
+          <a class="footer-name" href="/">{site.fullName}</a>
+          <span class="footer-role">{site.role}</span>
+        </div>
+        <ul class="footer-links">
+          <li><a href={site.linkedin} rel="noopener">LinkedIn</a></li>
+          <li><a href={site.github} rel="noopener">GitHub</a></li>
+          <li><a href={site.blog} rel="noopener">Blog</a></li>
+        </ul>
+      </div>
     </footer>
   </body>
 </html>
