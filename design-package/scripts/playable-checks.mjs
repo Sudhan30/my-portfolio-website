@@ -20,7 +20,7 @@ async function waitSettled(page, route, label) {
 }
 
 export async function checkPlayables(browser, base, routes, { cspViolations = false } = {}) {
-  const stories = routes.filter((route) => route.startsWith('/work/'));
+  const stories = routes.filter((route) => route === '/' || route.startsWith('/work/'));
   const checked = [];
 
   const reduced = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1440, height: 1000 } });
@@ -66,8 +66,9 @@ export async function checkPlayables(browser, base, routes, { cspViolations = fa
     await motionPage.waitForTimeout(300);
     await waitSettled(motionPage, route, 'opening play');
     await play.locator('.scenario-controls input[type=radio]').nth(1).check();
-    await motionPage.waitForTimeout(120);
-    assert.ok(!(await play.evaluate(settled)), `${route}: a deliberate choice animates`);
+    // A window, not a sample: the animation starts within 300 ms, then settles within 9 s.
+    await motionPage.waitForFunction(() => document.querySelector('.play')?.getAnimations({ subtree: true }).some((a) => a.playState === 'running'), undefined, { timeout: 300, polling: 'raf' })
+      .catch(() => assert.fail(`${route}: a deliberate choice did not start animating within 300 ms`));
     await waitSettled(motionPage, route, 'deliberate choice');
     assert.equal(await play.locator('.scenario-explanation:visible').count(), 1, `${route}: one explanation after motion`);
   }
