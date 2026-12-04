@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<!-- Local only: the site's own tokens and fonts. No network. -->
+<link rel="stylesheet" href="../src/styles/tokens.css" />
+<link rel="stylesheet" href="../src/styles/fonts.css" />
+<style>
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: var(--page); }
+  body { box-sizing: border-box; padding: 64px 72px; display: grid; grid-template-rows: auto 1fr auto; color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; border-top: 12px solid var(--accent); }
+  .kicker { margin: 0; font-family: var(--font-mono); font-size: 26px; line-height: 1.4; font-weight: 500; color: var(--ink-3); }
+  .headline { margin: 0; align-self: center; max-width: 1020px; font-size: 80px; line-height: 1.08; font-weight: var(--fw-display); letter-spacing: -0.015em; text-wrap: balance; }
+  .headline[data-long='true'] { font-size: 68px; }
+  .foot { display: grid; gap: 20px; }
+  .byline { margin: 0; font-size: 30px; line-height: 1.3; font-weight: 600; color: var(--ink); }
+  .tags { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .tags li { padding: 4px 14px; background: var(--panel); border: 1px solid var(--rule); border-radius: var(--r-tag); font-size: 24px; line-height: 1.4; font-weight: 500; color: var(--ink-2); }
+</style>
+</head>
+<body>
+  <p class="kicker" id="kicker"></p>
+  <h1 class="headline" id="headline"></h1>
+  <div class="foot">
+    <p class="byline">Sudharsana Rajasekaran · Staff Data Engineer</p>
+    <ul class="tags" id="tags"></ul>
+  </div>
+</body>
+</html>
