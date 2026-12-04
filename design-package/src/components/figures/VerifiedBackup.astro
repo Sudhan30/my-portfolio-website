@@ -16,7 +16,7 @@ const pillText = { pass: 'pass', fail: 'fail', skip: 'skipped' } as const;
   caption="The steps, thresholds and the 483 count come from the homelab’s own pipeline code. Database names are left out."
   scenarios={scenarios}>
   <svg viewBox="0 0 600 496" role="img" aria-labelledby="vb-svg-title">
-    <title id="vb-svg-title">Five checks run in order on last night's database dump: freshness, integrity, a real restore into a scratch database, a row count comparison with live, and cleanup. A failed check raises an alert. A second view shows a different job whose alerts went to a deleted service, so 483 failures in a row went unheard until alerts were moved to a channel a person reads.</title>
+    <title id="vb-svg-title">Five checks run in order on last night’s database dump: freshness, integrity, a real restore into a scratch database, a row count comparison with live, and cleanup. A failed check raises an alert. A second view shows a different job whose alerts went to a deleted service, so 483 failures in a row went unheard until alerts were moved to a channel a person reads.</title>
     <defs><pattern id="vb-dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle class="fl-rule" cx="2" cy="2" r="1" /></pattern></defs>
     <rect width="600" height="496" fill="url(#vb-dots)" />
 

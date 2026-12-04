@@ -20,10 +20,10 @@ const tileY = (index: number) => 24 + index * 60;
   legend="Is this response fresh?"
   intro="Four signals vote on one response."
   howto="Pick a case, or set the inputs yourself and watch the verdict move."
-  caption="The vote, thresholds and confidence weights are ported from freshprobe's open source verdict code. The endpoint is illustrative. A heavier verdict box line means higher confidence."
+  caption="The vote, thresholds and confidence weights are ported from freshprobe’s open source verdict code. The endpoint is illustrative. A heavier verdict box line means higher confidence."
   scenarios={scenarios} panels={[customPanel]}>
   <svg viewBox="0 0 600 516" role="img" aria-labelledby="fv-svg-title">
-    <title id="fv-svg-title">A response returns HTTP 200. Four signals (cache headers, content fingerprint, liveness and the policy's maximum age) each vote fresh or stale, and the share of fresh votes decides FRESH, STALE or UNKNOWN.</title>
+    <title id="fv-svg-title">A response returns HTTP 200. Four signals (cache headers, content fingerprint, liveness and the policy’s maximum age) each vote fresh or stale, and the share of fresh votes decides FRESH, STALE or UNKNOWN.</title>
     <defs>
       <pattern id="fv-dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle class="fl-rule" cx="2" cy="2" r="1" /></pattern>
       <clipPath id="fv-bar-clip"><rect x="16" y="320" width="568" height="44" rx="4" /></clipPath>
