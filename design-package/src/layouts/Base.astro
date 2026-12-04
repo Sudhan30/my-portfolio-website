@@ -8,8 +8,9 @@ import Breadcrumb from '../components/catalog/Breadcrumb.astro';
 import Tabs from '../components/catalog/Tabs.astro';
 import type { Crumb } from '../components/catalog/Breadcrumb.astro';
 import type { TabItem } from '../components/catalog/Tabs.astro';
-import { site, projects } from '../content/site';
-interface Props { title?: string; description?: string; trail?: Crumb[]; tabs?: TabItem[]; currentTab?: string; }
+import { site, projects, certification } from '../content/site';
+interface CaseMeta { slug: string; headline: string; date: string; updated: string; }
+interface Props { title?: string; description?: string; trail?: Crumb[]; tabs?: TabItem[]; currentTab?: string; /** Which structured data and sharing image the page gets. */ kind?: 'home' | 'case' | 'notfound'; caseMeta?: CaseMeta; }
 const defaultTabs: TabItem[] = [
   { label: 'Overview', href: '/#person' },
   { label: 'Work', href: '/#work' },
@@ -17,13 +18,37 @@ const defaultTabs: TabItem[] = [
   { label: 'Writing', href: '/#notes' },
   { label: 'Experience', href: '/#experience' },
 ];
-const { trail = [{ label: 'sudharsana.dev' }], tabs = defaultTabs, currentTab, title = 'Sudharsana Rajasekaran | Staff Data Engineer', description = 'I lead data platform engineering and own its production pipelines. Case studies in customer identity, attribution and applied AI.' } = Astro.props;
+const { trail = [{ label: 'sudharsana.dev' }], tabs = defaultTabs, currentTab, kind = 'home', caseMeta, title = 'Sudharsana Rajasekaran | Staff Data Engineer', description = 'I lead data platform engineering and own its production pipelines. Case studies in customer identity, attribution and applied AI.' } = Astro.props;
 const production = process.env.SITE_BUILD_MODE === 'production';
-const canonical = new URL(Astro.url.pathname, 'https://sudharsana.dev').href;
-const personId = 'https://sudharsana.dev/#person';
-const subjectOf = projects.map(project => ({ '@type': 'SoftwareApplication', '@id': `${project.url}#app`, name: project.name, url: project.url, description: project.description, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Android', creator: { '@id': personId } }));
-const structuredData = { '@context': 'https://schema.org', '@type': 'WebPage', name: title, description, url: canonical,
-  author: { '@type': 'Person', '@id': personId, jobTitle: site.role, name: site.fullName, url: 'https://sudharsana.dev/', sameAs: [site.linkedin, site.github, `${site.blog}/`], subjectOf } };
+const origin = 'https://sudharsana.dev';
+const notFound = kind === 'notfound';
+const canonical = new URL(Astro.url.pathname, origin).href;
+const personId = `${origin}/#person`;
+const socialImage = kind === 'case' && caseMeta ? `${origin}/social/${caseMeta.slug}.png` : `${origin}/social.png`;
+const imageAlt = kind === 'case' && caseMeta ? `${caseMeta.headline}. ${site.fullName}, ${site.role}.` : 'Sudharsana Rajasekaran, Staff Data Engineer. Customer identity, data platforms and attribution.';
+const person = {
+  '@type': 'Person', '@id': personId, name: site.fullName, url: `${origin}/`, jobTitle: site.role,
+  worksFor: { '@type': 'Organization', name: 'Walmart Global Tech' },
+  hasCredential: { '@type': 'EducationalOccupationalCredential', name: certification.credential, credentialCategory: 'certification', recognizedBy: { '@type': 'Organization', name: certification.institution } },
+  knowsAbout: ['customer identity resolution', 'data platforms', 'attribution', 'applied AI'],
+  sameAs: [site.linkedin, site.github, `${site.blog}/`],
+};
+const apps = projects.map(project => ({ '@type': 'SoftwareApplication', '@id': `${project.url}#app`, name: project.name, url: project.url, description: project.description, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Android', creator: { '@id': personId } }));
+let graph: object[] = [];
+if (kind === 'home') {
+  graph = [{ '@type': 'ProfilePage', '@id': `${origin}/#profile`, url: `${origin}/`, name: title, description, mainEntity: { '@id': personId } }, person, ...apps];
+} else if (kind === 'case' && caseMeta) {
+  graph = [
+    { '@type': 'Article', '@id': `${canonical}#article`, headline: caseMeta.headline, description, url: canonical, datePublished: caseMeta.date, dateModified: caseMeta.updated, image: socialImage, author: { '@id': personId }, mainEntityOfPage: canonical },
+    { '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'sudharsana.dev', item: `${origin}/` },
+      { '@type': 'ListItem', position: 2, name: 'Work', item: `${origin}/#work` },
+      { '@type': 'ListItem', position: 3, name: caseMeta.headline, item: canonical },
+    ] },
+    person,
+  ];
+}
+const structuredData = graph.length > 0 ? { '@context': 'https://schema.org', '@graph': graph } : undefined;
 ---
 <!doctype html>
 <html lang="en">
@@ -31,25 +56,26 @@ const structuredData = { '@context': 'https://schema.org', '@type': 'WebPage', n
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
-    <meta name="robots" content={production && !Astro.url.pathname.includes('404') && !Astro.url.pathname.startsWith('/design/') ? 'index, follow' : 'noindex, nofollow'} />
+    <meta name="robots" content={production && !notFound ? 'index, follow' : 'noindex, nofollow'} />
     <meta name="theme-color" content="#ffffff" />
     <title>{title}</title>
-    {production && <>
+    {production && !notFound && <>
       <link rel="canonical" href={canonical} />
       <meta property="og:type" content="website" />
       <meta property="og:site_name" content={site.name} />
       <meta property="og:title" content={title} />
       <meta property="og:description" content={description} />
       <meta property="og:url" content={canonical} />
-      <meta property="og:image" content="https://sudharsana.dev/social.png" />
+      <meta property="og:image" content={socialImage} />
       <meta property="og:image:width" content="1200" />
       <meta property="og:image:height" content="630" />
-      <meta property="og:image:alt" content="Sudharsana Rajasekaran, Staff Data Engineer. Customer identity, data platforms and attribution." />
+      <meta property="og:image:alt" content={imageAlt} />
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:title" content={title} />
       <meta name="twitter:description" content={description} />
-      <meta name="twitter:image" content="https://sudharsana.dev/social.png" />
-      <script type="application/ld+json" is:inline set:html={JSON.stringify(structuredData).replace(/</g, '\\u003c')} />
+      <meta name="twitter:image" content={socialImage} />
+      <meta name="twitter:image:alt" content={imageAlt} />
+      {structuredData && <script type="application/ld+json" is:inline set:html={JSON.stringify(structuredData).replace(/</g, '\\u003c')} />}
     </>}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>

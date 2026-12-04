@@ -64,7 +64,7 @@ const tabs = sections.map(section => ({ label: section.label, href: `#${section.
 const trail = [{ label: 'sudharsana.dev', href: '/' }, { label: 'Work', href: '/#work' }, { label: data.headline }];
 const byline = data.displayLabel.replace(' · ', ', ');
 ---
-<Base title={`${data.headline} | ${site.fullName}`} description={data.subtitle} trail={trail} tabs={tabs}>
+<Base kind="case" caseMeta={{ slug: story.id, headline: data.headline, date: data.date, updated: data.updated }} title={`${data.headline} | ${site.fullName}`} description={data.subtitle} trail={trail} tabs={tabs}>
   <article class="case page">
     <ProfileHeader type={data.group === 'professional' ? 'Case' : 'Build'} name={data.headline} nameAsH1 tags={[...data.domains, `Updated ${data.updated}`]} description={data.subtitle} />
     <p class="case-byline"><a href="/#person" rel="author">{site.fullName}</a>, {byline}</p>
