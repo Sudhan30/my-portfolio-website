@@ -57,3 +57,33 @@ test('helpers', () => {
   assert.equal(cleanTitle('Post - Sudharsana Rajasekaran, Engineering Blog'), 'Post');
   assert.equal(cleanTitle('A fix - and a retry'), 'A fix - and a retry');
 });
+
+test('rejects foreign origins, lookalike hosts and far future dates; stores href', () => {
+  const item = (link, date, title = 'T') => `<item><title>${title}</title><link>${link}</link><pubDate>${date}</pubDate></item>`;
+  const now = Date.parse('2026-12-04T00:00:00Z');
+  const xml = '<rss>' + [
+    item('https://blog.sudharsana.dev/post/ok', 'Thu, 03 Dec 2026 00:00:00 GMT'),
+    item('http://blog.sudharsana.dev/post/http', 'Thu, 03 Dec 2026 00:00:00 GMT'),
+    item('https://blog.sudharsana.dev.evil.com/post/x', 'Thu, 03 Dec 2026 00:00:00 GMT'),
+    item('https://evil.com/blog.sudharsana.dev', 'Thu, 03 Dec 2026 00:00:00 GMT'),
+    item('https://user@blog.sudharsana.dev@evil.com/x', 'Thu, 03 Dec 2026 00:00:00 GMT'),
+    item('https://blog.sudharsana.dev/post/future', 'Mon, 01 Jan 2029 00:00:00 GMT'),
+    item('https://blog.sudharsana.dev/post/longtitle', 'Thu, 03 Dec 2026 00:00:00 GMT', 'x'.repeat(201)),
+  ].join('') + '</rss>';
+  assert.deepEqual(parseRss(xml, now).map((e) => e.url), ['https://blog.sudharsana.dev/post/ok']);
+});
+
+test('a 1 MB hostile feed parses in under 500 ms', () => {
+  const parts = [
+    '<item>'.repeat(60_000),
+    '<item><title>x</title><description><![CDATA[' + '<'.repeat(200_000) + ']]></description>',
+    '<item><title>' + 'a - blog '.repeat(20_000) + '</title><link>https://blog.sudharsana.dev/p</link><pubDate>Thu, 03 Dec 2026 00:00:00 GMT</pubDate>',
+    '<item><title>x<' + 'a'.repeat(100_000),
+  ];
+  const input = parts.join('').slice(0, 1_048_576).padEnd(1_048_576, '<');
+  const start = performance.now();
+  const result = parseRss(input);
+  const elapsed = performance.now() - start;
+  assert.ok(elapsed < 500, `took ${elapsed} ms`);
+  assert.deepEqual(result, []);
+});

@@ -16,14 +16,37 @@ export function decodeEntities(text: string): string {
   });
 }
 
+const MAX_TITLE = 200;
+const ORIGIN = 'https://blog.sudharsana.dev';
+const DAY_MS = 86_400_000;
+
+/** Find the open tag `<tag` followed by `>` or whitespace. Returns [start, contentStart] or null. Linear: indexOf only. */
+function openTag(xml: string, tag: string, from: number): [number, number] | null {
+  const needle = `<${tag}`;
+  let at = xml.indexOf(needle, from);
+  while (at !== -1) {
+    const next = xml[at + needle.length];
+    if (next === '>' || next === ' ' || next === '\t' || next === '\n' || next === '\r') {
+      const close = xml.indexOf('>', at + needle.length);
+      if (close === -1) return null;
+      return [at, close + 1];
+    }
+    at = xml.indexOf(needle, at + needle.length);
+  }
+  return null;
+}
+
 /** Read one tag's text: CDATA stays literal, plain text is entity decoded. */
 export function readTag(xml: string, tag: string): string {
-  const found = new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag}>`, 'i').exec(xml);
-  if (!found) return '';
-  const body = found[1].trim();
-  const cdata = /^<!\[CDATA\[([\s\S]*?)\]\]>$/.exec(body);
-  const text = cdata ? cdata[1] : decodeEntities(body);
-  return text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  const lower = xml.toLowerCase();
+  const name = tag.toLowerCase();
+  const open = openTag(lower, name, 0);
+  if (!open) return '';
+  const end = lower.indexOf(`</${name}>`, open[1]);
+  if (end === -1) return '';
+  const body = xml.slice(open[1], end).trim();
+  const text = body.startsWith('<![CDATA[') && body.endsWith(']]>') ? body.slice(9, -3) : decodeEntities(body);
+  return text.replace(/<[^<>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 /** Trim a trailing site name such as " | Engineering Blog" from a title. */
@@ -45,17 +68,38 @@ function toIsoDate(raw: string): string {
   return Number.isNaN(parsed.getTime()) ? '' : parsed.toISOString().slice(0, 10);
 }
 
-/** Parse RSS text into entries, newest first, order 1 = newest. Malformed items are skipped. */
-export function parseRss(xml: string): NoteEntry[] {
-  const items = [...xml.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/gi)].map((m) => m[1]);
+/** Split RSS text into item bodies. Stops at the first opener with no closing tag. */
+function itemBodies(xml: string): string[] {
+  const lower = xml.toLowerCase();
+  const bodies: string[] = [];
+  let from = 0;
+  for (;;) {
+    const open = openTag(lower, 'item', from);
+    if (!open) break;
+    const end = lower.indexOf('</item>', open[1]);
+    if (end === -1) break;
+    bodies.push(xml.slice(open[1], end));
+    from = end + 7;
+  }
+  return bodies;
+}
+
+/**
+ * Parse RSS text into entries, newest first, order 1 = newest. Malformed items are skipped.
+ * Only links on exactly https://blog.sudharsana.dev are kept, and items dated more than a day after `now` are dropped.
+ */
+export function parseRss(xml: string, now: number = Date.now()): NoteEntry[] {
   const entries: Omit<NoteEntry, 'order'>[] = [];
-  for (const item of items) {
-    const title = cleanTitle(readTag(item, 'title'));
-    const url = readTag(item, 'link') || readTag(item, 'guid');
+  for (const item of itemBodies(xml)) {
+    const rawTitle = readTag(item, 'title');
+    if (rawTitle.length > MAX_TITLE) continue;
+    const title = cleanTitle(rawTitle);
     const date = toIsoDate(readTag(item, 'pubDate'));
-    if (!title || !date || !/^https?:\/\/\S+$/.test(url)) continue;
-    try { new URL(url); } catch { continue; }
-    entries.push({ title, date, summary: oneSentence(readTag(item, 'description')), url });
+    if (!title || !date || Date.parse(date) > now + DAY_MS) continue;
+    let url: URL;
+    try { url = new URL(readTag(item, 'link') || readTag(item, 'guid')); } catch { continue; }
+    if (url.origin !== ORIGIN) continue;
+    entries.push({ title, date, summary: oneSentence(readTag(item, 'description')), url: url.href });
   }
   entries.sort((a, b) => b.date.localeCompare(a.date));
   return entries.map((entry, index) => ({ ...entry, order: index + 1 }));
