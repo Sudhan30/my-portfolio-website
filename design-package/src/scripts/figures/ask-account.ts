@@ -1,13 +1,23 @@
-import { playable, q, qa, setText } from './stage';
+import { playable, ghostMemory, show, q, qa, setText } from './stage';
 import { scenarios, sources, threshold } from '../../content/figures/ask-account';
 import { wrap, setLines } from './text';
 
 const unit = 80;
+// The signal counts shown last, kept as a faint dashed outline once the visitor changes choice.
+const memory = ghostMemory<readonly number[]>();
 const sourceY = (index: number) => 104 + index * 62;
 
 playable('ask-account', async (root, run) => {
   const scenario = scenarios.find((entry) => entry.id === run.choice) ?? scenarios[0];
   const used = new Set<string>(scenario.used);
+  const aside = memory.next(root, run.choice, scenario.bars.map((bar) => bar.value));
+  const ghost = q<SVGGElement>(root, '.aa-ghost');
+  qa<SVGRectElement>(ghost, 'rect').forEach((outline, index) => {
+    const value = aside?.[index] ?? 0;
+    show(outline, value > 0);
+    outline.setAttribute('width', String(value * unit + 6));
+  });
+  show(q(ghost, 'text'), Boolean(aside));
   const tiles = sources.map((source) => q<SVGGElement>(root, `[data-source="${source.id}"]`));
   const wires = sources.map((source) => q<SVGPathElement>(root, `[data-wire="${source.id}"]`));
   const rows = qa<SVGGElement>(root, '.aa-row');

@@ -1,6 +1,6 @@
 ---
 import Playable from '../Playable.astro';
-import { scenarios, records, levels, resolve, maxOrganizations, orgLayout } from '../../content/figures/resolve-records';
+import { scenarios, records, levels, resolve, maxOrganizations, orgLayout, countLine, membersLine } from '../../content/figures/resolve-records';
 import '../../styles/figures/resolve-records.css';
 
 // The server renders the first scenario's settled state, so the figure reads
@@ -15,8 +15,8 @@ const initialStatus = status(initial.orgs.map((org) => org.flag));
 const wire = (recordIndex: number, box: { y: number; height: number }) => `M312 ${recordY(recordIndex) + 27} C326 ${recordY(recordIndex) + 27} 326 ${box.y + box.height / 2} 340 ${box.y + box.height / 2}`;
 ---
 <Playable id="rr" kind="resolve-records"
-  legend="Resolve the records"
-  intro="Eight records from different systems. Choose a matching rule and watch them become organizations, then send a deletion request."
+  legend="Resolve eight records"
+  howto="Pick a matching rule and watch how many organizations eight records become."
   caption="Illustrative companies and addresses. The rules are simplified to show the two ways matching goes wrong."
   scenarios={scenarios}>
   <svg viewBox="0 0 600 560" role="img" aria-labelledby="rr-svg-title">
@@ -26,7 +26,7 @@ const wire = (recordIndex: number, box: { y: number; height: number }) => `M312 
     </defs>
     <rect width="600" height="560" fill="url(#rr-dots)" />
 
-    <text x="16" y="34" font-size="22" font-weight="600" data-out="count">{initial.remaining} records → {initial.orgs.length} organizations</text>
+    <text x="16" y="34" font-size="22" font-weight="600" data-out="count">{countLine(initial.remaining, initial.orgs.length)}</text>
     <g class="rr-status" data-status={initialStatus}>
       <rect class="rr-status-box" x="424" y="8" width="160" height="38" rx="4" stroke-width="2" data-fade />
       <text x="504" y="34" font-size="20" font-weight="600" text-anchor="middle" data-out="status">{initialStatus}</text>
@@ -60,7 +60,7 @@ const wire = (recordIndex: number, box: { y: number; height: number }) => `M312 
       return <g class="rr-org" data-slot={slot} data-present={String(Boolean(org))} data-flag={org?.flag ?? 'none'}>
         <rect class="rr-org-box" x="340" y={box.y} width="244" height={box.height} rx="4" stroke-width="2" data-fade />
         <text x="356" y={box.y + 28} font-size="22" font-weight="650" data-org="name">{org?.name ?? ''}</text>
-        <text x="356" y={box.y + 54} font-size="20" data-org="members">{org ? `records ${org.members.join(', ')}` : ''}</text>
+        <text x="356" y={box.y + 54} font-size="20" data-org="members">{org ? membersLine(org.members) : ''}</text>
         <text x="356" y={box.y + 78} font-size="20" data-org="attr0">{box.lines[0] ?? ''}</text>
         <text x="356" y={box.y + 102} font-size="20" data-org="attr1">{box.lines[1] ?? ''}</text>
       </g>;

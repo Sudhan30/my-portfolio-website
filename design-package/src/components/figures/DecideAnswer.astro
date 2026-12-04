@@ -17,13 +17,14 @@ const start = centre('gate');
 ---
 <Playable id="da" kind="decide-answer"
   legend="Should it look before it answers?"
-  intro="Pick a question. Watch the gate score it word by word, then follow the route it takes through the agent."
-  caption="Scores and routes are what the chat app’s grounding gate returns for these exact questions. Tool rounds stop at three, then the model answers with tools removed. Replies are illustrative."
+  intro="A gate scores each question word by word, then sends it down one route through the agent."
+  howto="Pick a question and follow the route it takes."
+  caption="Scores come from running the chat app’s real grounding function on each question. Answers and data are illustrative."
   scenarios={scenarios}>
-  <svg viewBox="0 0 600 560" role="img" aria-labelledby="da-svg-title">
+  <svg viewBox="0 0 600 584" role="img" aria-labelledby="da-svg-title">
     <title id="da-svg-title">A question is scored by a gate. The score decides whether the agent may answer from memory, must call a tool first, or must refuse. Database queries pass through an application boundary before they run.</title>
     <defs><pattern id="da-dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle class="fl-rule" cx="2" cy="2" r="1" /></pattern></defs>
-    <rect width="600" height="560" fill="url(#da-dots)" />
+    <rect width="600" height="584" fill="url(#da-dots)" />
 
     {scenarios.map((scenario, index) => <g class="da-question" data-for={scenario.id} display={index === 0 ? undefined : 'none'}>
       <rect class="fl-panel s-ink" x="16" y="16" width="568" height={scenario.question.length * 28 + 30} rx="4" stroke-width="2" />
@@ -33,7 +34,7 @@ const start = centre('gate');
 
     <text x="16" y="134" font-size="22" font-weight="600">Gate score</text>
     <text x="536" y="134" font-size="20" text-anchor="end" data-out="need">{first.need}</text>
-    <text x="584" y="136" font-size="30" font-weight="600" text-anchor="end" data-out="score">{first.score < 0 ? `−${Math.abs(first.score)}` : first.score}</text>
+    <text x="584" y="136" class="mono" font-size="22" font-weight="600" text-anchor="end" data-out="score">{first.score < 0 ? `−${Math.abs(first.score)}` : first.score}</text>
     {scenarios.map((scenario, index) => <g class="da-hits" data-for={scenario.id} display={index === 0 ? undefined : 'none'}>
       {chipRows(scenario.hits).map((chip) => <g class="da-chip"><g>
         <rect class={chip.points > 0 ? 'fl-ok s-ok' : 'fl-bad s-bad dash'} x={chip.x} y={chip.y} width={chip.w} height="38" rx="4" stroke-width="2" />
@@ -41,6 +42,11 @@ const start = centre('gate');
       </g></g>)}
     </g>)}
 
+    <g class="da-ghost" aria-hidden="true">
+      {edges.map((edge) => <path class="ghost" data-ghost-edge={edge.id} d={edge.d} fill="none" display="none" />)}
+      {(Object.keys(nodes) as NodeId[]).map((id) => <rect class="ghost" data-ghost-node={id} x={nodes[id].x - 5} y={nodes[id].y - 5} width={nodes[id].w + 10} height={nodeHeight + 10} rx="6" display="none" />)}
+      <text class="ghost-label" x="16" y="574" display="none">Dashed outline: the route you set aside</text>
+    </g>
     {edges.map((edge) => <path class="da-edge" data-edge={edge.id} data-on={firstEdges.includes(edge.id) ? 'true' : 'false'} d={edge.d} fill="none" />)}
     {(Object.keys(nodes) as NodeId[]).map((id) => <g class="da-node" data-node={id} data-state={nodeState(id)}>
       <rect x={nodes[id].x} y={nodes[id].y} width={nodes[id].w} height={nodeHeight} rx="4" stroke-width="2" data-fade />

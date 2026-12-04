@@ -1,6 +1,6 @@
 ---
 import Playable from '../Playable.astro';
-import { scenarios, customPanel, ages, policies, verdict, type SignalId } from '../../content/figures/fresh-vote';
+import { scenarios, customPanel, ages, policies, verdict, confidenceWeight, type SignalId } from '../../content/figures/fresh-vote';
 import '../../styles/figures/fresh-vote.css';
 
 // The server renders the first scenario's settled state, so the figure reads
@@ -18,22 +18,23 @@ const tileY = (index: number) => 24 + index * 60;
 ---
 <Playable id="fv" kind="fresh-vote"
   legend="Is this response fresh?"
-  intro="Four signals vote on one response. Pick a case, or set the inputs yourself and watch the verdict move."
-  caption="The vote, thresholds and confidence weights are ported from freshprobe's open source verdict code. The endpoint is illustrative."
+  intro="Four signals vote on one response."
+  howto="Pick a case, or set the inputs yourself and watch the verdict move."
+  caption="The vote, thresholds and confidence weights are ported from freshprobe's open source verdict code. The endpoint is illustrative. A heavier verdict box line means higher confidence."
   scenarios={scenarios} panels={[customPanel]}>
-  <svg viewBox="0 0 600 490" role="img" aria-labelledby="fv-svg-title">
+  <svg viewBox="0 0 600 516" role="img" aria-labelledby="fv-svg-title">
     <title id="fv-svg-title">A response returns HTTP 200. Four signals (cache headers, content fingerprint, liveness and the policy's maximum age) each vote fresh or stale, and the share of fresh votes decides FRESH, STALE or UNKNOWN.</title>
     <defs>
       <pattern id="fv-dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle class="fl-rule" cx="2" cy="2" r="1" /></pattern>
       <clipPath id="fv-bar-clip"><rect x="16" y="320" width="568" height="44" rx="4" /></clipPath>
     </defs>
-    <rect width="600" height="490" fill="url(#fv-dots)" />
+    <rect width="600" height="516" fill="url(#fv-dots)" />
 
     <g>
       <rect class="fl-panel s-ink" x="16" y="24" width="252" height="232" rx="4" stroke-width="2" />
       <path class="s-ink" d="M16 62h252" stroke-width="2" />
       <circle class="fl-rule" cx="38" cy="43" r="6" /><circle class="fl-rule" cx="58" cy="43" r="6" />
-      <text x="34" y="108" font-size="30" font-weight="600">HTTP 200 OK</text>
+      <text x="34" y="108" font-size="22" font-weight="600">HTTP 200 OK</text>
       <text x="34" y="152" font-size="20">Age</text><text x="250" y="152" font-size="22" font-weight="600" text-anchor="end" data-out="age">{ages[ageIndex]?.label}</text>
       <text x="34" y="196" font-size="20">Body</text><text x="250" y="196" font-size="22" font-weight="600" text-anchor="end" data-out="body">{first.probe.bodyChanging ? 'changes' : 'never changes'}</text>
       <text x="34" y="240" font-size="20">Latency</text><text x="250" y="240" font-size="22" font-weight="600" text-anchor="end" data-out="latency">{first.probe.healthy ? 'steady' : 'spiky'}</text>
@@ -61,18 +62,23 @@ const tileY = (index: number) => 24 + index * 60;
     <text class="fl-info" x="186.4" y="392" font-size="20" text-anchor="middle">30%</text>
     <text class="fl-info" x="413.6" y="392" font-size="20" text-anchor="middle">70%</text>
 
-    <g class="fv-stamp" data-verdict={initial.verdict}>
-      <rect class="fv-stamp-box" x="16" y="414" width="200" height="60" rx="4" stroke-width="2" data-fade />
-      <text x="116" y="455" font-size="30" font-weight="600" text-anchor="middle" data-out="verdict">{initial.verdict}</text>
+    <g class="fv-ghost" aria-hidden="true">
+      <rect class="ghost" data-ghost="verdict" x="10" y="408" width="212" height="72" rx="6" display="none" />
+      {[0, 1, 2, 3].map((index) => <rect class="ghost" data-ghost="seg" data-seg={index} x={19 + index * 142} y="323" width="136" height="38" rx="3" display="none" />)}
+      <text class="ghost-label" x="16" y="506" display="none">Dashed outline: the verdict you set aside</text>
     </g>
-    <text x="236" y="452" font-size="24" data-out="confidence">confidence {initial.confidence.toFixed(2)}</text>
+    <g class="fv-stamp" data-verdict={initial.verdict}>
+      <rect class="fv-stamp-box" x="16" y="414" width="200" height="60" rx="4" stroke-width={confidenceWeight(initial.confidence)} data-fade />
+      <text class="mono" x="116" y="452" font-size="22" font-weight="600" text-anchor="middle" data-out="verdict">{initial.verdict}</text>
+    </g>
+    <text x="236" y="452" font-size="22" data-out="confidence">confidence {initial.confidence.toFixed(2)}</text>
   </svg>
   <div class="fv-controls">
     <label class="fv-field"><span>Data age</span><input type="range" min="0" max={ages.length - 1} step="1" value={ageIndex} data-in="age" aria-valuetext={ages[ageIndex]?.label} /><output data-out="age-value">{ages[ageIndex]?.label}</output></label>
     <label class="fv-field"><span>Policy</span><select data-in="policy">{Object.entries(policies).map(([id, policy]) => <option value={id} selected={id === first.probe.policy}>{policy.label} · {policy.maxSeconds >= 3600 ? `${policy.maxSeconds / 3600}h` : policy.maxSeconds >= 60 ? `${policy.maxSeconds / 60}m` : `${policy.maxSeconds}s`}</option>)}</select></label>
     <label class="fv-check"><input type="checkbox" data-in="body" checked={first.probe.bodyChanging} /> Body changes between polls</label>
     <label class="fv-check"><input type="checkbox" data-in="healthy" checked={first.probe.healthy} /> Latency steady</label>
-    <p class="fv-readout" aria-live="polite" data-out="readout">{initial.fresh} of 4 signals fresh: {initial.verdict}, confidence {initial.confidence.toFixed(2)}.</p>
+    <p class="fv-readout" aria-live="polite" data-out="readout"><span data-out="readout-lead">{initial.fresh} of 4 signals fresh: </span><code class="mono" data-out="readout-verdict">{initial.verdict}</code><span data-out="readout-tail">, confidence {initial.confidence.toFixed(2)}.</span></p>
   </div>
 </Playable>
 <script>

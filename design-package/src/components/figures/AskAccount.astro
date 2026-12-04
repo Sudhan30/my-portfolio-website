@@ -17,15 +17,16 @@ const barTone = (value: number) => (value >= threshold ? 'ok' : 'none');
 ---
 <Playable id="aa" kind="ask-account"
   legend="Ask the account"
-  intro="A seller asks a question. Watch which sources the agent reads, what it answers, and what happens when the records underneath are not joined."
+  intro="A seller asks a question. The agent reads some sources and answers, and one scenario shows what happens when the records underneath are not joined."
+  howto="Pick a question to watch which sources it reads."
   caption="Illustrative accounts and signals. The point is the join: every signal reaches the agent through one customer identity."
   scenarios={scenarios}>
-  <svg viewBox="0 0 600 540" role="img" aria-labelledby="aa-svg-title">
+  <svg viewBox="0 0 600 568" role="img" aria-labelledby="aa-svg-title">
     <title id="aa-svg-title">A seller's question goes to an agent that reads behavior, intent, engagement and a shared customer identity, then answers with the account that crossed a signal threshold. Without the shared identity, one company's signals split across three records and none crosses the threshold.</title>
     <defs>
       <pattern id="aa-dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle class="fl-rule" cx="2" cy="2" r="1" /></pattern>
     </defs>
-    <rect width="600" height="540" fill="url(#aa-dots)" />
+    <rect width="600" height="568" fill="url(#aa-dots)" />
 
     <rect class="fl-panel s-ink" x="16" y="16" width="568" height="60" rx="4" stroke-width="2" />
     <path class="fl-panel s-ink" d="M44 76v16l18-16" stroke-width="2" stroke-linejoin="round" />
@@ -57,6 +58,10 @@ const barTone = (value: number) => (value >= threshold ? 'ok' : 'none');
     <text x="16" y="386" font-size="22" font-weight="600" data-out="meter">{first.meter}</text>
     <path class="s-info" d={`M${barX + threshold * unit} 392v140`} stroke-width="2" stroke-dasharray="4 4" />
     <text class="fl-info" x={barX + threshold * unit} y="386" font-size="20" text-anchor="middle">threshold</text>
+    <g class="aa-ghost" aria-hidden="true">
+      {rows.map((row) => <rect class="ghost" data-row={row} x={barX - 3} y={rowY(row) + 2} width="6" height="28" rx="6" display="none" />)}
+      <text class="ghost-label" x="16" y="558" display="none">Dashed outline: the counts you set aside</text>
+    </g>
     {rows.map((row) => {
       const bar = first.bars[row];
       return <g class="aa-row" data-row={row} data-present={String(Boolean(bar))}>
