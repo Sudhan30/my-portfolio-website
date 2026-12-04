@@ -30,7 +30,7 @@ decision: "Decide whether a tool is needed before the model answers, in plain co
 
 ### The answer that started it
 
-I asked my own chat app for the CPU temperature of my server. It replied with a neat table of five pods, their namespaces, and their restart counts. Every row was invented. No tool had been called, and nothing in the system had asked whether one should be.
+It listed namespaces and restart counts. No tool had been called, and nothing in the system had asked whether one should be.
 
 ### A gate before the model speaks
 

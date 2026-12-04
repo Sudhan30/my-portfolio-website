@@ -1,5 +1,5 @@
 ---
-subtitle: "How I built the customer identity foundation that turns tens of millions of source records into one picture of 1.8 million organizations."
+subtitle: "How I built the customer identity foundation that turns tens of millions of source records into one picture of 1.8 million organizations."
 date: "2026-10-02"
 group: professional
 order: 1
@@ -26,7 +26,7 @@ domains:
   - "Governance"
 figure: resolve-records
 summary: "Every team had its own version of the same company, and they did not agree on how many customers the business had. I built the customer identity foundation that brings those pieces together."
-decision: "Treat matching as a dial with two kinds of mistake, and make deletion part of the same system."
+decision: "Treat matching as a dial with two kinds of mistake, and make deletion part of the same system. Wrongly merging two businesses is worse than leaving a duplicate, because nobody notices it."
 ---
 
 ### The same company, written five ways
