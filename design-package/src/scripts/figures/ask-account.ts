@@ -1,5 +1,6 @@
 import { playable, q, qa, setText } from './stage';
 import { scenarios, sources, threshold } from '../../content/figures/ask-account';
+import { wrap, setLines } from './text';
 
 const unit = 80;
 const sourceY = (index: number) => 104 + index * 62;
@@ -22,7 +23,7 @@ playable('ask-account', async (root, run) => {
   const settleAnswer = () => {
     answer.dataset.missed = String(!scenario.identity);
     scenario.answer.forEach((line, index) => setText(q(answer, `[data-answer="${index}"]`), line));
-    setText(q(root, '[data-out="cites"]'), scenario.cites);
+    setLines(q<SVGTextElement>(root, '[data-out="cites"]'), wrap(scenario.cites, 18), 382, 306, 24);
   };
 
   // Bars and labels are layout, not motion: set them first, every run.
@@ -35,7 +36,7 @@ playable('ask-account', async (root, run) => {
     setText(q(row, '[data-label]'), bar?.name ?? '');
     const rect = bars[index]!;
     rect.setAttribute('width', String(Math.max(1, (bar?.value ?? 0) * unit)));
-    rect.setAttribute('fill', bar?.fragment ? '#F58B70' : (bar?.value ?? 0) >= threshold ? '#D6EB77' : '#F5F1E8');
+    rect.dataset.tone = bar?.fragment ? 'bad' : (bar?.value ?? 0) >= threshold ? 'ok' : 'none';
     rect.dataset.zero = String(!bar?.value);
   });
 
@@ -65,7 +66,7 @@ playable('ask-account', async (root, run) => {
     await run.tween(pulses[index]!, { opacity: [0, 1, 1, 0], transform: ['translate(0px, 0px)', `translate(16px, ${dy}px)`] }, { duration: 0.42 });
   }
   if (!run.alive()) return;
-  await run.tween(pulses[sources.length]!, { opacity: [0, 1, 1, 0], transform: ['translate(0px, 0px)', 'translate(20px, 0px)'] }, { duration: 0.3 });
+  await run.tween(pulses[sources.length]!, { opacity: [0, 1, 1, 0], transform: ['translate(0px, 0px)', 'translate(16px, 0px)'] }, { duration: 0.3 });
   if (!run.alive()) return;
   settleAnswer();
   void run.tween(answer, { opacity: [0.3, 1], transform: ['scale(0.97)', 'scale(1)'] }, { duration: 0.36 });

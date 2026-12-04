@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-11-18T23:13:25.228Z",
-  "base": "http://127.0.0.1:4328",
+  "timestamp": "2026-12-04T03:09:01.541Z",
+  "base": "http://127.0.0.1:4343",
   "browsers": [
     {
       "name": "chromium",

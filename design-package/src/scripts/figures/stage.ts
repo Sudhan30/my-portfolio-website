@@ -23,7 +23,7 @@ export interface Run {
   tween(target: Element | Element[], keyframes: Keyframes, options?: Options): Promise<void>;
 }
 
-export const ease = [0.16, 1, 0.3, 1] as const;
+export const ease = [0.22, 1, 0.36, 1] as const;
 
 export function q<T extends Element = SVGElement>(root: ParentNode, selector: string): T {
   const found = root.querySelector<T>(selector);
@@ -67,7 +67,7 @@ export function playable(kind: string, render: (root: HTMLElement, run: Run) => 
         wait: (ms) => (moving ? new Promise((resolve) => setTimeout(resolve, ms)) : Promise.resolve()),
         tween(target, keyframes, options) {
           if (mine !== generation) return Promise.resolve();
-          const animation = animate(target as Element, keyframes, moving ? { ease: [...ease], duration: 0.5, ...options } : { ...options, duration: 0, delay: 0 });
+          const animation = animate(target as Element, keyframes, moving ? { ease: [...ease], duration: 0.45, ...options } : { ...options, duration: 0, delay: 0 });
           running.push(animation);
           return animation.then(() => undefined, () => undefined);
         },

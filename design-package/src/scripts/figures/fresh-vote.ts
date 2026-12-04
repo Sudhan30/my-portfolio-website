@@ -1,7 +1,6 @@
 import { playable, choose, q, qa, setText } from './stage';
 import { scenarios, ages, verdict, type Probe, type PolicyId } from '../../content/figures/fresh-vote';
 
-const stampFill = { FRESH: '#D6EB77', STALE: '#F58B70', UNKNOWN: '#F5F1E8' } as const;
 const signalOrder = ['headers', 'fingerprint', 'liveness', 'policy'] as const;
 const custom = new WeakMap<HTMLElement, Probe>();
 
@@ -51,20 +50,18 @@ playable('fresh-vote', async (root, run) => {
   const segments = qa<SVGRectElement>(root, '.fv-seg');
   const pulses = qa<SVGGElement>(root, '.fv-pulse');
   const stamp = q<SVGGElement>(root, '.fv-stamp');
-  const stampRect = q<SVGRectElement>(stamp, 'rect');
   const settleTile = (tile: SVGGElement, id: typeof signalOrder[number]) => {
     tile.dataset.vote = result.signals[id] ? 'fresh' : 'stale';
     setText(q(tile, '.fv-pill-text'), result.signals[id] ? 'fresh' : 'stale');
   };
   const settleVerdict = () => {
     stamp.dataset.verdict = result.verdict;
-    stampRect.setAttribute('fill', stampFill[result.verdict]);
     setText(q(root, '[data-out="verdict"]'), result.verdict);
     setText(q(root, '[data-out="confidence"]'), `confidence ${confidence}`);
     setText(q(root, '[data-out="tally"]'), `${result.fresh} of 4 fresh`);
     setText(q(root, '[data-out="readout"]'), `${result.fresh} of 4 signals fresh: ${result.verdict}, confidence ${confidence}.`);
   };
-  segments.forEach((segment, index) => segment.setAttribute('fill', index < result.fresh ? '#D6EB77' : '#F5F1E8'));
+  segments.forEach((segment, index) => { segment.dataset.on = String(index < result.fresh); });
 
   if (!run.animate) {
     tiles.forEach((tile, index) => settleTile(tile, signalOrder[index]!));
