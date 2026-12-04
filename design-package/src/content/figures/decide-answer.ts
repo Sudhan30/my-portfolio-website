@@ -59,7 +59,7 @@ export const scenarios = [
     hits: [{ term: 'comments', points: 2 }, { term: 'blog', points: 2 }, { term: 'did', points: 1 }, { term: 'how many', points: 1 }, { term: 'this week', points: 1 }],
     score: 7, need: 'tool required', route: ['gate', 'decide', 'tools', 'answer'], panel: 'sql-pass',
     heading: 'The query passes the boundary',
-    body: 'The model proposes a query. The application checks it, not the model: SELECT only, no comments, one statement. Then it wraps the query in a row limit of 100 and runs it in a read only transaction with a 10 second timeout.',
+    body: 'The model proposes a query. The application checks it, not the model: SELECT or WITH only, no comments, one statement, nothing from a list of forbidden operations. Then it wraps the query in a row limit of 100 and runs it in a read only transaction with a 10 second timeout.',
     note: 'Rows are redacted before the model sees them. Blog comments carry other people’s names and emails.',
   },
   {

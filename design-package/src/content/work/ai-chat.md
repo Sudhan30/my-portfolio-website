@@ -46,7 +46,7 @@ Some questions point at things no tool can read. Asked how many alerts fired las
 
 ### A boundary the model cannot talk its way past
 
-The SQL tool began as a separate text-to-SQL experiment and is now one of the agent’s tools. Its boundary lives outside the model: SELECT only, no comments, no stacked statements, every query wrapped with a row limit, all of it inside a read-only transaction with a ten second timeout. Rows are redacted before the model reads them.
+The SQL tool began as a separate text-to-SQL experiment and is now one of the agent’s tools. Its boundary lives outside the model: SELECT or WITH only, no comments, no stacked statements, every query wrapped with a row limit, all of it inside a read-only transaction with a ten second timeout. Rows are redacted before the model reads them.
 
 Asked to delete spam comments, the model can propose the query. The boundary turns it down.
 
