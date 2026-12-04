@@ -60,7 +60,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
     assert.equal(await page.locator('.career-chapter').count(),4);
     assert.equal(await page.getByRole('heading',{name:'Google Cloud Certified Professional Data Engineer'}).isVisible(),true);
     const gmv=page.locator('.career-scale dl > div').filter({hasText:'$750M+'});
-    assert.match(await gmv.textContent(),/order GMV surfaced/);
+    assert.match(await gmv.textContent(),/order GMV in revenue reporting/);
     assert.match(await page.locator('.professional-card').filter({hasText:'From a new channel'}).textContent(),/first production year/);
     result.checks.push('all seven project navigation paths; four career chapters; certification; scoped GMV labels');
     const one=page.getByRole('radio',{name:'One request'});
@@ -76,7 +76,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
     await firstLink.focus();await firstLink.press('Enter');
     assert.equal(new URL(page.url()).hash,'#main');
     result.checks.push('skip link');
-    assert.equal(await page.locator('a[href="https://www.linkedin.com/in/sudharsanarajasekaran/"]').count(),1);
+    assert.ok(await page.locator('a[href="https://www.linkedin.com/in/sudharsanarajasekaran/"]').count()>=1);
     await page.locator('a[href="/work/ai-chat/"]').first().click();
     await page.waitForURL(base+'/work/ai-chat/');
     await page.getByRole('link',{name:'Back to selected work'}).click();

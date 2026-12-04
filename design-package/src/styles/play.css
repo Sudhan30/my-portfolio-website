@@ -21,7 +21,7 @@
   .play-again { flex-shrink: 0; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 16px; border: 1px solid var(--ink); border-radius: 100px; background: var(--paper); color: var(--ink); font-size: 14px; font-weight: 600; cursor: pointer; }
   @media (hover: hover) { .play-again:hover { background: var(--ink); color: var(--paper); } }
   .play-stage { grid-area: stage; padding: 8px 12px 12px 20px; align-self: center; }
-  .play-stage svg { width: 100%; height: auto; max-height: 520px; font-family: 'Space Grotesk', sans-serif; fill: var(--ink); }
+  .play-stage svg { width: 100%; height: auto; max-height: 520px; font-family: 'Geist', system-ui, sans-serif; fill: var(--ink); }
   .play-notes { grid-area: notes; align-self: stretch; margin: 12px 20px 20px 0; padding: 24px; background: var(--paper); border: 1px solid #17211b40; border-radius: 16px; }
   .play-notes .scenario-explanation + .scenario-explanation { margin-top: 22px; }
   .play-notes h3 { font-size: 22px; line-height: 1.25; letter-spacing: -.025em; margin-bottom: 12px; }
