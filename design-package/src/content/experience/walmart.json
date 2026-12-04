@@ -1,8 +1,7 @@
 {
   "company": "Walmart Global Tech",
   "role": "Staff Data Engineer",
-  "period": "March 2022 — present",
+  "period": "Mar 2022 to present",
   "order": 1,
-  "chapter": "Platforms meet applied AI",
-  "summary": "I connect the data foundation of a B2B business to the teams making decisions: revenue intelligence, a shared customer picture, and AI workflows for Sales and Marketing. I stay involved in the reliability of the systems behind them."
+  "line": "I connect the data foundation of a B2B business to the teams making decisions: revenue intelligence, a shared customer picture, and AI workflows for Sales and Marketing."
 }

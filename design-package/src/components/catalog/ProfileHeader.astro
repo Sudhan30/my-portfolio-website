@@ -1,0 +1,21 @@
+---
+import Tag from './Tag.astro';
+interface Props {
+  name: string;
+  tags: string[];
+  /** Month and year of the last update, set in mono after the word "Updated". */
+  updated?: string;
+  description?: string;
+  descriptionHref?: string;
+  /** Render the name as the page h1. Off by default so a page keeps exactly one h1. */
+  nameAsH1?: boolean;
+}
+const { name, tags, updated, description = '', descriptionHref, nameAsH1 = false } = Astro.props;
+const Name = nameAsH1 ? 'h1' : 'p';
+---
+<header class="profile">
+  <Name class="profile-name">{name}</Name>
+  {(tags.length > 0 || updated) && <ul class="tags" role="list">{tags.map(tag => <li><Tag text={tag} /></li>)}{updated && <li><span class="tag">Updated <span class="mono">{updated}</span></span></li>}</ul>}
+  <slot name="headline" />
+  <p class="profile-description">{Astro.slots.has('description') ? <slot name="description" /> : descriptionHref ? <a href={descriptionHref}>{description}</a> : description}</p>
+</header>

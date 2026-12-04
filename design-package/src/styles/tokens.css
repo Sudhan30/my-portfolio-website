@@ -1,0 +1,70 @@
+/* The only layer declaration in the project. Import this file first. */
+@layer reset, tokens, base, components, utilities;
+
+@layer tokens {
+  :root {
+    /* Colour */
+    --page: #ffffff;
+    --panel: #f3f5f7;
+    --ink: #17202a;
+    --ink-2: #3c4752;
+    --ink-3: #5a6672;
+    --rule: #d6dce2;
+    --rule-strong: var(--ink);
+    --accent: #17734a;
+    --on-accent: #ffffff;
+    --accent-tint: #dcefe5;
+    --fig-a: #355c7d;
+    --fig-b: #17734a;
+    --fig-c: #8f6000;
+
+    /* Radii */
+    --r-tag: 2px;
+    --r-panel: 4px;
+    --r-frame: 8px;
+
+    /* Spacing, 4px base */
+    --s-1: 4px;
+    --s-2: 8px;
+    --s-3: 12px;
+    --s-4: 16px;
+    --s-5: 20px;
+    --s-6: 24px;
+    --s-8: 32px;
+    --s-10: 40px;
+    --s-12: 48px;
+    --s-16: 64px;
+    --s-20: 80px;
+    --s-24: 96px;
+
+    /* Layout */
+    --max: 1200px;
+    --columns: 12;
+    --gutter: 24px;
+    --page-pad: 24px;
+    --rail: 320px;
+    --target: 44px;
+
+    /* Faces */
+    --font-sans: 'Atkinson Hyperlegible Next Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-mono: 'Atkinson Hyperlegible Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+    /* Type scale, closed: exactly seven sizes */
+    --fs-display: 52px;  --lh-display: 1.08; --fw-display: 650;
+    --fs-title: 28px;    --lh-title: 1.2;    --fw-title: 650;
+    --fs-section: 20px;  --lh-section: 1.3;  --fw-section: 650;
+    --fs-lead: 19px;     --lh-lead: 1.5;     --fw-lead: 400;
+    --fs-body: 17px;     --lh-body: 1.6;     --fw-body: 400;
+    --fs-meta: 14px;     --lh-meta: 1.45;    --fw-meta: 500;
+    --fs-micro: 12px;    --lh-micro: 1.4;    --fw-micro: 500;
+  }
+  @media (max-width: 639px) {
+    :root {
+      --page-pad: 20px;
+      --fs-display: 34px;
+      --fs-title: 24px;
+      --fs-section: 19px;
+      --fs-lead: 18px;
+    }
+  }
+}

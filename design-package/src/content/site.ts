@@ -22,13 +22,11 @@ export const projects = [
     linkLabel: 'Visit BabbleScribe',
   },
 ] as const;
-export const careerScale = [
-  { value: '50+', label: 'production pipelines', context: 'Across the B2B data platform' },
-  { value: '1.8M', label: 'distinct organizations', context: 'In the customer golden record' },
-  { value: '$750M+', label: 'order GMV in revenue reporting', context: 'On the B2B data platform' },
+export const education = [
+  { credential: 'M.S. in Business Analytics (Data Science)', institution: 'The University of Texas at Dallas', year: '2020' },
+  { credential: 'B.E. in Electronics and Communication Engineering', institution: 'Anna University', year: '2014' },
 ] as const;
-export const approach = [
-  { number: '01', title: 'Start with the people.', description: 'I work with the people closest to a problem to understand the decision they need to make. A clear question gives the engineering a purpose.' },
-  { number: '02', title: 'Build the foundation.', description: 'I connect the right data, give it a useful shape, and build a dependable path through the system. That foundation supports the reporting and AI experiences above it.' },
-  { number: '03', title: 'Stay for the hard parts.', description: 'I stay involved after delivery: watching how the system is used, responding when it fails, and turning what we learn into a better next version.' },
-] as const;
+export const certification = { credential: 'Google Cloud Certified Professional Data Engineer', institution: 'Google Cloud', year: 'Jun 2026' } as const;
+
+/** "Dec 2026" from an ISO date. Dates in this format are set in mono wherever they appear. */
+export const monthYear = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });

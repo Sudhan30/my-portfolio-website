@@ -70,6 +70,9 @@ export const scenarios = [
   },
 ] as const satisfies readonly { id: string; label: string; probe: Probe; heading: string; body: string; note: string }[];
 
+/** Verdict box line weight, in drawing units: a heavier line is a more certain verdict. */
+export const confidenceWeight = (confidence: number) => Math.round(Math.min(4.5, Math.max(1.5, 1.5 + ((confidence - 0.3) / 0.55) * 2.5)) * 10) / 10;
+
 export const customPanel = {
   id: 'custom', heading: 'Your probe',
   body: 'Each signal casts one vote. At least 70% fresh reads FRESH, 30% or less reads STALE, and anything between is UNKNOWN with its confidence cut by 0.6.',

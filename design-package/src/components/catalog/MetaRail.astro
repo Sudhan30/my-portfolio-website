@@ -1,0 +1,21 @@
+---
+import Icon from './Icon.astro';
+import Evidence from './Evidence.astro';
+export interface RailProof { value: string; qualifier?: string; evidence: 'public' | 'self-reported'; href?: string; plain?: boolean }
+export interface RailRow {
+  label: string; value?: string; href?: string; external?: boolean; mono?: boolean;
+  /** Render the value as evidence, with its source label. */
+  proof?: RailProof;
+  /** Hide the row on phones, where the same fact sits just above. */
+  wideOnly?: boolean;
+}
+interface Props { rows: RailRow[] }
+const { rows } = Astro.props;
+---
+<dl class="meta-rail">
+  {rows.map(row => <div class:list={{ 'rail-wide': row.wideOnly }}><dt>{row.label}</dt><dd class:list={{ mono: row.mono }}>{row.proof
+    ? <Evidence {...row.proof} />
+    : row.href
+      ? (row.external ? <a class="ext" href={row.href} rel="noopener">{row.value}&#8288;<Icon name="external" /><span class="visually-hidden"> (external link)</span></a> : <a href={row.href}>{row.value}</a>)
+      : row.value}</dd></div>)}
+</dl>

@@ -1,33 +1,29 @@
 @layer components {
-  .fc-stage .fc-box { fill: var(--paper); }
-  .fc-stage[data-state="ok"] .fc-dot { fill: var(--lime); }
-  .fc-stage[data-state="fail"] .fc-box { fill: var(--coral); }
-  .fc-stage[data-state="fail"] .fc-dot { fill: var(--paper); }
-  .fc-stage[data-state="focus"] .fc-box { fill: var(--lime); }
-  .fc-stage[data-state="focus"] .fc-dot { fill: var(--cobalt); }
-  .fc-stage[data-state="idle"] .fc-box, .fc-stage[data-state="pending"] .fc-box { stroke-dasharray: 6 6; }
-  .fc-stage[data-state="idle"] .fc-dot, .fc-stage[data-state="pending"] .fc-dot { fill: var(--paper); }
-  .fc-stage[data-state="idle"] text, .fc-stage[data-state="pending"] text { opacity: .55; }
-  .fc-bar { fill: #dfe5ee; }
-  .fc-today { fill: var(--lime); transform-box: fill-box; transform-origin: center bottom; }
-  .fc-today[data-today="held"] { fill: transparent; stroke: var(--cobalt); stroke-dasharray: 6 5; }
+  .fc-stage .fc-box { fill: var(--panel); stroke: var(--ink-2); }
+  .fc-stage .fc-dot { fill: var(--page); stroke: var(--ink-3); }
+  .fc-stage[data-state="ok"] .fc-dot { fill: var(--ink); stroke: var(--ink); }
+  .fc-stage[data-state="fail"] .fc-box { fill: var(--fig-bad-tint); stroke: var(--fig-c); stroke-dasharray: 7 5; }
+  .fc-stage[data-state="fail"] .fc-dot { fill: var(--page); stroke: var(--fig-c); stroke-dasharray: 3 3; }
+  .fc-stage[data-state="focus"] .fc-box { fill: var(--fig-ok-tint); stroke: var(--ink); stroke-width: 3; }
+  .fc-stage[data-state="focus"] .fc-dot { fill: var(--fig-a); stroke: var(--fig-a); }
+  .fc-stage[data-state="idle"] .fc-box, .fc-stage[data-state="pending"] .fc-box { stroke: var(--ink-3); stroke-dasharray: 6 6; }
+  .fc-stage[data-state="idle"] text, .fc-stage[data-state="pending"] text { fill: var(--ink-3); }
+  .fc-bar { fill: var(--panel); stroke: var(--ink-3); stroke-width: 2; }
+  .fc-today { fill: var(--fig-ok-tint); stroke: var(--ink); stroke-width: 2; transform-box: fill-box; transform-origin: center bottom; }
+  .fc-today[data-today="held"] { fill: none; stroke: var(--fig-a); stroke-dasharray: 6 5; }
   .fc-held-label { opacity: 0; }
-  .play-stage .fc-held-label { fill: var(--cobalt); }
-  .play-stage .fc-order-text { fill: var(--paper); }
+  .play-stage .fc-held-label { fill: var(--fig-a); }
+  .play-stage .fc-order-text { fill: var(--page); }
   .play[data-choice="late"] .fc-held-label { opacity: 1; }
   .fc-flag { transform-box: fill-box; transform-origin: center; opacity: 0; }
   .fc-credit-bar { transform-box: fill-box; transform-origin: center bottom; }
   .fc-credit, .play[data-choice="credit"] .fc-view, .play[data-choice="first"] .fc-view { display: none; }
   .play[data-choice="credit"] .fc-credit, .play[data-choice="first"] .fc-credit { display: inline; }
   .fc-packet { opacity: 0; }
-  .fc-controls { display: none; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin: 4px 4px 0; padding-top: 14px; border-top: 1px dashed #17211b55; font-size: 15px; }
-  .fc-controls > span { font-weight: 600; margin-right: 4px; }
+  .fc-controls { display: none; align-items: center; flex-wrap: wrap; gap: var(--s-2) var(--s-3); margin-top: var(--s-3); padding-top: var(--s-3); border-top: 1px solid var(--rule); font-size: var(--fs-meta); line-height: var(--lh-meta); font-weight: var(--fw-meta); color: var(--ink-2); }
   .play[data-choice="credit"] .fc-controls, .play[data-choice="first"] .fc-controls { display: flex; }
-  .fc-rule { min-height: 44px; padding: 8px 14px; border: 1px solid #17211b60; border-radius: 100px; background: #f5f1e8b3; color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
-  .fc-rule[aria-pressed="true"] { background: var(--lime); border-color: var(--ink); }
-  .fc-rule:hover { border-color: var(--ink); }
-}
-@layer responsive {
-  @media (max-width: 740px) { .fc-controls { margin-inline: 10px; } }
-  @media (forced-colors: active) { .fc-rule[aria-pressed="true"] { border: 2px solid ButtonText; } }
+  .fc-rule { min-height: var(--target); padding: 0 var(--s-3); border: 1px solid var(--rule); border-radius: var(--r-panel); background: var(--page); color: var(--ink-2); font: inherit; font-size: var(--fs-meta); font-weight: var(--fw-meta); cursor: pointer; }
+  .fc-rule[aria-pressed="true"] { background: var(--panel); border-color: var(--ink); color: var(--ink); font-weight: 650; }
+  @media (hover: hover) { .fc-rule:hover { border-color: var(--ink-3); } }
+  @media (forced-colors: active) { .fc-rule { border: 2px solid ButtonText; } }
 }
