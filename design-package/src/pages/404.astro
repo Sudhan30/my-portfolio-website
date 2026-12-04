@@ -1,4 +1,10 @@
 ---
 import Base from '../layouts/Base.astro';
+import ProfileHeader from '../components/catalog/ProfileHeader.astro';
 ---
-<Base title="Page not found — Sudharsana"><section class="wrap missing-page"><p class="eyebrow">404 · a small wrong turn</p><h1>Nothing here.<br/><em>Plenty to explore.</em></h1><p>That page does not exist. The work is still here.</p><a class="button" href="/#work">See the work ↗</a></section></Base>
+<Base title="Page not found | Sudharsana" trail={[{ label: 'sudharsana.dev', href: '/' }, { label: 'Not found' }]}>
+  <div class="page not-found">
+    <ProfileHeader type="Not found" name="Page not found" tags={[]} description="That page does not exist. The work is still here." nameAsH1 />
+    <p class="not-found-links"><a class="button" href="/#work">See the work</a><a href="/">Home</a></p>
+  </div>
+</Base>
