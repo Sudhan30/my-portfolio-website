@@ -10,7 +10,7 @@
     "start": "npm --prefix design-package run dev",
     "check": "npm --prefix design-package run check",
     "build": "npm --prefix design-package run build:production && node scripts/prepare-hosting.mjs",
-    "test": "node scripts/validate-production.mjs",
+    "test": "node --test 'design-package/tests/*.test.mjs' && node scripts/validate-production.mjs",
     "preview": "SITE_ROOT=build node design-package/scripts/serve.mjs",
     "test:browser": "npm --prefix design-package run test:browser"
   }
