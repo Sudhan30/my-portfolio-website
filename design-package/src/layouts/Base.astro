@@ -85,8 +85,8 @@ const structuredData = graph.length > 0 ? { '@context': 'https://schema.org', '@
       <div class="page">
         <div class="topbar-row">
           <Breadcrumb trail={trail} />
-          <a class="name-link" href="/">{site.fullName}</a>
-          <a class="button" href={site.linkedin} rel="noopener">LinkedIn profile</a>
+          <a class="name-link" href="/">sudharsana.dev</a>
+          <a class:list={['button', { 'button--quiet': notFound }]} href={site.linkedin} rel="noopener">LinkedIn profile</a>
         </div>
         <Tabs items={tabs} current={currentTab} />
       </div>

@@ -8,11 +8,10 @@ import ActivityRow from '../components/catalog/ActivityRow.astro';
 import Evidence from '../components/catalog/Evidence.astro';
 import LineageGraph from '../components/catalog/LineageGraph.astro';
 import ResolveRecords from '../components/figures/ResolveRecords.astro';
-import { site, education, certification } from '../content/site';
+import { site, education, certification, monthYear } from '../content/site';
 import { builds } from '../content/builds';
 import { nodes, edges } from '../content/lineage';
 
-const monthYear = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 const stories = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
 const professional = stories.filter(story => story.data.group === 'professional');
 const newest = stories.map(story => story.data.updated).sort().at(-1) ?? '';
@@ -21,26 +20,25 @@ const jobs = (await getCollection('experience')).sort((a, b) => a.data.order - b
 // Headline, role, decision and outcomes all come from the case frontmatter. Affiliate shows both outcomes.
 const outcomeCount = (id: string) => (id === 'affiliate-pipeline' ? 2 : 1);
 const pageCount = stories.length + 1;
-const tags = [site.role, 'Walmart Global Tech', `Updated ${monthYear(newest)}`];
+const tags = [site.role, 'Walmart Global Tech'];
 const railRows = [
   { label: 'Role', value: 'I lead data platform engineering and own its production pipelines.' },
   { label: 'Contact', value: 'LinkedIn', href: site.linkedin },
   { label: 'Sources', value: 'Public work links out. Walmart figures are self-reported.' },
 ];
 const buildRows = builds.map(build => ({
-  name: { text: build.name, href: build.href, external: build.kind === 'external' },
+  name: { text: build.name, href: build.href, external: build.kind === 'external', ...(build.source ? { extra: { text: build.source.label, href: build.source.href, external: true } } : {}) },
   what: build.what,
   shows: build.summary,
-  source: build.source ? { text: build.source.label, href: build.source.href, external: true } : '',
 }));
 const jobRows = [
   ...jobs.map(job => ({ role: job.data.role, org: job.data.company, dates: job.data.period, line: job.data.line ?? '' })),
 ];
 const credentialRows = [...education, certification].map(row => ({ credential: row.credential, institution: row.institution, year: row.year }));
 ---
-<Base description="I build the data foundations AI agents can trust. Staff Data Engineer at Walmart Global Tech: customer identity, attribution and applied AI.">
+<Base currentTab="Overview" description="I build the data foundations AI agents can trust. Staff Data Engineer at Walmart Global Tech: customer identity, attribution and applied AI.">
   <section id="person" class="home-hero page with-rail" aria-label="Profile">
-    <ProfileHeader name={site.fullName} tags={tags} nameAsH1>
+    <ProfileHeader name={site.fullName} tags={tags} updated={monthYear(newest)} nameAsH1>
       <p slot="headline" class="profile-headline">I build the data foundations AI agents can trust.</p>
       <Fragment slot="description">My <a href="/work/customer-identity/">customer identity platform</a> resolves tens of millions of records into 1.8 million organizations<span class="support-extra"> for 150+ people in sales, marketing and fraud</span>, and our Sales and Marketing agents answer from it.</Fragment>
     </ProfileHeader>
@@ -49,7 +47,7 @@ const credentialRows = [...education, certification].map(row => ({ credential: r
 
   <section class="home-section page" aria-labelledby="lineage-title">
     <h2 id="lineage-title" class="section-title">Lineage</h2>
-    <p class="section-intro">How the work connects, from source records to the agents that answer from them. Focus a step to trace it.</p>
+    <p class="section-intro">How the work connects, from source records to the agents that answer from them. Hover over or focus a linked step to trace it.</p>
     <LineageGraph nodes={nodes} edges={edges} />
     <p class="section-note">Each link is drawn from a sentence in the case it opens.</p>
   </section>
@@ -65,17 +63,16 @@ const credentialRows = [...education, certification].map(row => ({ credential: r
     <div class="ledger-wrap">
       <table class="ledger ledger--stack">
         <caption class="visually-hidden">Professional cases</caption>
-        <thead><tr><th scope="col">Case</th><th scope="col">My role</th><th scope="col">Decision</th><th scope="col">Outcome</th><th scope="col">Updated</th></tr></thead>
+        <thead><tr><th scope="col">Case</th><th scope="col">My role</th><th scope="col">Decision</th><th scope="col" class="col-outcome">Outcome</th></tr></thead>
         <tbody>
           {professional.map(story => (
               <tr>
-                <th scope="row" data-label="Case"><a href={`/work/${story.id}/`}>{story.data.headline}</a></th>
-                <td data-label="My role">{story.data.role}</td>
+                <th scope="row"><a href={`/work/${story.id}/`}>{story.data.headline}</a><span class="cell-sub">Updated <time class="mono" datetime={story.data.updated}>{monthYear(story.data.updated)}</time></span></th>
+                <td data-label="My role">{story.data.roleShort}</td>
                 <td data-label="Decision">{story.data.decision}</td>
-                <td data-label="Outcome">
+                <td data-label="Outcome" class="col-outcome">
                   <div class="outcome-list">{story.data.outcomes.slice(0, outcomeCount(story.id)).map(outcome => <Evidence value={outcome.value} qualifier={outcome.qualifier} evidence={outcome.evidence} href={outcome.href} />)}</div>
                 </td>
-                <td data-label="Updated" class="mono">{story.data.updated}</td>
               </tr>
           ))}
         </tbody>
@@ -86,7 +83,7 @@ const credentialRows = [...education, certification].map(row => ({ credential: r
   <section id="lab" class="home-section page" aria-labelledby="lab-title">
     <h2 id="lab-title" class="section-title">Builds</h2>
     <p class="section-intro">Outside work: hackathon entries, open source and my own platform.</p>
-    <LedgerTable stack caption="Builds" columns={[{ key: 'name', label: 'Build' }, { key: 'what', label: 'What it is' }, { key: 'shows', label: 'What it shows' }, { key: 'source', label: 'Public source' }]} rows={buildRows} />
+    <LedgerTable stack caption="Builds" columns={[{ key: 'name', label: 'Build' }, { key: 'what', label: 'What it is', inline: false, cls: 'cell-quiet' }, { key: 'shows', label: 'What it shows' }]} rows={buildRows} />
   </section>
 
   <section id="notes" class="home-section page" aria-labelledby="notes-title">
@@ -97,10 +94,10 @@ const credentialRows = [...education, certification].map(row => ({ credential: r
   </section>
 
   <section id="experience" class="home-section page" aria-labelledby="experience-title">
-    <div id="about"><h2 id="experience-title" class="section-title">Experience</h2></div>
-    <LedgerTable stack caption="Experience" columns={[{ key: 'role', label: 'Role' }, { key: 'org', label: 'Organisation' }, { key: 'dates', label: 'Dates', mono: true }, { key: 'line', label: 'What I did' }]} rows={jobRows} />
+    <div id="about" class="section-head"><h2 id="experience-title" class="section-title">Experience</h2></div>
+    <LedgerTable stack caption="Experience" columns={[{ key: 'role', label: 'Role' }, { key: 'org', label: 'Organization', inline: true }, { key: 'dates', label: 'Dates', mono: true, inline: true }, { key: 'line', label: 'What I did' }]} rows={jobRows} />
     <h3 class="subsection-title">Education and certification</h3>
-    <LedgerTable stack caption="Education and certification" columns={[{ key: 'credential', label: 'Credential' }, { key: 'institution', label: 'Institution' }, { key: 'year', label: 'Year', mono: true }]} rows={credentialRows} />
+    <LedgerTable stack caption="Education and certification" columns={[{ key: 'credential', label: 'Credential' }, { key: 'institution', label: 'Institution', inline: true }, { key: 'year', label: 'Year', mono: true, inline: true }]} rows={credentialRows} />
   </section>
 
   <section id="connect" class="home-section page" aria-labelledby="connect-title">

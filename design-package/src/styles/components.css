@@ -7,6 +7,8 @@
   .button { display: inline-flex; align-items: center; justify-content: center; min-height: var(--target); padding: 0 var(--s-4); background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); border-radius: var(--r-panel); font-size: var(--fs-meta); line-height: var(--lh-meta); font-weight: 650; text-decoration: none; white-space: nowrap; }
   .button:hover { background: var(--ink); border-color: var(--ink); color: var(--on-accent); text-decoration: none; }
   .button:focus-visible { outline-offset: 2px; }
+  .button--quiet { background: transparent; color: var(--ink); border-color: var(--rule-strong); }
+  .button--quiet:hover { background: var(--ink); color: var(--on-accent); }
 
   /* Top bar */
   .topbar { border-bottom: 1px solid var(--rule); background: var(--page); }
@@ -25,6 +27,7 @@
   .tabs ul { display: flex; gap: var(--s-6); margin: 0; padding: 0; list-style: none; }
   .tabs a { display: flex; align-items: center; min-height: var(--target); border-bottom: 2px solid transparent; font-size: var(--fs-meta); line-height: var(--lh-meta); font-weight: var(--fw-meta); color: var(--ink-2); text-decoration: none; white-space: nowrap; }
   .tabs a:hover { color: var(--ink); border-bottom-color: var(--rule); }
+  .tabs a:focus-visible { outline-offset: -2px; }
   .tabs a[aria-current] { color: var(--ink); border-bottom-color: var(--rule-strong); font-weight: 650; }
 
   /* Tag: flat rectangle, never a pill */
@@ -34,7 +37,7 @@
   /* Profile header */
   .profile { display: grid; gap: var(--s-3); }
   .profile-name { font-size: var(--fs-title); line-height: var(--lh-title); font-weight: var(--fw-title); }
-  .profile-description { max-width: 62ch; font-size: var(--fs-lead); line-height: var(--lh-lead); font-weight: var(--fw-lead); color: var(--ink-2); }
+  .profile-description { max-width: 34em; font-size: var(--fs-lead); line-height: var(--lh-lead); font-weight: var(--fw-lead); color: var(--ink-2); }
   .profile-description a { color: var(--ink); text-decoration-thickness: 1px; text-decoration-color: var(--ink-3); }
   .profile-description a:hover { text-decoration-color: var(--ink); text-decoration-thickness: 2px; }
 
@@ -44,6 +47,7 @@
   .meta-rail > div + div { border-top: 1px solid var(--rule); }
   .meta-rail dt { font-size: var(--fs-meta); line-height: var(--lh-meta); font-weight: var(--fw-meta); color: var(--ink-3); }
   .meta-rail dd { margin-top: var(--s-1); font-size: var(--fs-body); line-height: 1.5; color: var(--ink); }
+  .meta-rail dd.mono { font-family: var(--font-mono); font-size: var(--fs-meta); line-height: 1.5; font-weight: 500; font-variant-numeric: tabular-nums; }
   .meta-rail a { text-decoration-color: var(--ink-3); }
 
   /* Ledger table: top, header and bottom rules */
@@ -55,6 +59,9 @@
   .ledger thead th:first-child, .ledger tbody > tr > :first-child { padding-left: var(--s-3); }
   .ledger tbody th { font-weight: 650; }
   .ledger tbody tr + tr > * { border-top: 1px solid var(--rule); }
+  .ledger .col-outcome { min-width: 16em; }
+  .cell-sub { display: block; margin-top: var(--s-1); font-size: var(--fs-meta); line-height: var(--lh-meta); font-weight: var(--fw-meta); color: var(--ink-3); }
+  .cell-sub a { color: var(--ink-2); }
   .ledger [data-align='end'] { text-align: right; }
   .ledger [data-align='center'] { text-align: center; }
   .ledger .mono { font-family: var(--font-mono); font-size: var(--fs-meta); line-height: 1.5; font-variant-numeric: tabular-nums; font-weight: 500; white-space: nowrap; }
@@ -74,6 +81,7 @@
   /* Evidence: public is a link in accent, self-reported is neutral and labelled */
   .evidence { display: grid; gap: var(--s-1); }
   .evidence-value { font-family: var(--font-mono); font-size: var(--fs-section); line-height: var(--lh-section); font-weight: 650; font-variant-numeric: tabular-nums; }
+  .evidence-value--text { font-family: var(--font-sans); font-size: var(--fs-body); line-height: 1.4; font-weight: 650; }
   .evidence-qualifier { font-size: var(--fs-body); line-height: 1.4; color: var(--ink-2); }
   .evidence-type { font-size: var(--fs-meta); line-height: var(--lh-meta); font-weight: var(--fw-meta); }
   .evidence--public .evidence-value, .evidence--public .evidence-type, .evidence--public a { color: var(--accent); }
@@ -99,6 +107,7 @@
   .home-rail { position: sticky; top: var(--s-6); }
   .home-section { margin-top: var(--s-20); }
   .section-title { font-size: var(--fs-section); line-height: var(--lh-section); font-weight: var(--fw-section); }
+  .section-head { margin-bottom: var(--s-3); }
   .subsection-title { margin-top: var(--s-10); margin-bottom: var(--s-3); font-size: var(--fs-section); line-height: var(--lh-section); font-weight: var(--fw-section); }
   .section-intro { margin: var(--s-2) 0 var(--s-6); max-width: 68ch; color: var(--ink-2); }
   .section-note { margin-top: var(--s-3); font-size: var(--fs-meta); line-height: var(--lh-meta); font-weight: var(--fw-meta); color: var(--ink-3); }
@@ -126,8 +135,12 @@
     .ledger--stack tbody tr + tr > * { border-top: 0; }
     .ledger--stack th, .ledger--stack td { padding: var(--s-1) var(--s-3); }
     .ledger--stack td:empty { display: none; }
-    .ledger--stack td::before { content: attr(data-label); display: block; font-size: var(--fs-meta); line-height: var(--lh-meta); font-weight: var(--fw-meta); color: var(--ink-3); }
-    .ledger--stack tbody th::before { content: none; }
+    .ledger--stack td[data-label]::before { content: attr(data-label); display: block; font-family: var(--font-sans); font-size: var(--fs-meta); line-height: var(--lh-meta); font-weight: var(--fw-meta); color: var(--ink-3); white-space: normal; }
+    .ledger--stack td.cell-inline { display: inline-block; padding-right: var(--s-1); font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--ink-2); }
+    .ledger--stack td.cell-inline + td.cell-inline { padding-left: 0; padding-right: var(--s-3); }
+    .ledger--stack td.cell-quiet { font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--ink-2); }
+    .ledger--stack .col-outcome { min-width: 0; }
+    .ledger--stack tbody th a, .activity-title a { display: inline-flex; align-items: center; min-height: var(--target); }
   }
 
   /* Responsive chrome */
