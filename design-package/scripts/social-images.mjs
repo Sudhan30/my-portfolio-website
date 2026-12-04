@@ -30,7 +30,7 @@ await mkdir(join(root, 'public/social'), { recursive: true });
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
-  page.on('request', (request) => { if (!request.url().startsWith('file:')) throw new Error(`network request: ${request.url()}`); });
+  await page.route('**/*', (route) => (route.request().url().startsWith('file:') ? route.continue() : route.abort()));
   for (const card of cards) {
     await page.goto(template);
     await page.evaluate(({ kicker, headline, tags }) => {
