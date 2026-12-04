@@ -6,6 +6,7 @@ import { edges, nodes } from '../../content/lineage';
 import Base from '../../layouts/Base.astro';
 import ProfileHeader from '../../components/catalog/ProfileHeader.astro';
 import Evidence from '../../components/catalog/Evidence.astro';
+import Icon from '../../components/catalog/Icon.astro';
 import MetaRail from '../../components/catalog/MetaRail.astro';
 import type { RailRow } from '../../components/catalog/MetaRail.astro';
 import AskAccount from '../../components/figures/AskAccount.astro';
@@ -67,7 +68,9 @@ const relatedTitle = professional ? 'Related' : 'Other builds';
 const relatedItems = professional ? related : others.map(item => ({ item, relation: '' }));
 
 const hasReferences = data.references.length > 0;
-const outcomeTitle = professional ? 'Outcome' : 'Key facts';
+// A case whose outcomes are design properties, not results, reads as key facts without evidence labels.
+const facts = !professional || data.keyFacts;
+const outcomeTitle = facts ? 'Key facts' : 'Outcome';
 const sections = [
   { label: 'Context', id: 'context' }, { label: 'My role', id: 'role' }, { label: 'Decision', id: 'decision' }, { label: outcomeTitle, id: 'outcome' },
   ...(Figure ? [{ label: 'Preview', id: 'preview' }] : []), { label: 'The story', id: 'story' },
@@ -79,11 +82,10 @@ const trail = [{ label: 'sudharsana.dev', href: '/' }, professional ? { label: '
 const organization = professional ? 'Walmart Global Tech' : 'Personal project';
 const byline = professional ? `${site.role}, ${organization}` : organization;
 const first = data.outcomes[0];
-const firstText = `${first.value}${first.qualifier ? ` ${first.qualifier}` : ''}${/[.]$/.test(first.qualifier || first.value) ? '' : '.'} ${first.evidence === 'public' ? 'Public source.' : 'Self-reported.'}`;
 const railRows: RailRow[] = [
   { label: 'Role', value: data.roleShort },
   { label: 'Organization', value: organization },
-  { label: professional ? 'Outcome' : 'Key fact', value: firstText, href: first.evidence === 'public' ? first.href : undefined, external: true },
+  { label: first.label, wideOnly: true, proof: { value: first.value, qualifier: first.qualifier, evidence: first.evidence, href: first.href, plain: data.keyFacts } },
   { label: 'Published', value: monthYear(data.date), mono: true },
   { label: 'Updated', value: monthYear(data.updated), mono: true },
   { label: 'Source', ...(data.source ? { value: 'Public repository', href: data.source, external: true } : { value: professional ? 'Self-reported, not public' : 'Private repository' }) },
@@ -103,9 +105,9 @@ const railRows: RailRow[] = [
       </section>
       <section class="case-section wide" id="outcome" aria-labelledby="outcome-title"><h2 id="outcome-title">{outcomeTitle}</h2>
         <div class="ledger-wrap"><table class="ledger ledger--stack">
-          <caption class="visually-hidden">{professional ? 'Outcomes and the source type of each figure' : 'Key facts and the source type of each'}</caption>
-          <thead><tr><th scope="col">{professional ? 'Measure' : 'Fact'}</th><th scope="col">{professional ? 'Result' : 'Value'}</th></tr></thead>
-          <tbody>{data.outcomes.map(outcome => <tr><th scope="row">{outcome.label}</th><td><Evidence value={outcome.value} qualifier={outcome.qualifier} evidence={outcome.evidence} href={outcome.href} /></td></tr>)}</tbody>
+          <caption class="visually-hidden">{facts ? 'Key facts' : 'Outcomes and the source type of each figure'}</caption>
+          <thead><tr><th scope="col">{facts ? 'Fact' : 'Measure'}</th><th scope="col">{facts ? 'Value' : 'Result'}</th></tr></thead>
+          <tbody>{data.outcomes.map(outcome => <tr><th scope="row">{outcome.label}</th><td><Evidence value={outcome.value} qualifier={outcome.qualifier} evidence={outcome.evidence} href={outcome.href} plain={data.keyFacts} /></td></tr>)}</tbody>
         </table></div>
       </section>
       <section class="case-rail" aria-label="Case facts"><MetaRail rows={railRows} /></section>
@@ -117,7 +119,7 @@ const railRows: RailRow[] = [
     </section>}
     {hasReferences && <section class="case-section" id="references" aria-labelledby="references-title"><h2 id="references-title">References</h2>
       <ul class="case-links">
-        {data.references.map(ref => <li><a class="ext" href={ref.url} rel="noopener">{ref.title}<span class="visually-hidden"> (external link)</span></a>{ref.date && <>, <time class="mono" datetime={ref.date}>{monthYear(ref.date)}</time></>}</li>)}
+        {data.references.map(ref => <li><a class="ext" href={ref.url} rel="noopener">{ref.title}&#8288;<Icon name="external" /><span class="visually-hidden"> (external link)</span></a>{ref.date && <span class="nowrap">, <time class="mono" datetime={ref.date}>{monthYear(ref.date)}</time></span>}</li>)}
       </ul>
     </section>}
     <nav class="case-pager" aria-label="More cases">

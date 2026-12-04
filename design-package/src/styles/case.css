@@ -7,6 +7,8 @@
   .case-byline { margin-top: var(--s-3); font-size: var(--fs-meta); line-height: var(--lh-meta); font-weight: var(--fw-meta); color: var(--ink-3); }
   .case-byline a { color: var(--ink-2); }
   .case-section { margin-top: var(--s-12); max-width: 34em; }
+  /* Capped to the table's width so every section rule runs the same length */
+  .case-grid > .case-section.wide { max-width: 760px; }
   .case-section.wide { max-width: none; }
   .case-section > h2 { margin-bottom: var(--s-3); padding-top: var(--s-3); border-top: 1px solid var(--rule); font-size: var(--fs-section); line-height: var(--lh-section); font-weight: var(--fw-section); }
   .case-section > * + * { margin-top: var(--s-4); }
@@ -19,8 +21,9 @@
   .case-links { margin: 0; padding: 0; list-style: none; }
   .case-links li + li { margin-top: var(--s-1); }
   .case-relation { color: var(--ink-3); font-size: var(--fs-meta); }
-  .case-links li { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s-2); min-height: var(--target); }
-  .case-links a { display: inline-flex; align-items: center; min-height: var(--target); }
+  /* A block row with an inline link: a long title wraps as text, and its mark stays on the last word */
+  .case-links li { display: block; }
+  .case-links a { display: inline-block; padding-block: calc((var(--target) - 1lh) / 2); }
   /* Sections beside a sticky label and value panel from 900px; the panel follows Outcome below that */
   .case-grid { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: var(--gutter); }
   .case-rail { margin-top: var(--s-12); }

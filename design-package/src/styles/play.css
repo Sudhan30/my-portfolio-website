@@ -39,9 +39,7 @@
   .play .scenario-choice input:focus-visible { outline: none; }
   @media (hover: hover) { .play .scenario-choice:hover { border-color: var(--ink-3); } }
   .play-again { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); min-height: var(--target); padding: 0 var(--s-4); background: var(--page); color: var(--ink); border: 1px solid var(--ink); border-radius: var(--r-panel); font-size: var(--fs-meta); line-height: var(--lh-meta); font-weight: var(--fw-meta); cursor: pointer; }
-  /* A drawn replay mark: an open ring with an arrowhead, in CSS so the figure's first svg stays the figure */
-  .play-again-icon { position: relative; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; }
-  .play-again-icon::after { content: ''; position: absolute; top: -5px; right: -6px; border-style: solid; border-width: 4px 0 4px 6px; border-color: transparent transparent transparent currentColor; transform: rotate(48deg); }
+  .play-again .icon { width: 16px; height: 16px; margin: 0; vertical-align: baseline; flex-shrink: 0; }
   @media (hover: hover) { .play-again:hover { background: var(--ink); color: var(--page); } }
   .play-again:focus-visible { outline-offset: 2px; }
 

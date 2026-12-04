@@ -1,5 +1,6 @@
 ---
 import Mono from './figures/Mono.astro';
+import Icon from './catalog/Icon.astro';
 // A case page's playable figure, inside the preview panel grammar: a dashed
 // "Sample data (illustrative)" frame, native radios as the scenario chips and
 // an aria-live explanation panel. Without JavaScript the default scenario
@@ -32,7 +33,7 @@ const { id, kind, legend, intro = '', howto = '', staticNote = 'Each scenario is
         {scenarios.map((scenario) => <label class="scenario-choice"><input type="radio" name={id} value={scenario.id} checked={scenario.id === selected} aria-controls={`${id}-stage ${id}-${scenario.id}`} /> <span><Mono text={scenario.label} /></span></label>)}
       </div>
     </fieldset>
-    <button type="button" class="play-again" data-replay>Play again <span class="play-again-icon" aria-hidden="true"></span></button>
+    <button type="button" class="play-again" data-replay>Play again <Icon name="replay" /></button>
   </div>
   <div class="play-stage" id={`${id}-stage`}><slot /></div>
   <div class="play-notes scenario-explanations" aria-live="polite" aria-atomic="true">

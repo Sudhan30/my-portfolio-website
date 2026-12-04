@@ -19,6 +19,8 @@ const work = defineCollection({
     domains: z.array(z.string()),
     references: z.array(z.object({ title: z.string(), url: z.url(), date: z.string().optional() })).default([]),
     figure: z.enum(['ask-account', 'resolve-records', 'follow-click', 'decide-answer', 'verified-backup', 'severity-gate', 'fresh-vote']).optional(),
+    /** True when the outcomes are design properties, not results: shown as key facts, with no evidence label. */
+    keyFacts: z.boolean().default(false),
     group: z.enum(['professional', 'personal']), order: z.number(),
   }),
 });

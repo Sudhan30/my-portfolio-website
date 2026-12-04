@@ -2,6 +2,7 @@
 subtitle: "Sales and Marketing agents that answer account questions in plain language from curated customer signals, joined through one shared customer identity."
 date: "2026-10-02"
 group: professional
+keyFacts: true
 order: 3
 headline: "Sales and Marketing agents on a shared identity"
 role: "I built Sales and Marketing agents that answer account questions in plain language from the business’s own customer behavior, intent, and engagement data. The data work sits underneath and the experience sits on top."
@@ -20,7 +21,7 @@ domains:
   - "Delivery"
 figure: ask-account
 summary: "A seller rarely needs more data. They need a next step: which account is warming up, who has gone quiet, what to say first."
-decision: "Ground the agents in the shared customer identity before adding anything clever on top."
+decision: "Ground the agents in the shared customer identity before adding anything clever on top, because that join is the difference between a useful answer and a confident miss."
 ---
 
 ### Start from the identity

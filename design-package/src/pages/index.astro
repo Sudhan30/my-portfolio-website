@@ -6,6 +6,7 @@ import MetaRail from '../components/catalog/MetaRail.astro';
 import LedgerTable from '../components/catalog/LedgerTable.astro';
 import ActivityRow from '../components/catalog/ActivityRow.astro';
 import Evidence from '../components/catalog/Evidence.astro';
+import Icon from '../components/catalog/Icon.astro';
 import LineageGraph from '../components/catalog/LineageGraph.astro';
 import ResolveRecords from '../components/figures/ResolveRecords.astro';
 import { site, education, certification, monthYear } from '../content/site';
@@ -40,7 +41,7 @@ const credentialRows = [...education, certification].map(row => ({ credential: r
   <section id="person" class="home-hero page with-rail" aria-label="Profile">
     <ProfileHeader name={site.fullName} tags={tags} updated={monthYear(newest)} nameAsH1>
       <p slot="headline" class="profile-headline">I build the data foundations AI agents can trust.</p>
-      <Fragment slot="description">My <a href="/work/customer-identity/">customer identity platform</a> resolves tens of millions of records into 1.8 million organizations<span class="support-extra"> for 150+ people in sales, marketing and fraud</span>, and our Sales and Marketing agents answer from it.</Fragment>
+      <Fragment slot="description">My <a href="/work/customer-identity/">customer identity platform</a> resolves tens of millions of records into 1.8 million organizations<span class="support-extra"> for 150+ people in sales, marketing and fraud</span>, and our Sales and Marketing agents answer from it.</Fragment>
     </ProfileHeader>
     <section class="home-rail" aria-label="Profile facts"><MetaRail rows={railRows} /></section>
   </section>
@@ -71,7 +72,7 @@ const credentialRows = [...education, certification].map(row => ({ credential: r
                 <td data-label="My role">{story.data.roleShort}</td>
                 <td data-label="Decision">{story.data.decision}</td>
                 <td data-label="Outcome" class="col-outcome">
-                  <div class="outcome-list">{story.data.outcomes.slice(0, outcomeCount(story.id)).map(outcome => <Evidence value={outcome.value} qualifier={outcome.qualifier} evidence={outcome.evidence} href={outcome.href} />)}</div>
+                  <div class="outcome-list">{story.data.outcomes.slice(0, outcomeCount(story.id)).map(outcome => <Evidence value={outcome.value} qualifier={outcome.qualifier} evidence={outcome.evidence} href={outcome.href} plain={story.data.keyFacts} />)}</div>
                 </td>
               </tr>
           ))}
@@ -90,7 +91,7 @@ const credentialRows = [...education, certification].map(row => ({ credential: r
     <h2 id="notes-title" class="section-title">Writing</h2>
     <p class="section-intro">From my engineering blog.</p>
     <div class="activity-list">{notes.map(({ data: note }) => <ActivityRow date={note.date} title={note.title} href={note.url} summary={note.summary} />)}</div>
-    <p class="section-link"><a class="ext" href={site.blog} rel="noopener">All posts on the blog<span class="visually-hidden"> (external link)</span></a></p>
+    <p class="section-link"><a class="ext" href={site.blog} rel="noopener">All posts on the blog&#8288;<Icon name="external" /><span class="visually-hidden"> (external link)</span></a></p>
   </section>
 
   <section id="experience" class="home-section page" aria-labelledby="experience-title">
