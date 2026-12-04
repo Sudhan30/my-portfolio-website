@@ -2,6 +2,11 @@
 // Run after a case headline or tag changes, then commit the PNGs:
 //   node scripts/social-images.mjs
 // No network: the template reads the site's own tokens and fonts from disk.
+// This script strips all PNG metadata. After every regeneration, embed provenance with the Impeccable CLI:
+//   IMP=~/.claude/plugins/cache/impeccable/impeccable/4.3.1/skills/impeccable/scripts/impeccable
+//   for f in public/social.png public/social/*.png; do "$IMP" embed-prompt "$f" \
+//     --prompt "Origin: rendered by design-package/scripts/social-images.mjs from the site's own fonts, tokens and case headlines; no generated imagery."; done
+//   "$IMP" embed-prompt --scan public    # must report 0 missing
 import { readFile, readdir, mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -31,6 +36,7 @@ const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
   await page.route('**/*', (route) => (route.request().url().startsWith('file:') ? route.continue() : route.abort()));
+  await page.routeWebSocket(/.*/, (ws) => ws.close());
   for (const card of cards) {
     await page.goto(template);
     await page.evaluate(({ kicker, headline, tags }) => {

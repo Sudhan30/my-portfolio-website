@@ -9,7 +9,7 @@ for(const path of pages) {
   const html=await readFile('build/'+path,'utf8');
   for(const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
     if(!match[2].trim()) continue;
-    if(!/\btype="application\/ld\+json"/.test(match[1])) throw new Error(`${path}: inline script that is not JSON-LD; the CSP would need a hash for it`);
+    if(match[1].trim()!=='type="application/ld+json"') throw new Error(`${path}: inline script that is not JSON-LD; the CSP would need a hash for it`);
     hashes.add(`'sha256-${createHash('sha256').update(match[2]).digest('base64')}'`);
   }
 }

@@ -58,6 +58,15 @@ node scripts/social-images.mjs
 
 The script renders `scripts/social-template.html` with Playwright, using the site's own tokens and fonts from disk. It makes no network requests.
 
+The script strips all PNG metadata, so embed provenance after every regeneration with the Impeccable CLI, then confirm the scan reports 0 missing:
+
+```sh
+IMP=~/.claude/plugins/cache/impeccable/impeccable/4.3.1/skills/impeccable/scripts/impeccable
+for f in public/social.png public/social/*.png; do "$IMP" embed-prompt "$f" \
+  --prompt "Origin: rendered by design-package/scripts/social-images.mjs from the site's own fonts, tokens and case headlines; no generated imagery."; done
+"$IMP" embed-prompt --scan public
+```
+
 ## Checks
 
 * `tests/*.test.mjs` cover the notes parser and the lineage data and layout.

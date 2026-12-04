@@ -29,7 +29,7 @@ const work = defineCollection({
 });
 const notes = defineCollection({
   loader: notesLoader(),
-  schema: z.object({ title: z.string(), date: z.string(), summary: z.string(), url: httpsUrl, order: z.number() }),
+  schema: z.object({ title: z.string(), date: z.iso.date(), summary: z.string(), url: httpsUrl, order: z.number() }),
 });
 const experience = defineCollection({
   loader: glob({ pattern: '**/*.json', base: './src/content/experience' }),
