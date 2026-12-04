@@ -20,7 +20,8 @@
     font-weight: var(--fw-body);
     -webkit-font-smoothing: antialiased;
   }
-  h1, h2, h3, h4 { font-family: inherit; text-wrap: balance; }
+  h1, h2, h3, h4, h5, h6 { font-family: var(--font-sans); font-weight: var(--fw-title); line-height: var(--lh-title); letter-spacing: normal; text-wrap: balance; }
+  p, li, a, button { font-family: inherit; font-weight: inherit; line-height: inherit; letter-spacing: normal; }
   p, li, dd, figcaption { text-wrap: pretty; }
   a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
   a:hover { text-decoration-thickness: 2px; }
