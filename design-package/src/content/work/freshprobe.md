@@ -5,6 +5,22 @@ date: "2026-04-02"
 status: draft
 group: personal
 order: 4
+headline: "Data freshness probe for agents"
+role: "I built and published this open source probe."
+alternatives:
+  - "Always pick a side"
+  - "Answer UNKNOWN when signals disagree"
+outcomes:
+  - label: "Share of fresh signals that reads FRESH"
+    value: "70%"
+    qualifier: "at least, with 30% or less reading STALE"
+    evidence: public
+    href: "https://github.com/Sudhan30/freshprobe"
+updated: "2026-04-02"
+domains:
+  - "Data freshness"
+  - "Tooling"
+  - "Evidence"
 illustration: probe
 figure: fresh-vote
 category: "Data freshness · tooling · evidence"

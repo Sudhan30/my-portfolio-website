@@ -9,6 +9,21 @@ illustration: chat
 figure: decide-answer
 group: personal
 order: 1
+headline: "Grounded chat agent"
+role: "I built this self-hosted chat agent and run it myself."
+alternatives:
+  - "Answer from the model alone"
+  - "Require a tool for live questions"
+outcomes:
+  - label: "Score that requires a tool"
+    value: "3"
+    qualifier: "when a live subject fires"
+    evidence: self-reported
+updated: "2026-09-27"
+domains:
+  - "Agents"
+  - "Grounding"
+  - "SQL boundaries"
 category: "Agents · grounding · SQL boundaries"
 summary: "A self-hosted chat agent that scores every question, reaches for a tool when the answer lives in a real system, and says so when nothing can see it."
 decision: "Decide whether a tool is needed before the model answers, in plain code that can be tested."

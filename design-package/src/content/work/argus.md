@@ -5,6 +5,21 @@ date: "2026-09-22"
 status: draft
 group: personal
 order: 3
+headline: "Homelab security monitoring"
+role: "I built Argus to watch my homelab."
+alternatives:
+  - "A model sets severity"
+  - "Rules set severity"
+outcomes:
+  - label: "Severity levels set by a model"
+    value: "0"
+    qualifier: "rules alone set every level"
+    evidence: self-reported
+updated: "2026-09-22"
+domains:
+  - "Security monitoring"
+  - "Rules"
+  - "Operations"
 illustration: sentinel
 figure: severity-gate
 category: "Security monitoring · rules · operations"

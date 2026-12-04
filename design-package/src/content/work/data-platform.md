@@ -5,6 +5,21 @@ date: "2026-09-27"
 status: draft
 group: personal
 order: 2
+headline: "Verified database backups"
+role: "I run this homelab platform and built its nightly restore check."
+alternatives:
+  - "Check only age and size"
+  - "Restore a copy every night"
+outcomes:
+  - label: "Nightly restore check"
+    value: "04:00"
+    qualifier: "restores one of six databases into a scratch copy"
+    evidence: self-reported
+updated: "2026-09-27"
+domains:
+  - "Orchestration"
+  - "Verification"
+  - "Operations"
 illustration: platform
 figure: verified-backup
 source: "https://blog.sudharsana.dev/post/k3s-blog-architecture"

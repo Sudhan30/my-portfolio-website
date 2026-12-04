@@ -5,6 +5,21 @@ date: "2026-10-02"
 status: draft
 group: professional
 order: 3
+headline: "Sales and Marketing agents on customer data"
+role: "I built Sales and Marketing agents that answer account questions in plain language."
+alternatives:
+  - "Agents grounded in a shared customer identity"
+  - "Agents reading raw events"
+outcomes:
+  - label: "Order GMV in the platform's revenue reporting"
+    value: "$750M+"
+    qualifier: "order GMV, on the platform these agents run on"
+    evidence: self-reported
+updated: "2026-10-02"
+domains:
+  - "Applied AI"
+  - "Customer data"
+  - "Delivery"
 illustration: agents
 figure: ask-account
 category: "Applied AI · technical discovery · delivery"

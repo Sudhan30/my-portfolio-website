@@ -7,7 +7,12 @@ const work = defineCollection({
   schema: z.object({
     title: z.string(), subtitle: z.string(), date: z.string(),
     status: z.literal('draft'), source: z.url().optional(),
-    sourceLabel: z.string(), illustration: z.enum(['chat', 'sql', 'probe', 'agents', 'identity', 'pipeline', 'platform', 'sentinel']),
+    sourceLabel: z.string(), illustration: z.enum(['chat', 'sql', 'probe', 'agents', 'identity', 'pipeline', 'platform', 'sentinel']).optional(),
+    headline: z.string(), role: z.string(), alternatives: z.array(z.string()).min(1),
+    outcomes: z.array(z.object({ label: z.string(), value: z.string(), qualifier: z.string(), evidence: z.enum(['public', 'self-reported']), href: z.url().optional() })),
+    updated: z.string(), domains: z.array(z.string()),
+    references: z.array(z.object({ title: z.string(), url: z.url(), date: z.string() })).default([]),
+    change: z.string().optional(),
     figure: z.enum(['ask-account', 'resolve-records', 'follow-click', 'decide-answer', 'verified-backup', 'severity-gate', 'fresh-vote']).optional(),
     closing: z.string().default('Good systems start with good questions.'),
     group: z.enum(['professional', 'personal']), order: z.number(),

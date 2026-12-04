@@ -5,6 +5,25 @@ date: "2026-10-02"
 status: draft
 group: professional
 order: 2
+headline: "Affiliate attribution pipeline"
+role: "I designed, built, and deployed the affiliate marketing pipeline end to end."
+alternatives:
+  - "Last-touch credit"
+  - "First-touch credit"
+outcomes:
+  - label: "New customer visits"
+    value: "4.9M"
+    qualifier: "in its first production year"
+    evidence: self-reported
+  - label: "GMV"
+    value: "$5.4M"
+    qualifier: "in its first production year"
+    evidence: self-reported
+updated: "2026-10-02"
+domains:
+  - "Data engineering"
+  - "Attribution"
+  - "Business delivery"
 illustration: pipeline
 figure: follow-click
 category: "Data engineering · attribution · business delivery"

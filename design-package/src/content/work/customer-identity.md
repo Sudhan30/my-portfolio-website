@@ -5,6 +5,26 @@ date: "2026-10-02"
 status: draft
 group: professional
 order: 1
+headline: "Customer identity resolution"
+role: "I built the customer identity foundation."
+alternatives:
+  - "Loose matching"
+  - "Balanced matching"
+  - "Strict matching"
+outcomes:
+  - label: "Distinct organizations"
+    value: "1.8M"
+    qualifier: "from tens of millions of source records"
+    evidence: self-reported
+  - label: "People who work from the shared picture"
+    value: "150+"
+    qualifier: "across sales, marketing, and fraud"
+    evidence: self-reported
+updated: "2026-10-02"
+domains:
+  - "Data architecture"
+  - "Identity"
+  - "Governance"
 illustration: identity
 figure: resolve-records
 category: "Data architecture · identity · governance"
