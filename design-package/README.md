@@ -32,7 +32,7 @@ Inside `design-package/`, `npm run build` makes the unindexed local build in `di
 
 ## Catalog components
 
-`src/components/catalog/` holds the page grammar: `Breadcrumb`, `Tabs`, `ProfileHeader`, `MetaRail`, `LedgerTable`, `ActivityRow`, `Evidence`, `Tag`, `PreviewPanel` and `LineageGraph`. Pages compose these and add no one off layout. Colour, spacing and type sizes come only from the tokens in `src/styles/tokens.css`.
+`src/components/catalog/` holds the page grammar: `Breadcrumb`, `Tabs`, `ProfileHeader`, `MetaRail`, `LedgerTable`, `ActivityRow`, `Evidence`, `Tag` and `LineageGraph`. Pages compose these and add no one off layout. Colour, spacing and type sizes come only from the tokens in `src/styles/tokens.css`.
 
 ## Figures
 
@@ -44,7 +44,7 @@ Each case carries one playable figure from `src/components/figures/`, driven by 
 
 ## Notes loader and fallback
 
-`src/content/notes-loader.ts` fills the `notes` collection at build time from the blog RSS feed. If the feed fails, answers with a non 200 status, or has no usable items, it reads the committed JSON in `src/content/notes/`. Set `NOTES_SOURCE=fallback` to force the fallback. The loader writes no files.
+`src/content/notes-loader.ts` fills the `notes` collection at build time from the blog RSS feed. If the feed fails, answers with a non 200 status, or has no usable items, it reads the committed JSON in `src/content/notes/`. The Writing section shows only posts curated in that JSON: the feed decides which of them exist and their dates, and uncurated feed items are dropped with a warning. Set `NOTES_SOURCE=fallback` to force the fallback. The loader writes no files.
 
 ## Structured data and sharing images
 
