@@ -1,12 +1,11 @@
 ---
-title: "A backup you have not restored is a hope"
 subtitle: "The nightly pipeline that checks my homelab’s database backup by actually restoring part of it."
 date: "2026-09-27"
-status: draft
 group: personal
-order: 2
+order: 3
 headline: "Verified database backups"
 role: "I run this homelab platform and built its nightly restore check."
+roleShort: "Run the platform, built the restore check"
 alternatives:
   - "Check only age and size"
   - "Restore a copy every night"
@@ -21,16 +20,12 @@ domains:
   - "Verification"
   - "Operations"
 figure: verified-backup
-source: "https://blog.sudharsana.dev/post/k3s-blog-architecture"
-sourceLabel: "Read how the platform is built"
-category: "Orchestration · verification · operations"
+references:
+  - title: "Building a Production K3s Blog: Architecture Deep Dive"
+    url: "https://blog.sudharsana.dev/post/k3s-blog-architecture"
+    date: "2025-09-15"
 summary: "A scheduled job dumps my databases every night at 03:00. A backup can be on time, the right size, and still impossible to restore."
 decision: "Prove the backup by restoring it, on a schedule, from somewhere the backup does not depend on."
-evidenceLabel: "Homelab infrastructure repository · September 2026"
-evidenceNote: "Steps, limits, and the failure history come from the private infrastructure repository. Database names and hosts are deliberately omitted."
-caption: "The steps, limits, and failure cases come from the real job. The run shown is illustrative."
-closing: "A green status is a claim. A restore is evidence."
-displayLabel: "Personal project · data platform"
 ---
 
 ### Two machines, one platform
@@ -41,7 +36,7 @@ It is where I practice the parts of data engineering that only show up when you 
 
 ### The backup that looked healthy
 
-A scheduled job dumps the databases every night at 03:00. For a long time that was the whole story, and that was the problem. A backup can be on time, the right size, and still impossible to restore.
+For a long time the nightly dump at 03:00 was the whole story, and that was the problem.
 
 ### Restore it, every night
 

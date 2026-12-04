@@ -1,8 +1,11 @@
 ---
-interface Props { value: string; qualifier: string; evidence: 'public' | 'self-reported'; href?: string }
-const { value, qualifier, evidence, href } = Astro.props;
+interface Props { value: string; qualifier?: string; evidence: 'public' | 'self-reported'; href?: string }
+const { value, qualifier = '', evidence, href } = Astro.props;
 if (evidence === 'public' && !href) throw new Error(`Evidence "${value}" is marked public but has no href. Link a public source or mark it self-reported.`);
+// Numbers and measures read in mono. A sentence reads in the sans face.
+const numeric = /^[~$+]?\d/.test(value) && value.length <= 12;
+const valueClass = ['evidence-value', { 'evidence-value--text': !numeric }];
 ---
 {evidence === 'public'
-  ? <div class="evidence evidence--public"><a href={href} rel="noopener"><span class="evidence-value">{value}</span><span class="evidence-qualifier">{qualifier}</span><span class="evidence-type">Public source</span></a></div>
-  : <div class="evidence evidence--self"><span class="evidence-value">{value}</span><span class="evidence-qualifier">{qualifier}</span><span class="evidence-type">Self-reported</span></div>}
+  ? <div class="evidence evidence--public"><a href={href} rel="noopener"><span class:list={valueClass}>{value}</span>{qualifier && <span class="evidence-qualifier">{qualifier}</span>}<span class="evidence-type"><span class="ext">Public source<span class="visually-hidden"> (external link)</span></span></span></a></div>
+  : <div class="evidence evidence--self"><span class:list={valueClass}>{value}</span>{qualifier && <span class="evidence-qualifier">{qualifier}</span>}<span class="evidence-type">Self-reported</span></div>}

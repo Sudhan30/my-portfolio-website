@@ -6,8 +6,7 @@
   .case { padding-block: var(--s-10) 0; }
   .case-byline { margin-top: var(--s-3); font-size: var(--fs-meta); line-height: var(--lh-meta); font-weight: var(--fw-meta); color: var(--ink-3); }
   .case-byline a { color: var(--ink-2); }
-  .case .tags li:last-child .tag { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-  .case-section { margin-top: var(--s-12); scroll-margin-top: var(--s-20); max-width: 68ch; }
+  .case-section { margin-top: var(--s-12); max-width: 34em; }
   .case-section.wide { max-width: none; }
   .case-section > h2 { margin-bottom: var(--s-3); padding-top: var(--s-3); border-top: 1px solid var(--rule); font-size: var(--fs-section); line-height: var(--lh-section); font-weight: var(--fw-section); }
   .case-section > * + * { margin-top: var(--s-4); }
@@ -19,7 +18,19 @@
   .case-list li + li { margin-top: var(--s-2); }
   .case-links { margin: 0; padding: 0; list-style: none; }
   .case-links li + li { margin-top: var(--s-1); }
+  .case-relation { color: var(--ink-3); font-size: var(--fs-meta); }
+  .case-links li { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s-2); min-height: var(--target); }
   .case-links a { display: inline-flex; align-items: center; min-height: var(--target); }
+  /* Sections beside a sticky label and value panel from 900px; the panel follows Outcome below that */
+  .case-grid { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: var(--gutter); }
+  .case-rail { margin-top: var(--s-12); }
+  .case .ledger { table-layout: fixed; max-width: 760px; }
+  .case .ledger thead th:first-child { width: 45%; }
+  @media (min-width: 900px) {
+    .case-grid { grid-template-columns: minmax(0, 1fr) var(--rail); }
+    .case-grid > .case-section { grid-column: 1; }
+    .case-rail { grid-column: 2; grid-row: 1 / span 4; position: sticky; top: var(--s-6); align-self: start; }
+  }
   .case-story > * + * { margin-top: var(--s-4); }
   .case-story > h3 { margin-top: var(--s-8); font-size: var(--fs-body); line-height: var(--lh-body); font-weight: 650; }
   .case-story > h2 + h3 { margin-top: 0; }
@@ -32,6 +43,7 @@
   .case-pager .next { grid-column: 2; text-align: right; }
   @media (max-width: 639px) {
     .case { padding-block: var(--s-6) 0; }
+    .case-rail { margin-top: var(--s-10); }
     .case-section { margin-top: var(--s-10); }
     .case-pager { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
     .case-pager .next { grid-column: 1; text-align: left; }

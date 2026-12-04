@@ -26,4 +26,7 @@ export const education = [
   { credential: 'M.S. in Business Analytics (Data Science)', institution: 'The University of Texas at Dallas', year: '2020' },
   { credential: 'B.E. in Electronics and Communication Engineering', institution: 'Anna University', year: '2014' },
 ] as const;
-export const certification = { credential: 'Google Cloud Certified Professional Data Engineer', institution: 'Google Cloud', year: 'June 2026' } as const;
+export const certification = { credential: 'Google Cloud Certified Professional Data Engineer', institution: 'Google Cloud', year: 'Jun 2026' } as const;
+
+/** "Dec 2026" from an ISO date. Dates in this format are set in mono wherever they appear. */
+export const monthYear = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });

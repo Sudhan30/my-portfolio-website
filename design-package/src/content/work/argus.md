@@ -1,12 +1,11 @@
 ---
-title: "Rules decide. The model annotates."
 subtitle: "A security monitor for my homelab where code sets every severity and silence counts as a finding."
 date: "2026-09-22"
-status: draft
 group: personal
-order: 3
+order: 4
 headline: "Homelab security monitoring"
 role: "I built Argus to watch my homelab."
+roleShort: "Built Argus"
 alternatives:
   - "A model sets severity"
   - "Rules set severity"
@@ -21,22 +20,13 @@ domains:
   - "Rules"
   - "Operations"
 figure: severity-gate
-category: "Security monitoring · rules · operations"
 summary: "Security signal in my homelab existed in pieces: logs, metrics, the sign-in gate, cloud accounts. Nothing watched all of it, connected it, or told me when something mattered."
 decision: "Keep the model out of the path that wakes a person up."
-sourceLabel: "Private repository"
-evidenceLabel: "Argus repository and decision records · September 2026"
-evidenceNote: "The figure shows design principles with synthetic events. Detections, thresholds, and topology are deliberately omitted."
-caption: "Synthetic events. The figure shows how Argus decides, not what it detects."
-closing: "A monitor earns trust by being honest about what it cannot see."
-displayLabel: "Personal project · security monitoring"
 ---
 
-### Signals everywhere, nobody watching
+### Where it stands
 
-Security signal in my homelab existed in pieces: logs, metrics, the sign-in gate, cloud accounts. Nothing watched all of it, connected it, or told me when something mattered. Argus is the system I built to do that.
-
-Its first phase has been live since September 2026. The rest arrives in phases, each one behind its own decision record.
+Argus’s first phase has been live since September 2026. The rest arrives in phases, each one behind its own decision record.
 
 ### Severity is code
 
