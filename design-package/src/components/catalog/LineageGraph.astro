@@ -1,0 +1,95 @@
+---
+// The lineage graph: a static SVG drawn at build time, in two orientations
+// (columns left to right from 720px up, layers top to bottom below it, toggled
+// by CSS). A node with an href is a real link; the rest are plain labels. The
+// upstream and downstream path of a hovered or focused node lights up through
+// :has() rules in lineage.css, so the whole graph works without JavaScript.
+import type { LineageNode, LineageEdge } from '../../content/lineage';
+import { layers, rows, edgeLit, lit } from './lineage-layout';
+import { wrap } from '../../scripts/figures/text';
+import '../../styles/lineage.css';
+
+interface Props { nodes: readonly LineageNode[]; edges: readonly LineageEdge[] }
+const { nodes, edges } = Astro.props;
+
+const layer = layers(nodes, edges);
+const row = rows(nodes, edges, layer);
+const depth = Math.max(...layer.values());
+const laneMax = Math.max(...row.values());
+const label = (id: string) => nodes.find((node) => node.id === id)!.label;
+
+// Orientation specs. `u` is the drawing unit; sizes are chosen so text stays at
+// 14px or more at the narrowest width each orientation is shown at.
+const wide = { width: 960, pad: 10, nodeW: 196, font: 20, line: 24, limit: 16, laneGap: 56, inset: 14 };
+const tall = { width: 360, pad: 10, nodeW: 150, font: 16, line: 20, limit: 14, layerGap: 48, inset: 12 };
+const lines = (id: string, limit: number) => wrap(label(id), limit);
+const wideH = Math.max(...nodes.map((node) => lines(node.id, wide.limit).length)) * wide.line + 24;
+const tallH = Math.max(...nodes.map((node) => lines(node.id, tall.limit).length)) * tall.line + 20;
+
+// Wide: x from the layer, y from the lane.
+const wideGutter = (wide.width - wide.pad * 2 - (depth + 1) * wide.nodeW) / depth;
+const wideX = (id: string) => wide.pad + layer.get(id)! * (wide.nodeW + wideGutter);
+const wideY = (id: string) => 12 + row.get(id)! * (wideH + wide.laneGap);
+const wideHeight = 24 + laneMax * (wideH + wide.laneGap) + wideH;
+// Tall: y from the layer, x from the lane.
+const tallLane = (tall.width - tall.pad * 2 - tall.nodeW) / Math.max(laneMax, 1);
+const tallX = (id: string) => tall.pad + row.get(id)! * tallLane;
+const tallY = (id: string) => 12 + layer.get(id)! * (tallH + tall.layerGap);
+const tallHeight = 24 + depth * (tallH + tall.layerGap) + tallH;
+
+// Wide edges leave a node's right side, turn in the gutter after the source layer, and enter the target's left side.
+const widePath = (edge: LineageEdge) => {
+  const sx = wideX(edge.from) + wide.nodeW; const sy = wideY(edge.from) + wideH / 2;
+  const tx = wideX(edge.to); const ty = wideY(edge.to) + wideH / 2;
+  const gx = sx + wideGutter / 2;
+  return { d: sy === ty ? `M${sx} ${sy}H${tx - 1}` : `M${sx} ${sy}H${gx}V${ty}H${tx - 1}`, head: `M${tx} ${ty}l-9 -5v10z` };
+};
+// Tall edges leave a node's bottom, turn in the gap after the source layer, and enter the target's top.
+const tallPath = (edge: LineageEdge) => {
+  const sx = tallX(edge.from) + tall.nodeW / 2; const sy = tallY(edge.from) + tallH;
+  const tx = tallX(edge.to) + tall.nodeW / 2; const ty = tallY(edge.to);
+  const gy = sy + tall.layerGap / 2;
+  return { d: sx === tx ? `M${sx} ${sy}V${ty - 1}` : `M${sx} ${sy}V${gy}H${tx}V${ty - 1}`, head: `M${tx} ${ty}l-5 -9h10z` };
+};
+const rel = (id: string) => `r-${id}`;
+const nodeClasses = (id: string) => ['lg-node', ...nodes.filter((other) => lit(other.id, edges).has(id)).map((other) => rel(other.id))].join(' ');
+const edgeClasses = (edge: LineageEdge) => ['lg-edge', ...nodes.filter((other) => edgeLit(other.id, edge, edges)).map((other) => rel(other.id))].join(' ');
+
+const sources = nodes.filter((node) => layer.get(node.id) === 0).map((node) => node.label);
+const sinks = nodes.filter((node) => !edges.some((edge) => edge.from === node.id)).map((node) => node.label);
+const summary = `Lineage graph of ${nodes.length} nodes and ${edges.length} links, from ${sources.join(' and ')} to ${sinks.join(' and ')}. A list after the graph states each link.`;
+---
+<figure class="lineage">
+  {[
+    { key: 'h', spec: wide, height: wideHeight, x: wideX, y: wideY, nodeH: wideH, path: widePath },
+    { key: 'v', spec: tall, height: tallHeight, x: tallX, y: tallY, nodeH: tallH, path: tallPath },
+  ].map((view) => (
+    <svg class={`lineage-svg lineage-${view.key}`} viewBox={`0 0 ${view.spec.width} ${view.height}`} role="group" aria-label={summary}>
+      {edges.map((edge) => { const shape = view.path(edge); return (
+        <g class={edgeClasses(edge)} data-from={edge.from} data-to={edge.to}>
+          <path class="lg-wire" d={shape.d} fill="none" />
+          <path class="lg-head" d={shape.head} />
+        </g>
+      ); })}
+      {nodes.map((node) => {
+        const own = lines(node.id, view.spec.limit);
+        const x = view.x(node.id); const y = view.y(node.id);
+        const top = y + (view.nodeH - own.length * view.spec.line) / 2 + view.spec.font * 0.82;
+        const body = <>
+          <rect class="lg-box" x={x} y={y} width={view.spec.nodeW} height={view.nodeH} rx="4" />
+          <text class="lg-label" x={x + view.spec.inset} y={top} font-size={view.spec.font}>{own.map((line, index) => <tspan x={x + view.spec.inset} y={top + index * view.spec.line}>{line}</tspan>)}</text>
+        </>;
+        return node.href
+          ? <a class={`${nodeClasses(node.id)} lg-link`} data-node={node.id} href={node.href}>
+              <rect class="lg-ring" x={x - 5} y={y - 5} width={view.spec.nodeW + 10} height={view.nodeH + 10} rx="6" />
+              {body}
+              <path class="lg-open" d={`M${x + view.spec.nodeW - 22} ${y + view.nodeH - 12}l10 -10m-7 0h7v7`} fill="none" />
+            </a>
+          : <g class={nodeClasses(node.id)} data-node={node.id}>{body}</g>;
+      })}
+    </svg>
+  ))}
+  <ol class="visually-hidden">
+    {edges.map((edge) => <li>{label(edge.from)} feeds {label(edge.to)}.</li>)}
+  </ol>
+</figure>
