@@ -1,57 +1,20 @@
 ---
-import '../styles/tokens.css';
-import '../styles/fonts.css';
-import '../styles/base.css';
-import '../styles/components.css';
+import '../styles/global.css';
+import '../styles/resume-stories.css';
 import '../styles/play.css';
-import nextFont from '@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2?url';
-import monoFont from '@fontsource-variable/atkinson-hyperlegible-mono/files/atkinson-hyperlegible-mono-latin-wght-normal.woff2?url';
-import Breadcrumb from '../components/catalog/Breadcrumb.astro';
-import Tabs from '../components/catalog/Tabs.astro';
-import Icon from '../components/catalog/Icon.astro';
-import type { Crumb } from '../components/catalog/Breadcrumb.astro';
-import type { TabItem } from '../components/catalog/Tabs.astro';
-import { site, projects, certification } from '../content/site';
-interface CaseMeta { slug: string; headline: string; date: string; updated: string; }
-interface Props { title?: string; description?: string; trail?: Crumb[]; tabs?: TabItem[]; currentTab?: string; /** Which structured data and sharing image the page gets. */ kind?: 'home' | 'case' | 'notfound'; caseMeta?: CaseMeta; }
-const defaultTabs: TabItem[] = [
-  { label: 'Overview', href: '/#person' },
-  { label: 'Work', href: '/#work' },
-  { label: 'Builds', href: '/#lab' },
-  { label: 'Writing', href: '/#notes' },
-  { label: 'Experience', href: '/#experience' },
-];
-const { trail = [{ label: 'sudharsana.dev' }], tabs = defaultTabs, currentTab, kind = 'home', caseMeta, title = 'Sudharsana Rajasekaran | Staff Data Engineer', description = 'I lead data platform engineering and own its production pipelines. Case studies in customer identity, attribution and applied AI.' } = Astro.props;
+import '../styles/art-preview.css';
+import '@fontsource/geist/latin-400.css';
+import '@fontsource/geist/latin-600.css';
+import '@fontsource/instrument-serif/latin-400-italic.css';
+import { site, projects } from '../content/site';
+interface Props { title?: string; description?: string; }
+const { title = 'Sudharsana Rajasekaran | Staff Data Engineer', description = 'I lead data platform engineering and own its production pipelines. Case studies in customer identity, attribution and applied AI.' } = Astro.props;
 const production = process.env.SITE_BUILD_MODE === 'production';
-const origin = 'https://sudharsana.dev';
-const notFound = kind === 'notfound';
-const canonical = new URL(Astro.url.pathname, origin).href;
-const personId = `${origin}/#person`;
-const socialImage = kind === 'case' && caseMeta ? `${origin}/social/${caseMeta.slug}.png` : `${origin}/social.png`;
-const imageAlt = kind === 'case' && caseMeta ? `${caseMeta.headline}. ${site.fullName}, ${site.role}.` : 'Sudharsana Rajasekaran, Staff Data Engineer. Customer identity, data platforms and attribution.';
-const person = {
-  '@type': 'Person', '@id': personId, name: site.fullName, url: `${origin}/`, jobTitle: site.role,
-  worksFor: { '@type': 'Organization', name: 'Walmart Global Tech' },
-  hasCredential: { '@type': 'EducationalOccupationalCredential', name: certification.credential, credentialCategory: 'certification', recognizedBy: { '@type': 'Organization', name: certification.institution } },
-  knowsAbout: ['customer identity resolution', 'data platforms', 'attribution', 'applied AI'],
-  sameAs: [site.linkedin, site.github, `${site.blog}/`],
-};
-const apps = projects.map(project => ({ '@type': 'SoftwareApplication', '@id': `${project.url}#app`, name: project.name, url: project.url, description: project.description, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Android', creator: { '@id': personId } }));
-let graph: object[] = [];
-if (kind === 'home') {
-  graph = [{ '@type': 'ProfilePage', '@id': `${origin}/#profile`, url: `${origin}/`, name: title, description, mainEntity: { '@id': personId } }, person, ...apps];
-} else if (kind === 'case' && caseMeta) {
-  graph = [
-    { '@type': 'Article', '@id': `${canonical}#article`, headline: caseMeta.headline, description, url: canonical, datePublished: caseMeta.date, dateModified: caseMeta.updated, image: socialImage, author: { '@id': personId }, mainEntityOfPage: canonical },
-    { '@type': 'BreadcrumbList', itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'sudharsana.dev', item: `${origin}/` },
-      { '@type': 'ListItem', position: 2, name: 'Work', item: `${origin}/#work` },
-      { '@type': 'ListItem', position: 3, name: caseMeta.headline, item: canonical },
-    ] },
-    person,
-  ];
-}
-const structuredData = graph.length > 0 ? { '@context': 'https://schema.org', '@graph': graph } : undefined;
+const canonical = new URL(Astro.url.pathname, 'https://sudharsana.dev').href;
+const personId = 'https://sudharsana.dev/#person';
+const subjectOf = projects.map(project => ({ '@type': 'SoftwareApplication', '@id': `${project.url}#app`, name: project.name, url: project.url, description: project.description, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Android', creator: { '@id': personId } }));
+const structuredData = { '@context': 'https://schema.org', '@type': 'WebPage', name: title, description, url: canonical,
+  author: { '@type': 'Person', '@id': personId, jobTitle: site.role, name: site.fullName, url: 'https://sudharsana.dev/', sameAs: [site.linkedin, site.github, `${site.blog}/`], subjectOf } };
 ---
 <!doctype html>
 <html lang="en">
@@ -59,57 +22,41 @@ const structuredData = graph.length > 0 ? { '@context': 'https://schema.org', '@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
-    <meta name="robots" content={production && !notFound ? 'index, follow' : 'noindex, nofollow'} />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="robots" content={production && !Astro.url.pathname.includes('404') && !Astro.url.pathname.startsWith('/design/') ? 'index, follow' : 'noindex, nofollow'} />
+    <meta name="theme-color" content="#faf9f5" />
     <title>{title}</title>
-    {production && !notFound && <>
+    {production && <>
       <link rel="canonical" href={canonical} />
       <meta property="og:type" content="website" />
       <meta property="og:site_name" content={site.name} />
       <meta property="og:title" content={title} />
       <meta property="og:description" content={description} />
       <meta property="og:url" content={canonical} />
-      <meta property="og:image" content={socialImage} />
+      <meta property="og:image" content="https://sudharsana.dev/social.png" />
       <meta property="og:image:width" content="1200" />
       <meta property="og:image:height" content="630" />
-      <meta property="og:image:alt" content={imageAlt} />
+      <meta property="og:image:alt" content="Sudharsana Rajasekaran, Staff Data Engineer. Customer identity, data platforms and attribution." />
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:title" content={title} />
       <meta name="twitter:description" content={description} />
-      <meta name="twitter:image" content={socialImage} />
-      <meta name="twitter:image:alt" content={imageAlt} />
-      {structuredData && <script type="application/ld+json" is:inline set:html={JSON.stringify(structuredData).replace(/</g, '\\u003c')} />}
+      <meta name="twitter:image" content="https://sudharsana.dev/social.png" />
+      <script type="application/ld+json" is:inline set:html={JSON.stringify(structuredData).replace(/</g, '\\u003c')} />
     </>}
-    <link rel="preload" as="font" type="font/woff2" href={nextFont} crossorigin />
-    <link rel="preload" as="font" type="font/woff2" href={monoFont} crossorigin />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
-    <header class="topbar">
-      <div class="page">
-        <div class="topbar-row">
-          <Breadcrumb trail={trail} />
-          <a class:list={['name-link', { 'name-link--full': kind !== 'home' }]} href="/">{kind === 'home' ? 'sudharsana.dev' : site.fullName}</a>
-          <a class:list={['button', { 'button--quiet': notFound }]} href={site.linkedin} rel="noopener">LinkedIn profile</a>
-        </div>
-        <Tabs items={tabs} current={currentTab} />
-      </div>
+    <header class="site-header wrap">
+      <a class="wordmark" href="/" aria-label="Portfolio home"><span class="name-dot" aria-hidden="true"></span>{site.fullName}</a>
+      <nav aria-label="Main navigation">
+        <a href="/#work">Work</a><a href={site.blog}>Blog</a><a href="/#about">About</a><a class="nav-connect" href={site.linkedin}>LinkedIn <span aria-hidden="true">↗</span></a>
+      </nav>
     </header>
-    <main id="main" tabindex="-1"><slot /></main>
-    <footer class="footer">
-      <div class="page footer-inner">
-        <div class="footer-id">
-          <a class="footer-name" href="/">{site.fullName}</a>
-          <span class="footer-role">{site.role}</span>
-          <span class="footer-role">I lead data platform engineering and own its production pipelines.</span>
-        </div>
-        <ul class="footer-links">
-          <li><a class="ext" href={site.linkedin} rel="noopener">LinkedIn&#8288;<Icon name="external" /><span class="visually-hidden"> (external link)</span></a></li>
-          <li><a class="ext" href={site.github} rel="noopener">GitHub&#8288;<Icon name="external" /><span class="visually-hidden"> (external link)</span></a></li>
-          <li><a class="ext" href={site.blog} rel="noopener">Blog&#8288;<Icon name="external" /><span class="visually-hidden"> (external link)</span></a></li>
-        </ul>
-      </div>
+    <main id="main"><slot /></main>
+    <footer class="site-footer wrap">
+      <a class="wordmark" href="/">{site.fullName}</a>
+      <p>I lead data platform engineering and own its production pipelines.</p>
+      <a href={site.github}>More on GitHub ↗</a>
     </footer>
   </body>
 </html>

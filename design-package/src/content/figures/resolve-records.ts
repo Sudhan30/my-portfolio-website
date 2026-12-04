@@ -48,34 +48,6 @@ const clusters: Record<Level, Organization[]> = {
 
 export const maxOrganizations = 5;
 
-/** "1 record", "4 records": singular for one, plural otherwise. */
-export const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
-export const countLine = (records: number, organizations: number) => `${plural(records, 'record')} become ${plural(organizations, 'organization')}`;
-export const membersLine = (members: readonly number[]) => `${members.length === 1 ? 'record' : 'records'} ${members.join(', ')}`;
-
-/** Attribute text wrapped to lines no longer than `limit` characters, joined by a middle dot. */
-export function attributeLines(attributes: readonly string[], limit = 21): string[] {
-  const lines: string[] = [];
-  for (const attribute of attributes) {
-    const last = lines[lines.length - 1];
-    if (last !== undefined && `${last} · ${attribute}`.length <= limit) lines[lines.length - 1] = `${last} · ${attribute}`;
-    else lines.push(attribute);
-  }
-  return lines;
-}
-
-/** Vertical layout of the organization boxes: a box grows by a line when its attributes wrap. */
-export function orgLayout(orgs: readonly { attributes: readonly string[] }[]) {
-  let y = 56;
-  return orgs.map((org) => {
-    const lines = attributeLines(org.attributes);
-    const height = lines.length > 1 ? 114 : 90;
-    const box = { y, height, lines };
-    y += height + 6;
-    return box;
-  });
-}
-
 /** The golden records for a rule, after any deleted source records leave. */
 export function resolve(level: Level, deleted: boolean) {
   const gone = deleted ? new Set([3]) : new Set<number>();
@@ -118,3 +90,9 @@ export const scenarios = [
     note: 'Matching, retention and deletion are one system. A golden record has to stay true as its sources change.',
   },
 ] as const satisfies readonly { id: string; label: string; level: Level; deleted: boolean; heading: string; body: string; note: string }[];
+
+export const customPanel = {
+  id: 'custom', heading: 'Your rule',
+  body: 'Each rule is a trade. Looser rules join more records and risk merging different businesses. Stricter rules protect against that and risk splitting one business in two.',
+  note: 'The right rule depends on which mistake costs the teams using it more.',
+} as const;

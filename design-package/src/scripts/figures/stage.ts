@@ -23,7 +23,7 @@ export interface Run {
   tween(target: Element | Element[], keyframes: Keyframes, options?: Options): Promise<void>;
 }
 
-export const ease = [0.22, 1, 0.36, 1] as const;
+export const ease = [0.16, 1, 0.3, 1] as const;
 
 export function q<T extends Element = SVGElement>(root: ParentNode, selector: string): T {
   const found = root.querySelector<T>(selector);
@@ -33,27 +33,6 @@ export function q<T extends Element = SVGElement>(root: ParentNode, selector: st
 
 export function qa<T extends Element = SVGElement>(root: ParentNode, selector: string): T[] {
   return [...root.querySelectorAll<T>(selector)];
-}
-
-export const show = (el: Element, visible: boolean) => (visible ? el.removeAttribute('display') : el.setAttribute('display', 'none'));
-
-/**
- * Remembers each figure's last result so a changed choice can keep the one it
- * replaced as a faint dashed outline. `next` records the new result and returns
- * the result that was set aside, or undefined until the visitor changes choice.
- * Replaying the same choice keeps the same set aside result.
- */
-export function ghostMemory<T>() {
-  const last = new WeakMap<HTMLElement, { choice: string; value: T }>();
-  const aside = new WeakMap<HTMLElement, T | undefined>();
-  return {
-    next(root: HTMLElement, choice: string, value: T): T | undefined {
-      const before = last.get(root);
-      if (before && before.choice !== choice) aside.set(root, before.value);
-      last.set(root, { choice, value });
-      return aside.get(root);
-    },
-  };
 }
 
 export function setText(el: Element, text: string) {
@@ -88,7 +67,7 @@ export function playable(kind: string, render: (root: HTMLElement, run: Run) => 
         wait: (ms) => (moving ? new Promise((resolve) => setTimeout(resolve, ms)) : Promise.resolve()),
         tween(target, keyframes, options) {
           if (mine !== generation) return Promise.resolve();
-          const animation = animate(target as Element, keyframes, moving ? { ease: [...ease], duration: 0.45, ...options } : { ...options, duration: 0, delay: 0 });
+          const animation = animate(target as Element, keyframes, moving ? { ease: [...ease], duration: 0.5, ...options } : { ...options, duration: 0, delay: 0 });
           running.push(animation);
           return animation.then(() => undefined, () => undefined);
         },

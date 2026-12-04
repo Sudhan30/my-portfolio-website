@@ -29,8 +29,3 @@
 
 # archived documentation (exclude from build but allow in repo)
 # /archived-docs
-
-# design tooling state kept local (impeccable)
-design-package/PRODUCT.md
-design-package/.impeccable/*
-!design-package/.impeccable/design.json

@@ -1,20 +1,12 @@
-import { playable, ghostMemory, show, q, qa, setText } from './stage';
+import { playable, q, setText } from './stage';
 import { steps, nights, silent } from '../../content/figures/verified-backup';
 
-// The checks' results shown last, kept as faint dashed outlines once the visitor changes choice.
-const memory = ghostMemory<readonly string[] | undefined>();
 const pillText = { pass: 'pass', fail: 'fail', skip: 'skipped' } as const;
 
 playable('verified-backup', async (root, run) => {
   const outcome = q<SVGGElement>(root, '.vb-outcome');
   const count = q(root, '[data-out="count"]');
   const now = q<SVGGElement>(root, '.vb-now');
-  const states = run.choice === 'silent' ? undefined : steps.map((step) => (nights[run.choice] ?? nights.good!).states[step.id]);
-  const aside = memory.next(root, run.choice, states);
-  const ghost = q<SVGGElement>(root, '.vb-ghost');
-  const changed = steps.map((_, index) => Boolean(aside && states && aside[index] !== states[index]));
-  qa<SVGRectElement>(ghost, 'rect').forEach((outline, index) => show(outline, changed[index]!));
-  show(q(ghost, 'text'), changed.some(Boolean));
 
   if (run.choice === 'silent') {
     outcome.dataset.tone = 'ok';

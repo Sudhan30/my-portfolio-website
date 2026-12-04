@@ -1,23 +1,12 @@
-import { playable, ghostMemory, show, q, qa, setText } from './stage';
+import { playable, q, qa, setText } from './stage';
 import { scenarios, centre, routeEdges, type NodeId } from '../../content/figures/decide-answer';
 
-// The route shown last, kept as a faint dashed outline once the visitor changes choice.
-const memory = ghostMemory<readonly NodeId[]>();
 const signed = (n: number) => (n < 0 ? `−${Math.abs(n)}` : String(n));
 
 playable('decide-answer', async (root, run) => {
   const scenario = scenarios.find((entry) => entry.id === run.choice) ?? scenarios[0];
   const route = scenario.route as readonly NodeId[];
   const onEdges: string[] = routeEdges(route);
-
-  // A different route from the one set aside is drawn as dashed outlines around its steps and wires.
-  const aside = memory.next(root, run.choice, route);
-  const ghost = q<SVGGElement>(root, '.da-ghost');
-  const shown = aside && aside.join() !== route.join() ? aside : undefined;
-  const asideEdges: string[] = shown ? routeEdges(shown) : [];
-  qa(ghost, '[data-ghost-node]').forEach((outline) => show(outline, Boolean(shown?.includes((outline as SVGElement).dataset.ghostNode as NodeId))));
-  qa(ghost, '[data-ghost-edge]').forEach((outline) => show(outline, asideEdges.includes((outline as SVGElement).dataset.ghostEdge ?? '')));
-  show(q(ghost, 'text'), Boolean(shown));
 
   // Swap the per-scenario layers: the question, its chips and the bottom panel.
   qa(root, '.da-question, .da-hits').forEach((layer) => {

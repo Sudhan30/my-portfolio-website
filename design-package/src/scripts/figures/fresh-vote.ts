@@ -1,10 +1,9 @@
-import { playable, choose, ghostMemory, show, q, qa, setText } from './stage';
-import { scenarios, ages, verdict, confidenceWeight, type Probe, type PolicyId } from '../../content/figures/fresh-vote';
+import { playable, choose, q, qa, setText } from './stage';
+import { scenarios, ages, verdict, type Probe, type PolicyId } from '../../content/figures/fresh-vote';
 
+const stampFill = { FRESH: '#D6EB77', STALE: '#F58B70', UNKNOWN: '#F5F1E8' } as const;
 const signalOrder = ['headers', 'fingerprint', 'liveness', 'policy'] as const;
 const custom = new WeakMap<HTMLElement, Probe>();
-// The verdict shown last, kept as a faint dashed outline once the visitor changes choice.
-const memory = ghostMemory<{ fresh: number }>();
 
 function controls(root: HTMLElement) {
   return {
@@ -40,7 +39,6 @@ playable('fresh-vote', async (root, run) => {
   const probe: Probe = preset ? { ...preset.probe } : custom.get(root) ?? readControls(root);
   if (preset) writeControls(root, probe);
   const result = verdict(probe);
-  const aside = memory.next(root, run.choice, { fresh: result.fresh });
   const age = ages.find((entry) => entry.seconds === probe.ageSeconds)!;
   const confidence = result.confidence.toFixed(2);
 
@@ -53,25 +51,20 @@ playable('fresh-vote', async (root, run) => {
   const segments = qa<SVGRectElement>(root, '.fv-seg');
   const pulses = qa<SVGGElement>(root, '.fv-pulse');
   const stamp = q<SVGGElement>(root, '.fv-stamp');
-  const ghost = q<SVGGElement>(root, '.fv-ghost');
-  qa(ghost, '[data-ghost="verdict"]').forEach((outline) => show(outline, Boolean(aside)));
-  qa(ghost, '[data-ghost="seg"]').forEach((outline, index) => show(outline, Boolean(aside) && index < aside!.fresh));
-  show(q(ghost, 'text'), Boolean(aside));
+  const stampRect = q<SVGRectElement>(stamp, 'rect');
   const settleTile = (tile: SVGGElement, id: typeof signalOrder[number]) => {
     tile.dataset.vote = result.signals[id] ? 'fresh' : 'stale';
     setText(q(tile, '.fv-pill-text'), result.signals[id] ? 'fresh' : 'stale');
   };
   const settleVerdict = () => {
     stamp.dataset.verdict = result.verdict;
+    stampRect.setAttribute('fill', stampFill[result.verdict]);
     setText(q(root, '[data-out="verdict"]'), result.verdict);
     setText(q(root, '[data-out="confidence"]'), `confidence ${confidence}`);
     setText(q(root, '[data-out="tally"]'), `${result.fresh} of 4 fresh`);
-    q(stamp, '.fv-stamp-box').setAttribute('stroke-width', String(confidenceWeight(result.confidence)));
-    setText(q(root, '[data-out="readout-lead"]'), `${result.fresh} of 4 signals fresh: `);
-    setText(q(root, '[data-out="readout-verdict"]'), result.verdict);
-    setText(q(root, '[data-out="readout-tail"]'), `, confidence ${confidence}.`);
+    setText(q(root, '[data-out="readout"]'), `${result.fresh} of 4 signals fresh: ${result.verdict}, confidence ${confidence}.`);
   };
-  segments.forEach((segment, index) => { segment.dataset.on = String(index < result.fresh); });
+  segments.forEach((segment, index) => segment.setAttribute('fill', index < result.fresh ? '#D6EB77' : '#F5F1E8'));
 
   if (!run.animate) {
     tiles.forEach((tile, index) => settleTile(tile, signalOrder[index]!));

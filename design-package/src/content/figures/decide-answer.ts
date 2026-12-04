@@ -43,7 +43,7 @@ export const scenarios = [
     hits: [{ term: 'explain', points: -2 }], score: -2, need: 'no tool needed',
     route: ['gate', 'chat'], panel: 'none',
     heading: 'A concept needs no tool',
-    body: '“Explain” is a generative frame, so the score drops to minus 2 and no live subject fires. The gate sends the question to the chat node, and the model answers from what it knows.',
+    body: '“Explain” is a generative frame, so the score drops to minus 2 and no live subject fires. The gate sends the question to the chat node, and a local model answers from what it knows.',
     note: 'Ordinary conversation stays ordinary. A definition never goes looking for pods.',
   },
   {
@@ -59,7 +59,7 @@ export const scenarios = [
     hits: [{ term: 'comments', points: 2 }, { term: 'blog', points: 2 }, { term: 'did', points: 1 }, { term: 'how many', points: 1 }, { term: 'this week', points: 1 }],
     score: 7, need: 'tool required', route: ['gate', 'decide', 'tools', 'answer'], panel: 'sql-pass',
     heading: 'The query passes the boundary',
-    body: 'The model proposes a query. The application checks it, not the model: SELECT or WITH only, no comments, one statement, nothing from a list of forbidden operations. Then it wraps the query in a row limit of 100 and runs it in a read only transaction with a 10 second timeout.',
+    body: 'The model proposes a query. The application checks it, not the model: SELECT or WITH only, no SQL comments, one statement, nothing from the forbidden list. Then it wraps the query in a 100 row cap and runs it in a read only transaction with a 10 second timeout.',
     note: 'Rows are redacted before the model sees them. Blog comments carry other people’s names and emails.',
   },
   {
@@ -86,8 +86,8 @@ export function chipRows(hits: readonly Hit[]) {
   let x = 16; let y = 146;
   for (const hit of hits) {
     const label = `${hit.term}  ${hit.points > 0 ? '+' : '−'}${Math.abs(hit.points)}`;
-    const w = Math.round(label.length * 11 + 28);
-    if (x + w > 584) { x = 16; y += 46; }
+    const w = Math.round(label.length * 10.4 + 30);
+    if (x + w > 584) { x = 16; y += 44; }
     rows.push({ term: hit.term, label, x, y, w, points: hit.points });
     x += w + 8;
   }

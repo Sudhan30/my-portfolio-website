@@ -1,73 +1,57 @@
-# sudharsana.dev
+# Sudharsana local design package
 
-The source of the site. An Astro 7 static site with typed content collections, local fonts, and a small amount of script for the interactive figures. It ships no third party requests, no cookies and no storage.
+This is version 03 of the runnable local design. At the user's request, résumé material now informs direct, high-level editorial copy about the work, rather than appearing as attribution or review language in the visitor experience. It lives on `redesign/design-package`, in an isolated worktree created from `main` at `f8288606d3b918e214ee72b071ea4c7b9fcd3f6c`. No remote push, PR, workflow change, deployment, or cloud retirement has occurred.
 
-## Run, build, test, preview
+Version 01 is preserved at commit `7feebbd2485d5d4738f52edf76c19bff7ce771e3`, local tag `design-v1-before-resume-expansion`, and `/home/sudhan0312/Desktop/sudharsana-design-snapshots/2026-10-02-design-v1/`. Its source and exact built-preview archives were checksum verified before these changes.
 
-Use Node 24. From the repository root:
+Version 02 is preserved at commit `de6a74a` and tag `design-v2-resume-expansion`.
 
-```sh
-npm ci --ignore-scripts --prefix design-package
-npm start                 # dev server on 127.0.0.1:4321
-npm run check             # astro check, strict TypeScript
-npm run build             # production build into build/, then hosting config, sitemap and checksums
-npm test                  # unit tests, then the production artifact checks
-npm run preview           # serve build/ with the production CSP
-npm run test:browser      # browser checks against a running preview (see below)
-```
+## Open the package
 
-Inside `design-package/`, `npm run build` makes the unindexed local build in `dist/`, and `npm run validate` checks it.
-
-## Structure
-
-| Path | Holds |
-| --- | --- |
-| `src/pages/index.astro` | Home: profile, lineage, a resolve figure, Work table, builds, writing, experience |
-| `src/pages/work/[slug].astro` | One page per case, generated from `src/content/work/*.md` |
-| `src/pages/404.astro` | Not found page. No canonical link, no structured data, noindex |
-| `src/layouts/Base.astro` | Head metadata, structured data, header, footer |
-| `src/content/` | Typed collections (`work`, `experience`, `notes`), `site.ts`, `builds.ts`, `lineage.ts` |
-| `src/styles/` | `tokens.css` (the only layer declaration), `fonts.css`, `base.css`, `components.css`, `case.css`, `lineage.css`, `play.css`, `figures/` |
-| `public/` | Favicon, font licences, `social.png` and `social/<slug>.png` |
-
-## Catalog components
-
-`src/components/catalog/` holds the page grammar: `Breadcrumb`, `Tabs`, `ProfileHeader`, `MetaRail`, `LedgerTable`, `ActivityRow`, `Evidence`, `Tag` and `LineageGraph`. Pages compose these and add no one off layout. Colour, spacing and type sizes come only from the tokens in `src/styles/tokens.css`.
-
-## Figures
-
-Each case carries one playable figure from `src/components/figures/`, driven by the shared runtime in `src/scripts/figures/stage.ts`. A figure supplies a `render` function that draws a scenario in its final state, whether or not it animates, so the same call serves the first paint, keyboard changes and reduced motion. Motion explains the transition only.
-
-* The opening scenario plays once when the figure scrolls into view, then settles.
-* Reduced motion jumps straight to each settled state.
-* Without JavaScript the first scenario is drawn and every explanation is readable.
-
-## Notes loader and fallback
-
-`src/content/notes-loader.ts` fills the `notes` collection at build time from the blog RSS feed. If the feed fails, answers with a non 200 status, or has no usable items, it reads the committed JSON in `src/content/notes/`. The Writing section shows only posts curated in that JSON: the feed decides which of them exist and their dates, and uncurated feed items are dropped with a warning. Set `NOTES_SOURCE=fallback` to force the fallback. The loader writes no files.
-
-## Structured data and sharing images
-
-`Base.astro` emits one JSON-LD `@graph` per page: a ProfilePage, the Person and the BabbleScribe application on home; an Article, a BreadcrumbList and the Person on each case. The production build hashes each inline block into the Content Security Policy.
-
-Regenerate the 1200x630 sharing images whenever a case headline or domain list changes, then commit the PNGs:
+With Node 24 (pinned development runtime: 24.19.0):
 
 ```sh
-node scripts/social-images.mjs
+cd /home/sudhan0312/Desktop/my-portfolio-design/design-package
+npm ci --ignore-scripts
+npm run check
+npm run build
+npm run validate
+npm run preview
 ```
 
-The script renders `scripts/social-template.html` with Playwright, using the site's own tokens and fonts from disk. It makes no network requests.
+If Node is unavailable in this shell, the verified existing runtime can be added for this shell only:
 
-## Checks
+```sh
+export PATH=/home/sudhan0312/actions-runner/externals/node24/bin:$PATH
+```
 
-* `tests/*.test.mjs` cover the notes parser and the lineage data and layout.
-* `scripts/validate.mjs` checks the local build: routes, licences, headings, private data, local links.
-* `../scripts/validate-production.mjs` checks the production artifact: CSP and hashes, canonical and robots rules, structured data shapes, sharing image sizes, size budgets, page and sitemap counts, redirects and checksums.
-* `../scripts/production-browser.mjs` runs Chromium and Firefox (WebKit when installed) against a preview. Start the preview first, then run the check:
+Open **http://127.0.0.1:4321/** for the site and `/design/` for the studio palette/type/interaction guide. The preview server listens only on loopback. It serves built files with blocked connections, no indexing, and a real 404 response. Its `style-src-attr 'unsafe-inline'` allowance supports the studio swatches and Motion's element transforms; it is not the final production CSP.
 
-  ```sh
-  SITE_ROOT=build DESIGN_PORT=4352 node design-package/scripts/serve.mjs &
-  PRODUCTION_TEST_URL=http://127.0.0.1:4352 npm run test:browser
-  ```
+## Review artifacts
 
-  It reads the routes from `sitemap.xml` and covers axe at 390 and 1440, no horizontal overflow at 320, 390, 768 and 1440, the first viewport at four phone and desktop sizes, 200% zoom, the skip link, zero external requests, cookies and storage, the transfer budget, the no JavaScript path, touch, and `scripts/playable-checks.mjs` on all eight figure pages. It writes its report to the temp directory, or to `PRODUCTION_BROWSER_RESULT` when set, never into tracked files.
+- Homepage: `/`; [desktop](evidence/homepage-desktop.png) and [mobile](evidence/homepage-mobile.png).
+- Professional work stories: `/work/gtm-agents/`, `/work/customer-identity/`, `/work/affiliate-pipeline/`; [professional section desktop](evidence/professional-section-desktop.png) and [mobile](evidence/professional-section-mobile.png), [GTM story desktop](evidence/professional-story-desktop.png) and [mobile](evidence/professional-story-mobile.png).
+- Personal work stories: `/work/ai-chat/`, `/work/data-platform/`, `/work/argus/`, `/work/freshprobe/` (the old `/work/text-to-sql/` redirects to the chat story in production); [AI chat story desktop](evidence/work-story-desktop.png) and [mobile](evidence/work-story-mobile.png).
+- Career, education, and certification: `/#experience`; [desktop](evidence/career-desktop.png) and [mobile](evidence/career-mobile.png).
+- Typography, palette, and review questions: `/design/`; [desktop](evidence/design-system-desktop.png) and [mobile](evidence/design-system-mobile.png).
+- Inference states: `/design/states/one/`, `/design/states/queue/`, `/design/states/prefix/`; [one request](evidence/inference-one.png), [busy queue](evidence/inference-queue.png), [shared prefix](evidence/inference-prefix.png).
+- [Content review](CONTENT-REVIEW.md), [validation evidence](VALIDATION.md), and [release/rollback checklist](RELEASE-CHECKLIST.md).
+
+The workbench has no startup animation. Each deliberate selection plays a short animation once. Reduced motion changes the state immediately. Native radios support keyboard and touch; without JavaScript, CSS updates the figure and all explanations remain visible. Motion is locally bundled through its small animation entrypoint. Portrait variants, fonts, CSS, and scripts are local assets. All seven story links are local document navigation.
+
+Every story opens with a playable figure (`src/components/figures/`, runtime in `src/scripts/figures/stage.ts`). It reuses the workbench chips and explanation panels inside the story frame, plays its opening scenario once when it scrolls into view, and settles. Reduced motion jumps straight to each settled state. Without JavaScript the first scenario is drawn and every explanation is readable. Homepage illustrations play a one-shot arrival when their card enters the view and on hover (`src/scripts/art-preview.ts`); the CSS skips it under reduced motion. `scripts/playable-checks.mjs` covers all of this in both browser checks. Set `DESIGN_URL` to run the design browser check against a preview on another port. Professional work, personal work, and career chapters use typed content collections.
+
+The visual treatment includes a featured professional story, illustrated project cards, contextual scope figures, connected career chapters, and an original certification stamp. Hover details respect reduced motion. Raw résumés, personal phone/email, and internal documents are not copied into the source or artifact. Scope labels remain precise (order GMV surfaced, first-year visits/GMV, distinct organizations), while source provenance and review requirements remain in repository documentation and unrendered collection fields. Public project links remain ordinary optional links for a deeper read.
+
+## Reproduce browser checks
+
+Keep the preview server running in a separate terminal:
+
+```sh
+npx playwright install chromium firefox webkit
+npm run test:browser
+```
+
+The script saves structured results and screenshots in `evidence/`. Unavailable browsers are recorded explicitly. It fails on actual layout, behavior, or serious/critical accessibility failures, and requires at least one completed browser suite. Check all three browser statuses before considering the final cross-browser gate passed. No browser system libraries are installed by these scripts.
+
+The standalone local design build remains marked noindex. The root production build is now separate: it emits `build/`, adds production metadata and Hosting headers, and excludes the studio guide. Following the user's explicit instruction to push `main` for existing CI/CD deployment, the root build and workflows have been migrated to the reviewed Astro site. See the root `RELEASE.md` for release authorization, evidence, and remaining limitations. Deployed legacy functions and shared cloud resources are preserved.
