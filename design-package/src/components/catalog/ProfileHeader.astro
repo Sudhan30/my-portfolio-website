@@ -4,17 +4,18 @@ interface Props {
   type: string;
   name: string;
   tags: string[];
-  description: string;
+  description?: string;
   descriptionHref?: string;
   /** Render the name as the page h1. Off by default so a page keeps exactly one h1. */
   nameAsH1?: boolean;
 }
-const { type, name, tags, description, descriptionHref, nameAsH1 = false } = Astro.props;
+const { type, name, tags, description = '', descriptionHref, nameAsH1 = false } = Astro.props;
 const Name = nameAsH1 ? 'h1' : 'p';
 ---
 <header class="profile">
   <p class="profile-type">{type}</p>
   <Name class="profile-name">{name}</Name>
   {tags.length > 0 && <ul class="tags" role="list">{tags.map(tag => <li><Tag text={tag} /></li>)}</ul>}
-  <p class="profile-description">{descriptionHref ? <a href={descriptionHref}>{description}</a> : description}</p>
+  <slot name="headline" />
+  <p class="profile-description">{Astro.slots.has('description') ? <slot name="description" /> : descriptionHref ? <a href={descriptionHref}>{description}</a> : description}</p>
 </header>

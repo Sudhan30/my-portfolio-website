@@ -1,0 +1,9 @@
+---
+import type { LineageNode, LineageEdge } from '../../content/lineage';
+interface Props { nodes: LineageNode[]; edges: LineageEdge[] }
+const { nodes } = Astro.props;
+---
+<!-- stub: replaced by package C -->
+<ul class="lineage-stub" role="list">
+  {nodes.map(node => <li>{node.href ? <a href={node.href}>{node.label}</a> : node.label}</li>)}
+</ul>

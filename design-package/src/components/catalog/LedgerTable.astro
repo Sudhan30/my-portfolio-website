@@ -1,11 +1,11 @@
 ---
 export interface LedgerColumn { key: string; label: string; align?: 'start' | 'center' | 'end'; mono?: boolean }
-export type LedgerCell = string | { text: string; href: string };
-interface Props { columns: LedgerColumn[]; rows: Record<string, LedgerCell>[]; caption?: string }
-const { columns, rows, caption } = Astro.props;
+export type LedgerCell = string | { text: string; href: string; external?: boolean };
+interface Props { columns: LedgerColumn[]; rows: Record<string, LedgerCell>[]; caption?: string; stack?: boolean }
+const { columns, rows, caption, stack = false } = Astro.props;
 ---
 <div class="ledger-wrap">
-  <table class="ledger">
+  <table class:list={['ledger', { 'ledger--stack': stack }]}>
     {caption && <caption class="visually-hidden">{caption}</caption>}
     <thead>
       <tr>{columns.map(column => <th scope="col" data-align={column.align && column.align !== 'start' ? column.align : undefined}>{column.label}</th>)}</tr>
@@ -13,8 +13,10 @@ const { columns, rows, caption } = Astro.props;
     <tbody>
       {rows.map(row => <tr>{columns.map((column, index) => {
         const cell = row[column.key];
-        const content = typeof cell === 'string' || cell === undefined ? cell : <a href={cell.href}>{cell.text}</a>;
-        const attrs = { 'data-align': column.align && column.align !== 'start' ? column.align : undefined, class: column.mono ? 'mono' : undefined };
+        const content = typeof cell === 'string' || cell === undefined ? cell : cell.external
+          ? <a class="ext" href={cell.href} rel="noopener">{cell.text}<span class="visually-hidden"> (external link)</span></a>
+          : <a href={cell.href}>{cell.text}</a>;
+        const attrs = { 'data-align': column.align && column.align !== 'start' ? column.align : undefined, 'data-label': column.label, class: column.mono ? 'mono' : undefined };
         return index === 0 ? <th scope="row" {...attrs}>{content}</th> : <td {...attrs}>{content}</td>;
       })}</tr>)}
     </tbody>
