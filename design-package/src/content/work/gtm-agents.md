@@ -34,8 +34,6 @@ That join is the difference between a useful answer and a confident miss. If one
 
 The data work sits underneath and the experience sits on top. The interface turns business context into something a seller can use in the middle of a working day.
 
-Around the agents, I built an evaluation and telemetry loop for a customer-facing assistant, reading conversation patterns to decide what to improve next. An internal tool applied the same thinking earlier in the process: checking whether a team’s data is ready before anyone commits engineering time to an AI idea.
-
 ## No new source of truth
 
-These agents run on the same platform as the revenue reporting that surfaced more than $750M in order GMV. They did not need a new source of truth. They needed the one the business already had, in a shape a model could use.
+These agents run on the same platform as the revenue reporting on more than $750M of order GMV. They did not need a new source of truth. They needed the one the business already had, in a shape a model could use.

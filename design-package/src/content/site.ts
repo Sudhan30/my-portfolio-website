@@ -25,7 +25,7 @@ export const projects = [
 export const careerScale = [
   { value: '50+', label: 'production pipelines', context: 'Across the B2B data platform' },
   { value: '1.8M', label: 'distinct organizations', context: 'In the customer golden record' },
-  { value: '$750M+', label: 'order GMV surfaced', context: 'For revenue intelligence and reporting' },
+  { value: '$750M+', label: 'order GMV in revenue reporting', context: 'On the B2B data platform' },
 ] as const;
 export const approach = [
   { number: '01', title: 'Start with the people.', description: 'I work with the people closest to a problem to understand the decision they need to make. A clear question gives the engineering a purpose.' },

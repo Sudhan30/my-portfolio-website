@@ -1,0 +1,7 @@
+{
+  "title": "HealthForce, one agent for the ER team",
+  "date": "2026-10-23",
+  "summary": "We won first place at the Anthropic and Snowflake hackathon with a team, using one Snowflake Cortex Agent that serves the paramedic, the ER doctor and the nurse on the same patient.",
+  "url": "https://blog.sudharsana.dev/post/healthforce-snowflake-anthropic-hackathon",
+  "order": 3
+}

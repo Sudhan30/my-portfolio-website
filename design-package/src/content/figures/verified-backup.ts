@@ -23,7 +23,7 @@ export interface Night {
 export const nights: Record<string, Night> = {
   good: {
     states: { fresh: 'pass', intact: 'pass', restore: 'pass', counts: 'pass', cleanup: 'pass' },
-    outcome: { tone: 'ok', text: 'One database proven restorable tonight. No alert.' },
+    outcome: { tone: 'ok', text: 'One database proven restorable. No alert.' },
   },
   dead: {
     states: { fresh: 'fail', intact: 'skip', restore: 'skip', counts: 'skip', cleanup: 'skip' },
