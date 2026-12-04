@@ -7,7 +7,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -18,3 +18,16 @@ jobs:
       - run: npm ci --prefix design-package --ignore-scripts
       - run: npm run check && npm run build && npm test
       - run: npm audit --prefix design-package --audit-level=high
+      - name: Install Playwright browsers
+        run: npx --prefix design-package playwright install --with-deps chromium firefox
+      - name: Serve the production build
+        run: |
+          SITE_ROOT=build DESIGN_PORT=4322 node design-package/scripts/serve.mjs > "$RUNNER_TEMP/serve.log" 2>&1 &
+          for i in $(seq 1 30); do
+            curl --silent --fail --output /dev/null http://127.0.0.1:4322/ && exit 0
+            sleep 1
+          done
+          echo "server did not answer within 30 seconds" >&2
+          exit 1
+      - name: Production browser checks
+        run: PRODUCTION_TEST_URL=http://127.0.0.1:4322 node scripts/production-browser.mjs
