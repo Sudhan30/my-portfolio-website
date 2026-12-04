@@ -87,7 +87,7 @@ export async function checkPlayables(browser, base, routes, { cspViolations = fa
   for (const route of checked) {
     await plainPage.goto(base + route);
     const play = plainPage.locator('.play');
-    assert.equal(await play.locator('svg').first().isVisible(), true, `${route}: figure drawn without JavaScript`);
+    assert.equal(await play.locator('.play-stage svg').first().isVisible(), true, `${route}: figure drawn without JavaScript`);
     assert.equal(await play.locator('.scenario-controls').isVisible(), false, `${route}: chips hidden without JavaScript`);
     assert.equal(await play.locator('.scenario-explanation:visible').count(), await play.locator('.scenario-controls input[type=radio]').count(), `${route}: every explanation readable without JavaScript`);
   }

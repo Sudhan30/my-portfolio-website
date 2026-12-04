@@ -61,7 +61,7 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
     page.on('pageerror', (error) => item.pageErrors.push(error.message));
     page.on('request', (req) => { if (!req.url().startsWith(base)) item.externalRequests.push(req.url()); });
 
-    for (const width of [320, 390, 768, 1440]) {
+    for (const width of [320, 375, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 1000 });
       for (const route of [...routes, missing]) {
         const notFound = route === missing;
@@ -71,6 +71,9 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
         await noOverflow(page, `${width} ${route}`);
         assert.equal(await page.locator('h1').count(), 1, `${route}: one h1`);
         item.layouts++;
+        // Each playable figure carries exactly one sample label and one caption.
+        const playParts = await page.evaluate(() => [...document.querySelectorAll('.play')].map((play) => ({ labels: play.querySelectorAll('.preview-label').length, captions: play.querySelectorAll('.play-caption').length })));
+        for (const part of playParts) assert.deepEqual(part, { labels: 1, captions: 1 }, `${route} at ${width}: one .preview-label and one .play-caption per .play`);
         if (notFound) assert.equal(await page.locator('link[rel=canonical]').count(), 0, '404 has no canonical link');
         else assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), 'https://sudharsana.dev' + route);
         assert.deepEqual(await page.evaluate(() => window.__cspViolations), [], `${route}: CSP violations`);
@@ -78,21 +81,22 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
           const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();
           item.axeScans++;
           item.violations.push(...axe.violations.map((v) => ({ route, width, id: v.id, impact: v.impact, nodes: v.nodes.length, first: v.nodes[0]?.target?.join(' ') })));
-          if (width === 390 || width === 1440) {
-            // Rendered SVG label size in CSS px: computed font size times the SVG's screen scale.
-            const labels = await page.evaluate(() => [...document.querySelectorAll('figure svg text, .lineage svg text')]
-              .filter((text) => text.checkVisibility() && text.getBoundingClientRect().width > 0)
-              .map((text) => {
-                const scale = text.ownerSVGElement.getScreenCTM()?.a ?? 1;
-                return { text: text.textContent.trim().slice(0, 30), px: parseFloat(getComputedStyle(text).fontSize) * scale, svg: text.ownerSVGElement.getAttribute('class') || text.closest('figure')?.className || 'svg' };
-              }));
-            const bad = labels.filter((label) => (width === 390 ? label.px < 11.95 : label.px > 24.05));
-            if (bad.length) item.labelFailures.push({ route, width, count: bad.length, of: labels.length, worst: [...bad].sort((a, b) => (width === 390 ? a.px - b.px : b.px - a.px))[0] });
-          }
+        }
+        if (width === 375 || width === 390 || width === 1440) {
+          // Rendered SVG label size in CSS px: computed font size times the SVG's screen scale.
+          const labels = await page.evaluate(() => [...document.querySelectorAll('.play-stage svg text, .lineage svg text')]
+            .filter((text) => text.checkVisibility() && text.getBoundingClientRect().width > 0)
+            .map((text) => {
+              const scale = text.ownerSVGElement.getScreenCTM()?.a ?? 1;
+              return { text: text.textContent.trim().slice(0, 30), px: parseFloat(getComputedStyle(text).fontSize) * scale, svg: text.ownerSVGElement.getAttribute('class') || text.closest('.play')?.dataset.playable || 'svg' };
+            }));
+          const phone = width !== 1440;
+          const bad = labels.filter((label) => (phone ? label.px < 11.95 : label.px > 24.05));
+          if (bad.length) item.labelFailures.push({ route, width, count: bad.length, of: labels.length, worst: [...bad].sort((a, b) => (phone ? a.px - b.px : b.px - a.px))[0] });
         }
       }
     }
-    item.checks.push(`layout and axe on ${routes.length} sitemap pages plus the 404; no overflow at 320, 390, 768, 1440`);
+    item.checks.push(`layout and axe on ${routes.length} sitemap pages plus the 404; no overflow at 320, 375, 390, 768, 1440`);
 
     for (const viewport of [{ width: 390, height: 664 }, { width: 375, height: 667 }, { width: 390, height: 844 }, { width: 1440, height: 900 }]) {
       await page.setViewportSize(viewport);
@@ -104,7 +108,7 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
       inside(await h1.boundingBox(), viewport, `${label} h1`);
       inside(await page.locator('.profile-headline').boundingBox(), viewport, `${label} headline`);
       assert.equal((await page.locator('.profile-headline').textContent()).trim(), headline);
-      for (const text of ['Staff Data Engineer', 'Walmart Global Tech', '1.8 million']) inside(await textBox(page, text), viewport, `${label} "${text}"`);
+      for (const text of ['Staff Data Engineer', 'Walmart Global Tech', '1.8\u00a0million']) inside(await textBox(page, text), viewport, `${label} "${text}"`);
       const links = page.locator(`a[href="${linkedin}"]`);
       let seen = false;
       for (const link of await links.all()) {
@@ -194,8 +198,8 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
       await touch.close();
     }
     // Asserted last so every other check still runs and reports when the label rule fails.
-    assert.equal(item.labelFailures.length, 0, `SVG label floor (>=12px at 390) or ceiling (<=24px at 1440): ${JSON.stringify(item.labelFailures)}`);
-    item.checks.push('SVG labels in figures and the lineage graph render at least 12px at 390 and at most 24px at 1440');
+    assert.equal(item.labelFailures.length, 0, `SVG label floor (>=12px at 375 and 390) or ceiling (<=24px at 1440): ${JSON.stringify(item.labelFailures)}`);
+    item.checks.push('SVG labels in figures and the lineage graph render at least 12px at 375 and 390 and at most 24px at 1440');
     assert.equal(item.violations.filter((v) => ['critical', 'serious'].includes(v.impact)).length, 0, JSON.stringify(item.violations.filter((v) => ['critical', 'serious'].includes(v.impact))));
   } catch (error) { item.status = 'failed'; item.error = error.stack; }
   finally { await browser.close(); result.browsers.push(item); }
