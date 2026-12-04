@@ -4,7 +4,7 @@ date: "2026-10-02"
 group: professional
 order: 1
 headline: "Customer identity resolution"
-role: "I built the customer identity foundation and treated retention and deletion as part of the same system as matching. More than 150 people across sales, marketing, and fraud work from it, and the go-to-market agents stand on it."
+role: "I built the customer identity foundation and treated retention and deletion as part of the same system as matching."
 roleShort: "Built the customer identity foundation"
 alternatives:
   - "Loose matching, where two different businesses with similar names become one customer"
