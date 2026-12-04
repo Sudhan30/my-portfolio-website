@@ -1,0 +1,456 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-04T08:22:57+00:00",
+  "title": "Design System: The Data Catalog Entry",
+  "extensions": {
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "Ledger Green",
+        "tonalRamp": [
+          "#000f06",
+          "#062f1c",
+          "#165135",
+          "#287750",
+          "#559a74",
+          "#88bc9d",
+          "#b6dcc5",
+          "#dcf6e6"
+        ]
+      },
+      "accent-tint": {
+        "role": "primary",
+        "displayName": "Ledger Green Wash",
+        "tonalRamp": [
+          "#080c0a",
+          "#212825",
+          "#3d4842",
+          "#5b6a62",
+          "#7e8d85",
+          "#a5b1ab",
+          "#cbd3cf",
+          "#eaf0ed"
+        ]
+      },
+      "on-accent": {
+        "role": "primary",
+        "displayName": "On Accent White",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "fig-a": {
+        "role": "tertiary",
+        "displayName": "Signal Slate Blue",
+        "tonalRamp": [
+          "#040c14",
+          "#162838",
+          "#2d485f",
+          "#466a89",
+          "#6b8dac",
+          "#96b2ca",
+          "#c0d4e6",
+          "#e2f1fe"
+        ]
+      },
+      "fig-c": {
+        "role": "tertiary",
+        "displayName": "Fault Amber",
+        "tonalRamp": [
+          "#140800",
+          "#372100",
+          "#5e3e01",
+          "#885c0b",
+          "#ab8141",
+          "#c9a879",
+          "#e6cdab",
+          "#fdecd4"
+        ]
+      },
+      "page": {
+        "role": "neutral",
+        "displayName": "Catalog White",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel Grey",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#262627",
+          "#444546",
+          "#656668",
+          "#88898b",
+          "#adaeaf",
+          "#d0d1d2",
+          "#eeeeef"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Slate Ink",
+        "tonalRamp": [
+          "#090b0e",
+          "#22272c",
+          "#3e464e",
+          "#5d6772",
+          "#818a95",
+          "#a7afb8",
+          "#ccd2d8",
+          "#ebeff4"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Slate Ink 2",
+        "tonalRamp": [
+          "#090b0e",
+          "#22272c",
+          "#3e464e",
+          "#5d6772",
+          "#808b95",
+          "#a6afb8",
+          "#cbd2d8",
+          "#eaeff4"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Slate Ink 3",
+        "tonalRamp": [
+          "#090b0e",
+          "#22272d",
+          "#3e464e",
+          "#5c6773",
+          "#808b96",
+          "#a6afb8",
+          "#cbd2d8",
+          "#eaeff4"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#242729",
+          "#424549",
+          "#62676c",
+          "#858a8e",
+          "#abaeb2",
+          "#ced1d4",
+          "#edeff1"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The one headline on the home page; 34px under 640px; max 20ch."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "The h1 on every page; 24px under 640px."
+      },
+      "section": {
+        "displayName": "Section",
+        "purpose": "Section headings, figure titles, large mono evidence values; 19px under 640px."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "Support sentence, case description, case opening paragraph; 18px under 640px."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Prose at 68ch, panel values, table cells."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Tabs, breadcrumb, tags, buttons, labels, captions, footer links."
+      },
+      "mono-value": {
+        "displayName": "Mono value",
+        "purpose": "Dates, counts, identifiers, paths and code, with tabular numerals."
+      }
+    },
+    "derivedColors": [
+      {
+        "name": "fig-bad-tint",
+        "value": "color-mix(in srgb, var(--fig-c) 14%, var(--page))",
+        "purpose": "Fill for a bad state in figures, always with a dashed amber stroke."
+      },
+      {
+        "name": "fig-ok-tint",
+        "value": "var(--page)",
+        "purpose": "Fill for an ok state in figures, with a solid ink stroke."
+      }
+    ],
+    "shadows": [],
+    "focus": [
+      {
+        "name": "focus-ring",
+        "value": "outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px",
+        "purpose": "Every focusable element; 2px offset on buttons and chips, inset (-2px) on tabs."
+      },
+      {
+        "name": "lineage-focus-ring",
+        "value": "stroke: var(--accent); stroke-width: 2.5; 5 units outside the node, rx 6",
+        "purpose": "Keyboard focus on linked lineage nodes."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-house",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "The one authored ease for every transition."
+      },
+      {
+        "name": "lineage-light",
+        "value": "180ms",
+        "purpose": "Lineage path lighting: stroke colour and opacity."
+      },
+      {
+        "name": "figure-fade",
+        "value": "280ms",
+        "purpose": "Fill, stroke and opacity fades inside playable figures."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "prefers-reduced-motion: reduce",
+        "purpose": "Removes lineage transitions, removes all figure transitions and settles figures at once; smooth scroll only applies with no-preference."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "max-width: 639px"
+      },
+      {
+        "name": "rail",
+        "value": "min-width: 900px"
+      },
+      {
+        "name": "lineage-wide",
+        "value": "min-width: 960px"
+      },
+      {
+        "name": "figure-wide",
+        "value": "min-width: 1081px"
+      }
+    ],
+    "layout": {
+      "max": "1200px",
+      "pagePad": "24px (20px under 640px)",
+      "gutter": "24px",
+      "rail": "320px",
+      "target": "44px",
+      "module": "4px"
+    },
+    "lineage": {
+      "wide": {
+        "width": 1200,
+        "nodeW": 244,
+        "font": 17,
+        "laneGap": 56
+      },
+      "tall": {
+        "width": 360,
+        "maxWidth": "380px",
+        "nodeW": 150,
+        "font": 16,
+        "layerGap": 48
+      },
+      "nodeRadius": "rx 4",
+      "dimOpacity": 0.3,
+      "litStrokeWidth": 2.5
+    },
+    "figures": {
+      "viewBoxWidth": 600,
+      "maxRenderedWidth": "540px from 1081px",
+      "primaryLabelUnits": 22,
+      "secondaryLabelUnits": 20,
+      "rectRadius": "rx 4 to 6",
+      "dash": "7 5",
+      "colourSource": "token classes only"
+    },
+    "icons": {
+      "set": [
+        "external",
+        "replay",
+        "arrow"
+      ],
+      "grid": "16 units",
+      "stroke": "1.75px non scaling, currentColor, round caps and joins"
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one primary outbound action; green, hands off to ink on hover.",
+      "html": "<a class=\"ds-btn-primary\" href=\"#\">Profile</a>",
+      "css": ":host { --page:#ffffff; --panel:#f3f5f7; --ink:#17202a; --ink-2:#3c4752; --ink-3:#5a6672; --rule:#d6dce2; --accent:#17734a; --on-accent:#ffffff; --fig-a:#355c7d; --fig-c:#8f6000; font-family:'Atkinson Hyperlegible Next Variable', system-ui, sans-serif; color:var(--ink); } .ds-btn-primary { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 16px; background:var(--accent); color:var(--on-accent); border:1px solid var(--accent); border-radius:4px; font-size:14px; line-height:1.45; font-weight:650; text-decoration:none; } .ds-btn-primary:hover { background:var(--ink); border-color:var(--ink); } .ds-btn-primary:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }"
+    },
+    {
+      "name": "Play Again Button",
+      "kind": "button",
+      "refersTo": "play-again",
+      "description": "Secondary action inside a playable figure, with the replay icon.",
+      "html": "<button class=\"ds-btn-again\" type=\"button\">Play again <svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" aria-hidden=\"true\"><path d=\"M2 8a6 6 0 1 0 6-6 6.5 6.5 0 0 0-4.5 1.8L2 5.3\"/><path d=\"M2 2v3.3h3.3\"/></svg></button>",
+      "css": ":host { --page:#ffffff; --panel:#f3f5f7; --ink:#17202a; --ink-2:#3c4752; --ink-3:#5a6672; --rule:#d6dce2; --accent:#17734a; --on-accent:#ffffff; --fig-a:#355c7d; --fig-c:#8f6000; font-family:'Atkinson Hyperlegible Next Variable', system-ui, sans-serif; color:var(--ink); } .ds-btn-again { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 16px; background:var(--page); color:var(--ink); border:1px solid var(--ink); border-radius:4px; font:inherit; font-size:14px; font-weight:500; cursor:pointer; } .ds-btn-again svg { fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; } .ds-btn-again:hover { background:var(--ink); color:var(--page); } .ds-btn-again:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }"
+    },
+    {
+      "name": "Tag",
+      "kind": "chip",
+      "refersTo": "tag",
+      "description": "Flat rectangular, non interactive label; dates inside are mono.",
+      "html": "<span class=\"ds-tag\">Data architecture</span> <span class=\"ds-tag\">Updated <span class=\"ds-mono\">Dec 2026</span></span>",
+      "css": ":host { --page:#ffffff; --panel:#f3f5f7; --ink:#17202a; --ink-2:#3c4752; --ink-3:#5a6672; --rule:#d6dce2; --accent:#17734a; --on-accent:#ffffff; --fig-a:#355c7d; --fig-c:#8f6000; font-family:'Atkinson Hyperlegible Next Variable', system-ui, sans-serif; color:var(--ink); } .ds-tag { display:inline-block; padding:2px 8px; background:var(--panel); border:1px solid var(--rule); border-radius:2px; font-size:14px; line-height:1.45; font-weight:500; color:var(--ink-2); } .ds-mono { font-family:'Atkinson Hyperlegible Mono Variable', ui-monospace, monospace; font-variant-numeric:tabular-nums; }"
+    },
+    {
+      "name": "Scenario Chip",
+      "kind": "chip",
+      "refersTo": "scenario-choice",
+      "description": "Radio choice inside a playable figure; selected takes panel fill and ink border.",
+      "html": "<label class=\"ds-choice\"><input type=\"radio\" name=\"ds\" checked> Balanced</label> <label class=\"ds-choice\"><input type=\"radio\" name=\"ds\"> Strict</label>",
+      "css": ":host { --page:#ffffff; --panel:#f3f5f7; --ink:#17202a; --ink-2:#3c4752; --ink-3:#5a6672; --rule:#d6dce2; --accent:#17734a; --on-accent:#ffffff; --fig-a:#355c7d; --fig-c:#8f6000; font-family:'Atkinson Hyperlegible Next Variable', system-ui, sans-serif; color:var(--ink); } .ds-choice { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 12px; background:var(--page); border:1px solid var(--rule); border-radius:4px; font-size:14px; font-weight:500; color:var(--ink-2); cursor:pointer; } .ds-choice input { width:18px; height:18px; margin:0; accent-color:var(--accent); } .ds-choice:hover { border-color:var(--ink-3); } .ds-choice:has(input:checked) { background:var(--panel); border-color:var(--ink); color:var(--ink); font-weight:650; } .ds-choice:has(input:focus-visible) { outline:2px solid var(--accent); outline-offset:2px; } .ds-choice input:focus-visible { outline:none; }"
+    },
+    {
+      "name": "Tabs",
+      "kind": "nav",
+      "refersTo": "tab",
+      "description": "Plain anchor tabs with an ink underline on the current tab.",
+      "html": "<nav class=\"ds-tabs\"><a href=\"#\" aria-current=\"true\">Overview</a><a href=\"#\">Work</a><a href=\"#\">Builds</a><a href=\"#\">Writing</a></nav>",
+      "css": ":host { --page:#ffffff; --panel:#f3f5f7; --ink:#17202a; --ink-2:#3c4752; --ink-3:#5a6672; --rule:#d6dce2; --accent:#17734a; --on-accent:#ffffff; --fig-a:#355c7d; --fig-c:#8f6000; font-family:'Atkinson Hyperlegible Next Variable', system-ui, sans-serif; color:var(--ink); } .ds-tabs { display:flex; gap:24px; border-bottom:1px solid var(--rule); } .ds-tabs a { display:flex; align-items:center; min-height:44px; border-bottom:2px solid transparent; font-size:14px; line-height:1.45; font-weight:500; color:var(--ink-2); text-decoration:none; } .ds-tabs a:hover { color:var(--ink); border-bottom-color:var(--rule); } .ds-tabs a[aria-current] { color:var(--ink); border-bottom-color:var(--ink); font-weight:650; } .ds-tabs a:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }"
+    },
+    {
+      "name": "Side Panel",
+      "kind": "card",
+      "refersTo": "meta-rail",
+      "description": "Label and value rows on panel grey, split by hairlines.",
+      "html": "<dl class=\"ds-rail\"><div><dt>Role</dt><dd>Built the shared foundation</dd></div><div><dt>Published</dt><dd class=\"ds-mono\">Oct 2026</dd></div><div><dt>Source</dt><dd>Self-reported, not public</dd></div></dl>",
+      "css": ":host { --page:#ffffff; --panel:#f3f5f7; --ink:#17202a; --ink-2:#3c4752; --ink-3:#5a6672; --rule:#d6dce2; --accent:#17734a; --on-accent:#ffffff; --fig-a:#355c7d; --fig-c:#8f6000; font-family:'Atkinson Hyperlegible Next Variable', system-ui, sans-serif; color:var(--ink); } .ds-rail { margin:0; max-width:320px; padding:8px 16px; background:var(--panel); border:1px solid var(--rule); border-radius:4px; } .ds-rail > div { padding-block:12px; } .ds-rail > div + div { border-top:1px solid var(--rule); } .ds-rail dt { font-size:14px; line-height:1.45; font-weight:500; color:var(--ink-3); } .ds-rail dd { margin:4px 0 0; font-size:17px; line-height:1.5; } .ds-mono { font-family:'Atkinson Hyperlegible Mono Variable', ui-monospace, monospace; font-size:14px !important; font-weight:500; font-variant-numeric:tabular-nums; }"
+    },
+    {
+      "name": "Ledger Table",
+      "kind": "custom",
+      "refersTo": "ledger-header",
+      "description": "Ruled table: ink rules top, under header and bottom; hairlines between rows; mono values.",
+      "html": "<table class=\"ds-ledger\"><thead><tr><th>Measure</th><th>Result</th></tr></thead><tbody><tr><th>Distinct records</th><td><span class=\"ds-mono\">1.8M</span><span class=\"ds-sub\">Self-reported</span></td></tr><tr><th>Teams served</th><td><span class=\"ds-mono\">12</span><span class=\"ds-sub\">Self-reported</span></td></tr></tbody></table>",
+      "css": ":host { --page:#ffffff; --panel:#f3f5f7; --ink:#17202a; --ink-2:#3c4752; --ink-3:#5a6672; --rule:#d6dce2; --accent:#17734a; --on-accent:#ffffff; --fig-a:#355c7d; --fig-c:#8f6000; font-family:'Atkinson Hyperlegible Next Variable', system-ui, sans-serif; color:var(--ink); } .ds-ledger { width:100%; border-collapse:collapse; text-align:left; border-top:1px solid var(--ink); border-bottom:1px solid var(--ink); } .ds-ledger th, .ds-ledger td { padding:12px 16px 12px 12px; vertical-align:top; font-size:17px; line-height:1.5; } .ds-ledger thead th { padding-block:8px; background:var(--panel); border-bottom:1px solid var(--ink); font-size:14px; font-weight:500; color:var(--ink-2); } .ds-ledger tbody th { font-weight:650; } .ds-ledger tbody tr + tr > * { border-top:1px solid var(--rule); } .ds-mono { font-family:'Atkinson Hyperlegible Mono Variable', ui-monospace, monospace; font-size:14px; font-weight:500; font-variant-numeric:tabular-nums; } .ds-sub { display:block; margin-top:4px; font-size:14px; font-weight:500; color:var(--ink-3); }"
+    },
+    {
+      "name": "Evidence",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "A number with its source type: public in green with a link, self-reported in ink.",
+      "html": "<div class=\"ds-ev ds-ev-public\"><a href=\"#\"><span class=\"ds-ev-value\">42</span><span class=\"ds-ev-type\">Public source</span></a></div><div class=\"ds-ev\"><span class=\"ds-ev-value\">150+</span><span class=\"ds-ev-type\">Self-reported</span></div>",
+      "css": ":host { --page:#ffffff; --panel:#f3f5f7; --ink:#17202a; --ink-2:#3c4752; --ink-3:#5a6672; --rule:#d6dce2; --accent:#17734a; --on-accent:#ffffff; --fig-a:#355c7d; --fig-c:#8f6000; font-family:'Atkinson Hyperlegible Next Variable', system-ui, sans-serif; color:var(--ink); } .ds-ev { display:grid; gap:4px; margin-bottom:16px; } .ds-ev a { display:grid; gap:4px; text-decoration:none; color:var(--accent); } .ds-ev-value { font-family:'Atkinson Hyperlegible Mono Variable', ui-monospace, monospace; font-size:20px; line-height:1.3; font-weight:650; font-variant-numeric:tabular-nums; } .ds-ev-type { font-size:14px; line-height:1.45; font-weight:500; color:var(--ink-3); } .ds-ev-public .ds-ev-type { color:var(--accent); } .ds-ev-public a:hover .ds-ev-type { text-decoration:underline; text-decoration-thickness:2px; } .ds-ev-public a:focus-visible { outline:2px solid var(--accent); outline-offset:3px; border-radius:2px; }"
+    },
+    {
+      "name": "Preview Frame",
+      "kind": "card",
+      "refersTo": "preview-frame",
+      "description": "Dashed frame around illustrative sample data, with its label.",
+      "html": "<figure class=\"ds-preview\"><span class=\"ds-preview-label\">Sample data (illustrative)</span><div class=\"ds-notes\"><strong>Eight records, four organizations</strong><p>Ignore case, punctuation and legal suffixes.</p></div></figure>",
+      "css": ":host { --page:#ffffff; --panel:#f3f5f7; --ink:#17202a; --ink-2:#3c4752; --ink-3:#5a6672; --rule:#d6dce2; --accent:#17734a; --on-accent:#ffffff; --fig-a:#355c7d; --fig-c:#8f6000; font-family:'Atkinson Hyperlegible Next Variable', system-ui, sans-serif; color:var(--ink); } .ds-preview { margin:0; padding:24px; background:var(--page); border:1px dashed var(--ink-3); border-radius:8px; } .ds-preview-label { display:block; margin-bottom:16px; font-size:14px; line-height:1.45; font-weight:500; color:var(--ink-3); } .ds-notes { padding:20px; background:var(--panel); border:1px solid var(--rule); border-radius:4px; font-size:17px; line-height:1.6; } .ds-notes p { margin:8px 0 0; color:var(--ink-2); }"
+    },
+    {
+      "name": "Lineage Node",
+      "kind": "custom",
+      "refersTo": "lineage-node-linked",
+      "description": "Plain and linked lineage nodes joined by a wire; the linked node lights its path on hover or focus.",
+      "html": "<svg class=\"ds-lg\" viewBox=\"0 0 560 80\" width=\"560\"><rect class=\"ds-box\" x=\"2\" y=\"12\" width=\"220\" height=\"56\" rx=\"4\"/><text class=\"ds-label\" x=\"16\" y=\"45\">Source records</text><line class=\"ds-wire\" x1=\"222\" y1=\"40\" x2=\"326\" y2=\"40\"/><path class=\"ds-head\" d=\"M326 35l8 5-8 5z\"/><a href=\"#\" class=\"ds-link\"><rect class=\"ds-box\" x=\"336\" y=\"12\" width=\"220\" height=\"56\" rx=\"4\"/><text class=\"ds-label\" x=\"350\" y=\"45\">Shared identity</text></a></svg>",
+      "css": ":host { --page:#ffffff; --panel:#f3f5f7; --ink:#17202a; --ink-2:#3c4752; --ink-3:#5a6672; --rule:#d6dce2; --accent:#17734a; --on-accent:#ffffff; --fig-a:#355c7d; --fig-c:#8f6000; font-family:'Atkinson Hyperlegible Next Variable', system-ui, sans-serif; color:var(--ink); } .ds-lg { font-family:inherit; font-size:17px; overflow:visible; } .ds-box { fill:var(--page); stroke:var(--rule); stroke-width:1.5; transition:stroke 180ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-label { fill:var(--ink-2); font-weight:500; } .ds-wire { stroke:var(--ink-3); stroke-width:1.5; transition:stroke 180ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-head { fill:var(--ink-3); } .ds-link .ds-box { fill:var(--panel); stroke:var(--ink-2); } .ds-link .ds-label { fill:var(--ink); font-weight:650; } .ds-lg:has(.ds-link:hover) .ds-box, .ds-lg:has(.ds-link:focus-visible) .ds-box { stroke:var(--ink); } .ds-lg:has(.ds-link:hover) .ds-wire { stroke:var(--ink); stroke-width:2.5; } .ds-link:focus { outline:none; } .ds-link:focus-visible .ds-box { stroke:var(--accent); stroke-width:2.5; } @media (prefers-reduced-motion: reduce) { .ds-box, .ds-wire { transition:none; } }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Data Catalog Entry",
+    "overview": "The site is drawn as the entity page a data team opens before trusting a dataset: a breadcrumb and anchor tabs, a profile header with flat tags, a label and value side panel, a lineage graph from source records to the systems that use them, ruled ledger tables, plain dates in mono, and sample data framed in a dashed preview box that the reader can operate. Every page (home, the seven case pages, the 404) is an entry in that catalog, so every page reuses the same chrome and the same small set of parts.\n\nThe surface is white and flat. Depth comes from a cool grey panel and hairline rules, never from shadow. Color is almost absent: slate ink in three ranks carries the whole hierarchy, and one green marks only the primary action and evidence a reader can check in public. The type is one hyperlegible family in a proportional and a mono cut, used at a closed scale; the single large element on the home page is the headline, and everything else stays at reading or label size.\n\nDensity is that of a working tool, not a poster: generous line height, 68ch measures for prose, 44px targets on everything interactive, and motion reserved for two places (the lineage path lighting and the playable figures), both of which settle at once under reduced motion.",
+    "keyCharacteristics": [
+      "White page, cool grey panels, hairline rules, no shadows anywhere",
+      "Slate ink in three ranks; one green for the primary action and public evidence only",
+      "Atkinson Hyperlegible Next for interface and prose, Atkinson Hyperlegible Mono for identifiers, values, paths and dates",
+      "Flat rectangular tags (2px), panels (4px), the dashed preview frame (8px); never pills",
+      "A lineage graph and playable SVG figures as the signature parts",
+      "Sentence case, curly apostrophes, no dashes used as punctuation"
+    ],
+    "rules": [
+      {
+        "name": "The Green Means Checkable Rule",
+        "body": "Green appears only on the primary action and on evidence that links to a public source. Self-reported figures render in ink with an ink-3 \"Self-reported\" label. Green never enters a figure.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink Rank Rule",
+        "body": "Hierarchy is carried by the three ink ranks and weight, not by hue. If a new element needs emphasis, step it up an ink rank or to weight 650 before reaching for color.",
+        "section": "colors"
+      },
+      {
+        "name": "The Never By Color Alone Rule",
+        "body": "In figures an \"ok\" state is a solid ink stroke, a \"bad\" state is a dashed amber stroke on the amber tint, and every state also carries a word or a mark.",
+        "section": "colors"
+      },
+      {
+        "name": "The Closed Scale Rule",
+        "body": "Only the sizes above exist. A new element takes one of them; it never introduces a new size, a negative tracking other than the display's, or uppercase tracking.",
+        "section": "typography"
+      },
+      {
+        "name": "The Mono Is Data Rule",
+        "body": "Mono is for values a machine would also recognise: dates, counts, identifiers, code, paths. Prose, labels and headings are never mono.",
+        "section": "typography"
+      },
+      {
+        "name": "The Sentence Case Rule",
+        "body": "Every heading, label, tab, button and caption is in sentence case. Apostrophes are curly. Dashes are never used as punctuation; use a comma, colon, full stop or parentheses instead. No italic accent words.",
+        "section": "typography"
+      },
+      {
+        "name": "The 44px Target Rule",
+        "body": "Every link, tab, chip and button reaches a 44px target, by min-height or by block padding computed from the line height.",
+        "section": "layout"
+      },
+      {
+        "name": "The No Shadow Rule",
+        "body": "No shadow, glow, blur or offset is used for depth, hover or focus. State is shown by fill, stroke and ink rank.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** take every size, space and radius from the tokens: the closed type scale, the 4px module, the three radii.",
+      "**Do** keep green for the primary action and public evidence, and label every number with its source type.",
+      "**Do** set dates, counts, identifiers and paths in the mono cut with tabular numerals.",
+      "**Do** frame any illustrative or sample data in the dashed preview frame with its \"Sample data (illustrative)\" label.",
+      "**Do** give every interactive element a 44px target and the shared green focus outline.",
+      "**Do** write in sentence case with curly apostrophes, and use commas, colons or parentheses where a dash might go.",
+      "**Do** keep the h1 as the first element of the profile header; no type label above it."
+    ],
+    "donts": [
+      "**Don't** use shadows, glows or offset borders for depth, hover or focus.",
+      "**Don't** round tags into pills or put icons in tiles.",
+      "**Don't** add eyebrows or kickers above headings. The preview frame label, side panel labels and the pager's previous and next labels are data labels in a label and value pair, not eyebrows.",
+      "**Don't** use italic accent words or uppercase tracked labels.",
+      "**Don't** use green inside a figure, or distinguish figure states by colour alone.",
+      "**Don't** add a new type size; the display size belongs to the home headline only.",
+      "**Don't** animate anything outside the lineage lit state and the playable figures, and never without a reduced motion path."
+    ]
+  }
+}
