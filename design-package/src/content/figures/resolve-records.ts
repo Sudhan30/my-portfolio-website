@@ -48,6 +48,11 @@ const clusters: Record<Level, Organization[]> = {
 
 export const maxOrganizations = 5;
 
+/** "1 record", "4 records": singular for one, plural otherwise. */
+export const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+export const countLine = (records: number, organizations: number) => `${plural(records, 'record')} become ${plural(organizations, 'organization')}`;
+export const membersLine = (members: readonly number[]) => `${members.length === 1 ? 'record' : 'records'} ${members.join(', ')}`;
+
 /** Attribute text wrapped to lines no longer than `limit` characters, joined by a middle dot. */
 export function attributeLines(attributes: readonly string[], limit = 21): string[] {
   const lines: string[] = [];

@@ -1,15 +1,15 @@
 @layer components {
   .fc-stage .fc-box { fill: var(--panel); stroke: var(--ink-2); }
   .fc-stage .fc-dot { fill: var(--page); stroke: var(--ink-3); }
-  .fc-stage[data-state="ok"] .fc-dot { fill: var(--accent); stroke: var(--accent); }
+  .fc-stage[data-state="ok"] .fc-dot { fill: var(--ink); stroke: var(--ink); }
   .fc-stage[data-state="fail"] .fc-box { fill: var(--fig-bad-tint); stroke: var(--fig-c); stroke-dasharray: 7 5; }
   .fc-stage[data-state="fail"] .fc-dot { fill: var(--page); stroke: var(--fig-c); stroke-dasharray: 3 3; }
-  .fc-stage[data-state="focus"] .fc-box { fill: var(--fig-ok-tint); stroke: var(--accent); stroke-width: 3; }
+  .fc-stage[data-state="focus"] .fc-box { fill: var(--fig-ok-tint); stroke: var(--ink); stroke-width: 3; }
   .fc-stage[data-state="focus"] .fc-dot { fill: var(--fig-a); stroke: var(--fig-a); }
   .fc-stage[data-state="idle"] .fc-box, .fc-stage[data-state="pending"] .fc-box { stroke: var(--ink-3); stroke-dasharray: 6 6; }
   .fc-stage[data-state="idle"] text, .fc-stage[data-state="pending"] text { fill: var(--ink-3); }
   .fc-bar { fill: var(--panel); stroke: var(--ink-3); stroke-width: 2; }
-  .fc-today { fill: var(--fig-ok-tint); stroke: var(--accent); stroke-width: 2; transform-box: fill-box; transform-origin: center bottom; }
+  .fc-today { fill: var(--fig-ok-tint); stroke: var(--ink); stroke-width: 2; transform-box: fill-box; transform-origin: center bottom; }
   .fc-today[data-today="held"] { fill: none; stroke: var(--fig-a); stroke-dasharray: 6 5; }
   .fc-held-label { opacity: 0; }
   .play-stage .fc-held-label { fill: var(--fig-a); }

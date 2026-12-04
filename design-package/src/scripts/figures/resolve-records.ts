@@ -1,5 +1,5 @@
 import { playable, q, qa, setText } from './stage';
-import { scenarios, records, levels, resolve, orgLayout } from '../../content/figures/resolve-records';
+import { scenarios, records, levels, resolve, orgLayout, countLine, membersLine } from '../../content/figures/resolve-records';
 
 const recordY = (index: number) => 56 + index * 60;
 const wire = (recordIndex: number, box: { y: number; height: number }) => `M312 ${recordY(recordIndex) + 27} C326 ${recordY(recordIndex) + 27} 326 ${box.y + box.height / 2} 340 ${box.y + box.height / 2}`;
@@ -23,7 +23,7 @@ playable('resolve-records', async (root, run) => {
   last.set(root, { choice: run.choice, result });
   const ghostResult = setAside.get(root);
 
-  setText(q(root, '[data-out="count"]'), `${result.remaining} records → ${result.orgs.length} organizations`);
+  setText(q(root, '[data-out="count"]'), countLine(result.remaining, result.orgs.length));
   setText(q(root, '[data-out="rule"]'), `Rule: ${levels.find((entry) => entry.id === scenario.level)!.rule}.`);
 
   const recordGroups = records.map((record) => q<SVGGElement>(root, `[data-record="${record.id}"]`));
@@ -69,7 +69,7 @@ playable('resolve-records', async (root, run) => {
       (['name', 'members', 'attr0', 'attr1'] as const).forEach((key, row) => q(group, `[data-org="${key}"]`).setAttribute('y', String(box.y + [28, 54, 78, 102][row]!)));
     }
     setText(q(group, '[data-org="name"]'), org?.name ?? '');
-    setText(q(group, '[data-org="members"]'), org ? `records ${org.members.join(', ')}` : '');
+    setText(q(group, '[data-org="members"]'), org ? membersLine(org.members) : '');
     setText(q(group, '[data-org="attr0"]'), box?.lines[0] ?? '');
     setText(q(group, '[data-org="attr1"]'), box?.lines[1] ?? '');
   };

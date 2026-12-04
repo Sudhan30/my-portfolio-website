@@ -1,15 +1,15 @@
 @layer components {
-  .da-node rect { fill: var(--panel); stroke: var(--ink-3); transition: fill 280ms ease, stroke 280ms ease; }
+  .da-node rect { fill: var(--panel); stroke: var(--ink-3); transition: fill 280ms cubic-bezier(0.22, 1, 0.36, 1), stroke 280ms cubic-bezier(0.22, 1, 0.36, 1); }
   .da-node[data-state="off"] text { fill: var(--ink-3); }
   .da-node[data-state="off"] rect { stroke-dasharray: 6 5; }
-  .da-node[data-state="on"] rect { fill: var(--fig-ok-tint); stroke: var(--accent); }
+  .da-node[data-state="on"] rect { fill: var(--page); stroke: var(--ink); stroke-width: 3; }
   .da-node[data-state="end"] rect { fill: var(--ink); stroke: var(--ink); }
   .da-node[data-state="end"] text { fill: var(--page); }
   .da-node[data-node="refuse"][data-state="end"] rect { fill: var(--fig-bad-tint); stroke: var(--fig-c); stroke-dasharray: 7 5; }
   .da-node[data-node="refuse"][data-state="end"] text { fill: var(--ink); }
   .da-node[data-state="pending"] rect { fill: var(--panel); }
-  .da-edge { stroke: var(--ink-3); stroke-width: 2; stroke-dasharray: 6 6; transition: stroke 280ms ease; }
-  .da-edge[data-on="true"] { stroke: var(--accent); stroke-width: 3; stroke-dasharray: none; }
+  .da-edge { stroke: var(--ink-3); stroke-width: 2; stroke-dasharray: 6 6; transition: stroke 280ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .da-edge[data-on="true"] { stroke: var(--ink); stroke-width: 3; stroke-dasharray: none; }
   .da-chip, .da-dot { transform-box: fill-box; transform-origin: center; }
   .da-dot { opacity: 0; }
 }

@@ -1,12 +1,13 @@
 @layer components {
   .fv-pill { fill: var(--page); stroke: var(--ink-3); }
-  .fv-tile[data-vote="fresh"] .fv-pill { fill: var(--fig-ok-tint); stroke: var(--accent); }
+  .fv-tile[data-vote="fresh"] .fv-pill { fill: var(--fig-ok-tint); stroke: var(--ink); }
   .fv-tile[data-vote="stale"] .fv-pill { fill: var(--fig-bad-tint); stroke: var(--fig-c); stroke-dasharray: 7 5; }
   .fv-tile[data-vote="pending"] .fv-pill { stroke-dasharray: 3 4; }
   .fv-seg { fill: var(--panel); transform-box: fill-box; transform-origin: left center; }
-  .fv-seg[data-on="true"] { fill: var(--fig-ok-tint); }
+  .fv-seg[data-on="true"] { fill: var(--ink-2); }
   .fv-stamp-box { fill: var(--panel); stroke: var(--ink-3); stroke-dasharray: 2 4; }
-  .fv-stamp[data-verdict="FRESH"] .fv-stamp-box { fill: var(--fig-ok-tint); stroke: var(--accent); stroke-dasharray: none; }
+  .fv-stamp text, .fv-pill-text { font-family: var(--font-mono); }
+  .fv-stamp[data-verdict="FRESH"] .fv-stamp-box { fill: var(--fig-ok-tint); stroke: var(--ink); stroke-dasharray: none; }
   .fv-stamp[data-verdict="STALE"] .fv-stamp-box { fill: var(--fig-bad-tint); stroke: var(--fig-c); stroke-dasharray: 7 5; }
   .fv-stamp[data-verdict="UNKNOWN"] text { fill: var(--fig-a); }
   .fv-pulse { opacity: 0; }

@@ -1,7 +1,9 @@
-import { playable, q, qa, setText } from './stage';
+import { playable, ghostMemory, show, q, qa, setText } from './stage';
 import { scenarios, sources, sourceY, rulesCentre, laneCentre } from '../../content/figures/severity-gate';
 
-const show = (el: Element, visible: boolean) => (visible ? el.removeAttribute('display') : el.setAttribute('display', 'none'));
+const statKeys = ['high', 'medium', 'blind', 'emailed'] as const;
+// The lane and tally counts shown last, kept as a faint dashed row once the visitor changes choice.
+const memory = ghostMemory<Record<typeof statKeys[number], string>>();
 
 playable('severity-gate', async (root, run) => {
   const scenario = scenarios.find((entry) => entry.id === run.choice) ?? scenarios[0];
@@ -12,7 +14,14 @@ playable('severity-gate', async (root, run) => {
   const brain = q<SVGGElement>(root, '.sg-brain');
   const mail = q<SVGGElement>(root, '.sg-mail');
   const pulse = q<SVGGElement>(root, '.sg-pulse');
-  const statKeys = ['high', 'medium', 'blind', 'emailed'] as const;
+  const aside = memory.next(root, run.choice, { high: scenario.stats.high, medium: scenario.stats.medium, blind: scenario.stats.blind, emailed: scenario.stats.emailed });
+  statKeys.forEach((key) => {
+    const cell = q(root, `[data-ghost="${key}"]`);
+    show(q(cell, 'rect'), Boolean(aside));
+    const label = q(cell, 'text');
+    setText(label, aside ? `was ${aside[key]}` : '');
+    show(label, Boolean(aside));
+  });
 
   const settleSources = () => sourceCards.forEach((card) => {
     const isBlind = blind.includes(card.dataset.source ?? '');

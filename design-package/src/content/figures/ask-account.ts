@@ -24,8 +24,8 @@ export const scenarios = [
     answer: ['Northwind Traders', 'Signals this week:', 'pricing visits,', 'a demo request,', 'a reorder spike.'],
     cites: 'Cites intent, behavior',
     heading: 'Grounded in what accounts did',
-    body: 'The agent reads behavior and intent signals, joined through one shared customer identity, and answers with the account and the evidence behind it.',
-    note: 'A seller can check every claim, because the answer names its signals.',
+    body: 'In this sketch, the agent reads behavior and intent signals, joined through one shared customer identity, and the answer names the account and the signals behind it.',
+    note: 'In this sketch, a seller can check each claim, because the answer names its signals.',
   },
   {
     id: 'reengage', label: 'Who should Marketing re-engage?',

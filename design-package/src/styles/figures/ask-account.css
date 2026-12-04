@@ -1,16 +1,16 @@
 @layer components {
   .aa-source .aa-lamp { fill: var(--page); stroke: var(--ink-3); }
-  .aa-source[data-on="on"] .aa-lamp { fill: var(--accent); stroke: var(--accent); }
+  .aa-source[data-on="on"] .aa-lamp { fill: var(--ink); stroke: var(--ink); }
   .aa-source[data-on="off"] .aa-lamp { fill: var(--fig-bad-tint); stroke: var(--fig-c); stroke-dasharray: 3 3; }
-  .aa-source .aa-strike { opacity: 0; transition: opacity 280ms ease; }
+  .aa-source .aa-strike { opacity: 0; transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1); }
   .aa-source[data-on="off"] .aa-strike { opacity: 1; }
   .aa-source[data-on="off"] text, .aa-source[data-on="idle"] text { fill: var(--ink-3); }
   .aa-wire { opacity: .35; }
-  .aa-wire[data-on="on"] { opacity: 1; stroke: var(--accent); }
+  .aa-wire[data-on="on"] { opacity: 1; stroke: var(--ink); }
   .aa-answer[data-missed="true"] .aa-cites { fill: var(--fig-c); font-weight: 650; }
   .aa-answer .aa-cites { fill: var(--fig-a); }
   .aa-bar { transform-box: fill-box; transform-origin: left center; fill: var(--panel); stroke: var(--ink-3); }
-  .aa-bar[data-tone="ok"] { fill: var(--fig-ok-tint); stroke: var(--accent); }
+  .aa-bar[data-tone="ok"] { fill: var(--ink-2); stroke: var(--ink); }
   .aa-bar[data-tone="bad"] { fill: var(--fig-bad-tint); stroke: var(--fig-c); stroke-dasharray: 7 5; }
   .aa-bar[data-zero="true"] { opacity: 0; }
   .aa-row[data-present="false"] { opacity: 0; }

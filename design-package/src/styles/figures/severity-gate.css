@@ -1,7 +1,7 @@
 @layer components {
-  .sg-source rect { fill: var(--panel); stroke: var(--ink-2); transition: fill 280ms ease; }
+  .sg-source rect { fill: var(--panel); stroke: var(--ink-2); transition: fill 280ms cubic-bezier(0.22, 1, 0.36, 1); }
   .sg-source[data-state="blind"] rect { fill: var(--fig-bad-tint); stroke: var(--fig-c); stroke-dasharray: 7 5; }
-  .sg-source[data-state="blind"] [data-out="status"] { font-weight: 650; }
+  .sg-source[data-state="blind"] [data-out="status"] { font-weight: 650; font-family: var(--font-mono); }
   .sg-model-box { fill: var(--page); stroke: var(--fig-a); stroke-dasharray: 5 4; }
   .sg-model text { fill: var(--fig-a); }
   .sg-model[data-active="false"] text { fill: var(--ink-3); }

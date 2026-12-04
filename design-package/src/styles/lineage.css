@@ -1,11 +1,14 @@
 /* The lineage graph. Two SVGs are drawn at build time and swapped at 720px.
-   Hovering or focusing a node lights its upstream and downstream path (the
-   elements carrying an r-<id> class) and dims the rest. The selectors below are
+   Hovering or focusing a linked node lights its upstream and downstream path (the
+   elements carrying an r-<id> class) in ink and dims the rest. Plain nodes are not
+   focusable on purpose: only the nodes that link to a case take the keyboard. The selectors below are
    written per node on purpose: the graph is small and static, and
    tests/lineage-graph.test.mjs fails if a node in lineage.ts has no rule here. */
 @layer components {
   .lineage { margin: 0; }
   .lineage-svg { width: 100%; height: auto; font-family: var(--font-sans); fill: var(--ink); overflow: visible; }
+  /* Capped so the 20 unit labels read at 17px (Body) and not at the 25px an uncapped 1200px column would give */
+  .lineage-h { max-width: 816px; }
   .lineage-v { display: none; max-width: 380px; }
   @media (max-width: 719px) {
     .lineage-h { display: none; }
@@ -24,8 +27,8 @@
   .lg-link:focus { outline: none; }
   .lg-link:focus-visible .lg-ring { display: block; }
 
-  .lg-node, .lg-edge { transition: opacity 150ms ease; }
-  .lg-wire, .lg-head, .lg-box, .lg-open { transition: stroke 150ms ease, fill 150ms ease; }
+  .lg-node, .lg-edge { transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .lg-wire, .lg-head, .lg-box, .lg-open { transition: stroke 150ms cubic-bezier(0.22, 1, 0.36, 1), fill 150ms cubic-bezier(0.22, 1, 0.36, 1); }
 
   /* Lit state, shared by every node's rule below */
   @media (prefers-reduced-motion: reduce) {
@@ -34,38 +37,38 @@
 }
 
 @layer components {
-  .lineage:has([data-node="source-records"]:hover, [data-node="source-records"]:focus-visible) :is(.lg-node, .lg-edge):not(.r-source-records) { opacity: .4; }
-  .lineage:has([data-node="source-records"]:hover, [data-node="source-records"]:focus-visible) .lg-edge.r-source-records .lg-wire { stroke: var(--accent); stroke-width: 2.5; }
-  .lineage:has([data-node="source-records"]:hover, [data-node="source-records"]:focus-visible) .lg-edge.r-source-records .lg-head { fill: var(--accent); }
-  .lineage:has([data-node="source-records"]:hover, [data-node="source-records"]:focus-visible) .lg-node.r-source-records .lg-box { stroke: var(--accent); }
+  .lineage:has([data-node="source-records"]:hover, [data-node="source-records"]:focus-visible) :is(.lg-node, .lg-edge):not(.r-source-records) { opacity: .6; }
+  .lineage:has([data-node="source-records"]:hover, [data-node="source-records"]:focus-visible) .lg-edge.r-source-records .lg-wire { stroke: var(--ink); stroke-width: 2.5; }
+  .lineage:has([data-node="source-records"]:hover, [data-node="source-records"]:focus-visible) .lg-edge.r-source-records .lg-head { fill: var(--ink); }
+  .lineage:has([data-node="source-records"]:hover, [data-node="source-records"]:focus-visible) .lg-node.r-source-records .lg-box { stroke: var(--ink); }
 
-  .lineage:has([data-node="customer-identity"]:hover, [data-node="customer-identity"]:focus-visible) :is(.lg-node, .lg-edge):not(.r-customer-identity) { opacity: .4; }
-  .lineage:has([data-node="customer-identity"]:hover, [data-node="customer-identity"]:focus-visible) .lg-edge.r-customer-identity .lg-wire { stroke: var(--accent); stroke-width: 2.5; }
-  .lineage:has([data-node="customer-identity"]:hover, [data-node="customer-identity"]:focus-visible) .lg-edge.r-customer-identity .lg-head { fill: var(--accent); }
-  .lineage:has([data-node="customer-identity"]:hover, [data-node="customer-identity"]:focus-visible) .lg-node.r-customer-identity .lg-box { stroke: var(--accent); }
+  .lineage:has([data-node="customer-identity"]:hover, [data-node="customer-identity"]:focus-visible) :is(.lg-node, .lg-edge):not(.r-customer-identity) { opacity: .6; }
+  .lineage:has([data-node="customer-identity"]:hover, [data-node="customer-identity"]:focus-visible) .lg-edge.r-customer-identity .lg-wire { stroke: var(--ink); stroke-width: 2.5; }
+  .lineage:has([data-node="customer-identity"]:hover, [data-node="customer-identity"]:focus-visible) .lg-edge.r-customer-identity .lg-head { fill: var(--ink); }
+  .lineage:has([data-node="customer-identity"]:hover, [data-node="customer-identity"]:focus-visible) .lg-node.r-customer-identity .lg-box { stroke: var(--ink); }
 
-  .lineage:has([data-node="people"]:hover, [data-node="people"]:focus-visible) :is(.lg-node, .lg-edge):not(.r-people) { opacity: .4; }
-  .lineage:has([data-node="people"]:hover, [data-node="people"]:focus-visible) .lg-edge.r-people .lg-wire { stroke: var(--accent); stroke-width: 2.5; }
-  .lineage:has([data-node="people"]:hover, [data-node="people"]:focus-visible) .lg-edge.r-people .lg-head { fill: var(--accent); }
-  .lineage:has([data-node="people"]:hover, [data-node="people"]:focus-visible) .lg-node.r-people .lg-box { stroke: var(--accent); }
+  .lineage:has([data-node="people"]:hover, [data-node="people"]:focus-visible) :is(.lg-node, .lg-edge):not(.r-people) { opacity: .6; }
+  .lineage:has([data-node="people"]:hover, [data-node="people"]:focus-visible) .lg-edge.r-people .lg-wire { stroke: var(--ink); stroke-width: 2.5; }
+  .lineage:has([data-node="people"]:hover, [data-node="people"]:focus-visible) .lg-edge.r-people .lg-head { fill: var(--ink); }
+  .lineage:has([data-node="people"]:hover, [data-node="people"]:focus-visible) .lg-node.r-people .lg-box { stroke: var(--ink); }
 
-  .lineage:has([data-node="agents"]:hover, [data-node="agents"]:focus-visible) :is(.lg-node, .lg-edge):not(.r-agents) { opacity: .4; }
-  .lineage:has([data-node="agents"]:hover, [data-node="agents"]:focus-visible) .lg-edge.r-agents .lg-wire { stroke: var(--accent); stroke-width: 2.5; }
-  .lineage:has([data-node="agents"]:hover, [data-node="agents"]:focus-visible) .lg-edge.r-agents .lg-head { fill: var(--accent); }
-  .lineage:has([data-node="agents"]:hover, [data-node="agents"]:focus-visible) .lg-node.r-agents .lg-box { stroke: var(--accent); }
+  .lineage:has([data-node="agents"]:hover, [data-node="agents"]:focus-visible) :is(.lg-node, .lg-edge):not(.r-agents) { opacity: .6; }
+  .lineage:has([data-node="agents"]:hover, [data-node="agents"]:focus-visible) .lg-edge.r-agents .lg-wire { stroke: var(--ink); stroke-width: 2.5; }
+  .lineage:has([data-node="agents"]:hover, [data-node="agents"]:focus-visible) .lg-edge.r-agents .lg-head { fill: var(--ink); }
+  .lineage:has([data-node="agents"]:hover, [data-node="agents"]:focus-visible) .lg-node.r-agents .lg-box { stroke: var(--ink); }
 
-  .lineage:has([data-node="partner-activity"]:hover, [data-node="partner-activity"]:focus-visible) :is(.lg-node, .lg-edge):not(.r-partner-activity) { opacity: .4; }
-  .lineage:has([data-node="partner-activity"]:hover, [data-node="partner-activity"]:focus-visible) .lg-edge.r-partner-activity .lg-wire { stroke: var(--accent); stroke-width: 2.5; }
-  .lineage:has([data-node="partner-activity"]:hover, [data-node="partner-activity"]:focus-visible) .lg-edge.r-partner-activity .lg-head { fill: var(--accent); }
-  .lineage:has([data-node="partner-activity"]:hover, [data-node="partner-activity"]:focus-visible) .lg-node.r-partner-activity .lg-box { stroke: var(--accent); }
+  .lineage:has([data-node="partner-activity"]:hover, [data-node="partner-activity"]:focus-visible) :is(.lg-node, .lg-edge):not(.r-partner-activity) { opacity: .6; }
+  .lineage:has([data-node="partner-activity"]:hover, [data-node="partner-activity"]:focus-visible) .lg-edge.r-partner-activity .lg-wire { stroke: var(--ink); stroke-width: 2.5; }
+  .lineage:has([data-node="partner-activity"]:hover, [data-node="partner-activity"]:focus-visible) .lg-edge.r-partner-activity .lg-head { fill: var(--ink); }
+  .lineage:has([data-node="partner-activity"]:hover, [data-node="partner-activity"]:focus-visible) .lg-node.r-partner-activity .lg-box { stroke: var(--ink); }
 
-  .lineage:has([data-node="affiliate-pipeline"]:hover, [data-node="affiliate-pipeline"]:focus-visible) :is(.lg-node, .lg-edge):not(.r-affiliate-pipeline) { opacity: .4; }
-  .lineage:has([data-node="affiliate-pipeline"]:hover, [data-node="affiliate-pipeline"]:focus-visible) .lg-edge.r-affiliate-pipeline .lg-wire { stroke: var(--accent); stroke-width: 2.5; }
-  .lineage:has([data-node="affiliate-pipeline"]:hover, [data-node="affiliate-pipeline"]:focus-visible) .lg-edge.r-affiliate-pipeline .lg-head { fill: var(--accent); }
-  .lineage:has([data-node="affiliate-pipeline"]:hover, [data-node="affiliate-pipeline"]:focus-visible) .lg-node.r-affiliate-pipeline .lg-box { stroke: var(--accent); }
+  .lineage:has([data-node="affiliate-pipeline"]:hover, [data-node="affiliate-pipeline"]:focus-visible) :is(.lg-node, .lg-edge):not(.r-affiliate-pipeline) { opacity: .6; }
+  .lineage:has([data-node="affiliate-pipeline"]:hover, [data-node="affiliate-pipeline"]:focus-visible) .lg-edge.r-affiliate-pipeline .lg-wire { stroke: var(--ink); stroke-width: 2.5; }
+  .lineage:has([data-node="affiliate-pipeline"]:hover, [data-node="affiliate-pipeline"]:focus-visible) .lg-edge.r-affiliate-pipeline .lg-head { fill: var(--ink); }
+  .lineage:has([data-node="affiliate-pipeline"]:hover, [data-node="affiliate-pipeline"]:focus-visible) .lg-node.r-affiliate-pipeline .lg-box { stroke: var(--ink); }
 
-  .lineage:has([data-node="b2b-platform"]:hover, [data-node="b2b-platform"]:focus-visible) :is(.lg-node, .lg-edge):not(.r-b2b-platform) { opacity: .4; }
-  .lineage:has([data-node="b2b-platform"]:hover, [data-node="b2b-platform"]:focus-visible) .lg-edge.r-b2b-platform .lg-wire { stroke: var(--accent); stroke-width: 2.5; }
-  .lineage:has([data-node="b2b-platform"]:hover, [data-node="b2b-platform"]:focus-visible) .lg-edge.r-b2b-platform .lg-head { fill: var(--accent); }
-  .lineage:has([data-node="b2b-platform"]:hover, [data-node="b2b-platform"]:focus-visible) .lg-node.r-b2b-platform .lg-box { stroke: var(--accent); }
+  .lineage:has([data-node="b2b-platform"]:hover, [data-node="b2b-platform"]:focus-visible) :is(.lg-node, .lg-edge):not(.r-b2b-platform) { opacity: .6; }
+  .lineage:has([data-node="b2b-platform"]:hover, [data-node="b2b-platform"]:focus-visible) .lg-edge.r-b2b-platform .lg-wire { stroke: var(--ink); stroke-width: 2.5; }
+  .lineage:has([data-node="b2b-platform"]:hover, [data-node="b2b-platform"]:focus-visible) .lg-edge.r-b2b-platform .lg-head { fill: var(--ink); }
+  .lineage:has([data-node="b2b-platform"]:hover, [data-node="b2b-platform"]:focus-visible) .lg-node.r-b2b-platform .lg-box { stroke: var(--ink); }
 }

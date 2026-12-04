@@ -35,6 +35,27 @@ export function qa<T extends Element = SVGElement>(root: ParentNode, selector: s
   return [...root.querySelectorAll<T>(selector)];
 }
 
+export const show = (el: Element, visible: boolean) => (visible ? el.removeAttribute('display') : el.setAttribute('display', 'none'));
+
+/**
+ * Remembers each figure's last result so a changed choice can keep the one it
+ * replaced as a faint dashed outline. `next` records the new result and returns
+ * the result that was set aside, or undefined until the visitor changes choice.
+ * Replaying the same choice keeps the same set aside result.
+ */
+export function ghostMemory<T>() {
+  const last = new WeakMap<HTMLElement, { choice: string; value: T }>();
+  const aside = new WeakMap<HTMLElement, T | undefined>();
+  return {
+    next(root: HTMLElement, choice: string, value: T): T | undefined {
+      const before = last.get(root);
+      if (before && before.choice !== choice) aside.set(root, before.value);
+      last.set(root, { choice, value });
+      return aside.get(root);
+    },
+  };
+}
+
 export function setText(el: Element, text: string) {
   if (el.textContent !== text) el.textContent = text;
 }
