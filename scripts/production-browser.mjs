@@ -53,7 +53,7 @@ function inside(box, viewport, label) {
 for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
   let browser;
   try { browser = await engine.launch(); } catch (error) { result.browsers.push({ name, status: 'unavailable', reason: error.message.slice(0, 1200) }); continue; }
-  const item = { name, status: 'passed', layouts: 0, axeScans: 0, violations: [], externalRequests: [], pageErrors: [], checks: [] };
+  const item = { name, status: 'passed', layouts: 0, axeScans: 0, violations: [], labelFailures: [], externalRequests: [], pageErrors: [], checks: [] };
   try {
     const context = await browser.newContext({ reducedMotion: 'reduce' });
     const page = await context.newPage();
@@ -75,9 +75,20 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
         else assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), 'https://sudharsana.dev' + route);
         assert.deepEqual(await page.evaluate(() => window.__cspViolations), [], `${route}: CSP violations`);
         if (width === 390 || width === 1440) {
-          const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+          const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();
           item.axeScans++;
-          item.violations.push(...axe.violations.map((v) => ({ route, width, id: v.id, impact: v.impact })));
+          item.violations.push(...axe.violations.map((v) => ({ route, width, id: v.id, impact: v.impact, nodes: v.nodes.length, first: v.nodes[0]?.target?.join(' ') })));
+          if (width === 390 || width === 1440) {
+            // Rendered SVG label size in CSS px: computed font size times the SVG's screen scale.
+            const labels = await page.evaluate(() => [...document.querySelectorAll('figure svg text, .lineage svg text')]
+              .filter((text) => text.checkVisibility() && text.getBoundingClientRect().width > 0)
+              .map((text) => {
+                const scale = text.ownerSVGElement.getScreenCTM()?.a ?? 1;
+                return { text: text.textContent.trim().slice(0, 30), px: parseFloat(getComputedStyle(text).fontSize) * scale, svg: text.ownerSVGElement.getAttribute('class') || text.closest('figure')?.className || 'svg' };
+              }));
+            const bad = labels.filter((label) => (width === 390 ? label.px < 11.95 : label.px > 24.05));
+            if (bad.length) item.labelFailures.push({ route, width, count: bad.length, of: labels.length, worst: [...bad].sort((a, b) => (width === 390 ? a.px - b.px : b.px - a.px))[0] });
+          }
         }
       }
     }
@@ -102,12 +113,18 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
         if (box && box.y >= 0 && box.y + box.height <= viewport.height && box.x >= 0 && box.x + box.width <= viewport.width + 0.5) seen = true;
       }
       assert.ok(seen, `${label}: a visible LinkedIn link inside the first viewport`);
-      if (viewport.height === 844 && viewport.width === 390) {
-        const identity = await page.locator('a[href="/work/customer-identity/"]').first().boundingBox();
-        assert.ok(identity && identity.y >= 0 && identity.y + identity.height <= 844, 'identity case link inside the first 844px');
+      if (viewport.width <= 390) {
+        // Every phone viewport must show the customer identity case link, fully, without scrolling.
+        let identitySeen = false;
+        for (const link of await page.locator('a[href="/work/customer-identity/"]').all()) {
+          if (!(await link.isVisible())) continue;
+          const box = await link.boundingBox();
+          if (box && box.y >= 0 && box.y + box.height <= viewport.height && box.x >= 0 && box.x + box.width <= viewport.width + 0.5) identitySeen = true;
+        }
+        assert.ok(identitySeen, `${label}: customer identity case link inside the first viewport`);
       }
     }
-    item.checks.push('first viewport holds name, role, employer, headline, 1.8 million and LinkedIn at 390x664, 375x667, 390x844, 1440x900; identity case link in 844px');
+    item.checks.push('first viewport holds name, role, employer, headline, 1.8 million and LinkedIn at 390x664, 375x667, 390x844, 1440x900; customer identity case link inside the first viewport at all three phone sizes');
 
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(base + '/');
@@ -176,12 +193,20 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
       item.checks.push('touch tap on a scenario chip changes the explanation');
       await touch.close();
     }
-    assert.equal(item.violations.filter((v) => ['critical', 'serious'].includes(v.impact)).length, 0, JSON.stringify(item.violations));
+    // Asserted last so every other check still runs and reports when the label rule fails.
+    assert.equal(item.labelFailures.length, 0, `SVG label floor (>=12px at 390) or ceiling (<=24px at 1440): ${JSON.stringify(item.labelFailures)}`);
+    item.checks.push('SVG labels in figures and the lineage graph render at least 12px at 390 and at most 24px at 1440');
+    assert.equal(item.violations.filter((v) => ['critical', 'serious'].includes(v.impact)).length, 0, JSON.stringify(item.violations.filter((v) => ['critical', 'serious'].includes(v.impact))));
   } catch (error) { item.status = 'failed'; item.error = error.stack; }
   finally { await browser.close(); result.browsers.push(item); }
 }
 await writeFile(resultPath, JSON.stringify(result, null, 2) + '\n');
 for (const item of result.browsers) console.log(`${item.name}: ${item.status}; ${item.layouts ?? 0} layouts; ${item.axeScans ?? 0} axe scans${item.error ? '\n' + item.error : ''}`);
+for (const item of result.browsers) if (item.labelFailures?.length) console.log(`label floor ${item.name}: ${item.labelFailures.length} route/width failures, e.g. ${JSON.stringify(item.labelFailures[0])}`);
+for (const item of result.browsers) {
+  const groups = Object.entries(Object.groupBy(item.violations ?? [], (v) => `${v.id} (${v.impact})`));
+  for (const [rule, list] of groups) console.log(`axe ${item.name}: ${rule} on ${[...new Set(list.map((v) => `${v.route}@${v.width}`))].join(', ')}`);
+}
 assert.equal(result.browsers.filter((b) => b.status === 'failed').length, 0);
 assert.ok(result.browsers.find((b) => b.name === 'chromium' && b.status === 'passed'));
 assert.ok(result.browsers.find((b) => b.name === 'firefox' && b.status === 'passed'));

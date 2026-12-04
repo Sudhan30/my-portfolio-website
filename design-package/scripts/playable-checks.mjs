@@ -43,7 +43,14 @@ export async function checkPlayables(browser, base, routes, { cspViolations = fa
       await page.keyboard.press('ArrowRight');
       const value = await radios.nth(index).getAttribute('value');
       assert.equal(await radios.nth(index).isChecked(), true, `${route}: arrow key reaches chip ${index}`);
-      await page.waitForTimeout(400);
+      // One animation frame after the change, not after a delay: reduced motion must never start anything.
+      const live = await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => {
+        const root = document.querySelector('.play');
+        const animations = document.getAnimations().filter((a) => a.playState === 'running' || a.playState === 'pending');
+        const transitions = animations.filter((a) => typeof CSSTransition !== 'undefined' && a instanceof CSSTransition);
+        resolve({ animations: animations.length, transitions: transitions.length, inPlay: root.getAnimations({ subtree: true }).filter((a) => a.playState !== 'finished').length });
+      })));
+      assert.deepEqual(live, { animations: 0, transitions: 0, inPlay: 0 }, `${route}: reduced motion leaves animations or transitions running one frame after ${value}`);
       const visible = play.locator('.scenario-explanation:visible');
       assert.equal(await visible.count(), 1, `${route}: one explanation for ${value}`);
       assert.equal(await visible.getAttribute('id'), `${name}-${value}`, `${route}: explanation matches ${value}`);
