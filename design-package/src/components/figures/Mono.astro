@@ -1,0 +1,7 @@
+---
+// Text with severity and verdict identifiers (HIGH, FRESH and the like) set in the mono face.
+interface Props { text: string }
+const enums = /\b(HIGH|MEDIUM|BLIND|FRESH|STALE|UNKNOWN)\b/;
+const parts = Astro.props.text.split(enums);
+---
+{parts.map((part, index) => (index % 2 ? <code class="mono">{part}</code> : part))}

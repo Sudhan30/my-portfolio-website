@@ -1,4 +1,5 @@
 ---
+import Mono from './figures/Mono.astro';
 // A case page's playable figure, inside the preview panel grammar: a dashed
 // "Sample data (illustrative)" frame, native radios as the scenario chips and
 // an aria-live explanation panel. Without JavaScript the default scenario
@@ -7,12 +8,18 @@
 export interface Scenario { id: string; label: string; heading: string; body: string; note?: string; }
 interface Props {
   id: string; kind: string;
-  legend: string; intro: string; caption: string;
+  legend: string; caption: string;
+  /** True without JavaScript too: say what the figure shows, never "pick" or "choose". */
+  intro?: string;
+  /** The instruction to pick a scenario. Shown only once the script has enhanced the figure. */
+  howto?: string;
+  /** Shown instead of the instruction when the chips are hidden. */
+  staticNote?: string;
   scenarios: readonly Scenario[]; selected?: string;
   /** Panels with no chip, shown by a figure's own controls. Hidden until chosen. */
   panels?: readonly Omit<Scenario, 'label'>[];
 }
-const { id, kind, legend, intro, caption, scenarios, panels = [], selected = scenarios[0]?.id } = Astro.props;
+const { id, kind, legend, intro = '', howto = '', staticNote = 'Each scenario is described below.', caption, scenarios, panels = [], selected = scenarios[0]?.id } = Astro.props;
 ---
 <section class="play preview" data-playable={kind} data-default={selected} aria-labelledby={`${id}-legend`}>
   <span class="preview-label">Sample data (illustrative)</span>
@@ -20,17 +27,17 @@ const { id, kind, legend, intro, caption, scenarios, panels = [], selected = sce
     <fieldset class="play-controls">
       <legend class="visually-hidden">Choose a scenario for {legend}</legend>
       <h2 class="play-title" id={`${id}-legend`}>{legend}</h2>
-      <p class="play-intro">{intro}</p>
+      <p class="play-intro">{intro && <span class="play-lead"><Mono text={intro} /> </span>}{howto && <span class="play-howto">{howto}</span>}<span class="play-static">{staticNote}</span></p>
       <div class="scenario-controls">
-        {scenarios.map((scenario) => <label class="scenario-choice"><input type="radio" name={id} value={scenario.id} checked={scenario.id === selected} aria-controls={`${id}-stage ${id}-${scenario.id}`} /> <span>{scenario.label}</span></label>)}
+        {scenarios.map((scenario) => <label class="scenario-choice"><input type="radio" name={id} value={scenario.id} checked={scenario.id === selected} aria-controls={`${id}-stage ${id}-${scenario.id}`} /> <span><Mono text={scenario.label} /></span></label>)}
       </div>
     </fieldset>
     <button type="button" class="play-again" data-replay>Play again <span class="play-again-icon" aria-hidden="true"></span></button>
   </div>
   <div class="play-stage" id={`${id}-stage`}><slot /></div>
   <div class="play-notes scenario-explanations" aria-live="polite" aria-atomic="true">
-    {scenarios.map((scenario) => <section class="scenario-explanation" id={`${id}-${scenario.id}`} data-explanation={scenario.id}><h3>{scenario.heading}</h3><p>{scenario.body}</p>{scenario.note && <p class="tradeoff">{scenario.note}</p>}</section>)}
-    {panels.map((panel) => <section class="scenario-explanation" id={`${id}-${panel.id}`} data-explanation={panel.id} hidden><h3>{panel.heading}</h3><p>{panel.body}</p>{panel.note && <p class="tradeoff">{panel.note}</p>}</section>)}
+    {scenarios.map((scenario) => <section class="scenario-explanation" id={`${id}-${scenario.id}`} data-explanation={scenario.id}><h3><Mono text={scenario.heading} /></h3><p><Mono text={scenario.body} /></p>{scenario.note && <p class="tradeoff"><Mono text={scenario.note} /></p>}</section>)}
+    {panels.map((panel) => <section class="scenario-explanation" id={`${id}-${panel.id}`} data-explanation={panel.id} hidden><h3><Mono text={panel.heading} /></h3><p><Mono text={panel.body} /></p>{panel.note && <p class="tradeoff"><Mono text={panel.note} /></p>}</section>)}
   </div>
   <p class="play-caption">{caption}</p>
 </section>
