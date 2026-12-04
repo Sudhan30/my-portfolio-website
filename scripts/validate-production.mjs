@@ -8,7 +8,12 @@ assert.deepEqual(Object.keys(config),['hosting']);
 assert.equal(config.hosting.public,'build');
 assert.equal(config.hosting.rewrites,undefined);assert.equal(config.hosting.predeploy,undefined);
 const csp=config.hosting.headers.find(entry=>entry.source==='**').headers.find(header=>header.key==='Content-Security-Policy').value;
-assert.match(csp,/connect-src 'none'/);assert.match(csp,/frame-ancestors 'none'/);assert.doesNotMatch(csp,/unsafe-inline|unsafe-eval/);
+// Committed baseline: the policy with its script hashes stripped. Any other change to the policy fails here.
+// Update this string only as a deliberate, reviewed policy change.
+const cspBaseline="default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'none'; font-src 'self'; img-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'";
+const stripHashes=value=>value.replace(/ 'sha256-[A-Za-z0-9+/=]+'/g,'');
+assert.equal(stripHashes(csp),cspBaseline,'CSP changed apart from script hashes');
+assert.ok(/'sha256-/.test(csp),'CSP carries JSON-LD script hashes');
 const personId='https://sudharsana.dev/#person';
 let js=0,css=0;
 const files=await readdir('build',{recursive:true});
