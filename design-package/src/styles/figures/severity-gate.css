@@ -1,14 +1,12 @@
 @layer components {
-  .sg-source rect { fill: var(--panel); stroke: var(--ink-2); transition: fill 280ms cubic-bezier(0.22, 1, 0.36, 1); }
-  .sg-source[data-state="blind"] rect { fill: var(--fig-bad-tint); stroke: var(--fig-c); stroke-dasharray: 7 5; }
-  .sg-source[data-state="blind"] [data-out="status"] { font-weight: 650; font-family: var(--font-mono); }
-  .sg-model-box { fill: var(--page); stroke: var(--fig-a); stroke-dasharray: 5 4; }
-  .sg-model text { fill: var(--fig-a); }
-  .sg-model[data-active="false"] text { fill: var(--ink-3); }
-  .sg-model[data-active="false"] .sg-model-box { stroke: var(--ink-3); stroke-dasharray: 2 4; }
-  .sg-brain-box { fill: var(--panel); stroke: var(--ink-2); }
-  .sg-brain[data-state="silent"] text { fill: var(--ink-3); }
-  .sg-brain[data-state="silent"] .sg-brain-box { stroke: var(--ink-3); stroke-dasharray: 6 5; }
+  .sg-source rect { fill: var(--paper); transition: fill 280ms ease; }
+  .sg-source[data-state="blind"] rect { fill: var(--coral); stroke-dasharray: 6 5; }
+  .sg-source[data-state="blind"] [data-out="status"] { font-weight: 600; }
+  .sg-model { transition: opacity 280ms ease; }
+  .sg-model[data-active="false"] { opacity: .4; }
+  .sg-brain { transition: opacity 280ms ease; }
+  .sg-brain[data-state="silent"] { opacity: .5; }
+  .sg-brain[data-state="silent"] rect { stroke-dasharray: 6 5; }
   .sg-lane, .sg-mail, .sg-stat { transform-box: fill-box; transform-origin: center; }
   .sg-token, .sg-pulse { opacity: 0; }
 }

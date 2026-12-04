@@ -28,7 +28,7 @@ export const scenarios = [
     blind: [], brainSilent: false, modelNote: true,
     stats: { high: '0', medium: '3', blind: '0', emailed: '0', emailedBy: '' },
     heading: 'Rules sort, then the hour waits',
-    body: 'Events arrive from every source and pass through fixed rules. Nothing here is urgent, so three MEDIUM findings collect into a batch. By design, a model may add a note to that batch to make it easier to read.',
+    body: 'Events arrive from every source and pass through fixed rules. Nothing here is urgent, so three MEDIUM findings collect into a batch. By design, a local model may add a note to that batch to make it easier to read.',
     note: 'The note can explain a level. It can never change one.',
   },
   {
@@ -37,8 +37,8 @@ export const scenarios = [
     blind: [], brainSilent: false, modelNote: false,
     stats: { high: '1', medium: '1', blind: '0', emailed: '1', emailedBy: 'by rules' },
     heading: 'Serious goes straight to a person',
-    body: 'A rule marks one sign-in event HIGH. It leaves at once as an alert, without waiting for a batch and without passing near the model. The HIGH lane is locked: no model sits anywhere on that path.',
-    note: 'Alerts fail open. A duplicate HIGH alert is a nuisance; a missing one is the failure this exists to prevent.',
+    body: 'A rule marks one sign-in event HIGH. It leaves at once, by email, without waiting for a batch and without passing near the model. The HIGH lane is locked: no model sits anywhere on that path.',
+    note: 'Alerts fail open. A duplicate HIGH email is a nuisance; a missing one is the failure this exists to prevent.',
   },
   {
     id: 'blind', label: 'A source cannot be read',
@@ -55,7 +55,7 @@ export const scenarios = [
     blind: [], brainSilent: true, modelNote: false,
     stats: { high: '?', medium: '?', blind: '?', emailed: '1', emailedBy: 'by sentry' },
     heading: 'Someone watches the watcher',
-    body: 'The brain inside the cluster stops checking in. A small sentry running off site notices the silence and sends an alert itself. A monitor that only ran at home would go quiet exactly when home is the problem.',
+    body: 'The brain inside the cluster stops checking in. A small sentry running off site notices the silence and sends an email itself. A monitor that only ran at home would go quiet exactly when home is the problem.',
     note: 'While the brain is silent, every count is unknown, so the figure shows a question mark, not a zero.',
   },
 ] as const satisfies readonly Scenario[];

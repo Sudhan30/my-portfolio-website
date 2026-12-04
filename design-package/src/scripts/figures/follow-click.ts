@@ -1,5 +1,5 @@
 import { playable, choose, q, qa, setText } from './stage';
-import { stages, plans, type StageId, type Touch } from '../../content/figures/follow-click';
+import { stages, plans, type StageId } from '../../content/figures/follow-click';
 
 // Stage centres, in stage order, then the channel view. The packet starts on the first.
 const centres: [number, number][] = [[104, 54], [300, 54], [496, 54], [496, 158], [300, 158], [104, 158], [104, 270]];
@@ -8,23 +8,8 @@ const offset = (index: number) => {
   return `translate(${x - centres[0]![0]}px, ${y - centres[0]![1]}px)`;
 };
 
-const show = (el: Element, visible: boolean) => (visible ? el.removeAttribute('display') : el.setAttribute('display', 'none'));
-const creditRules = ['credit', 'first'];
-// The rule shown last, and the touch the set aside rule credited.
-const lastChoice = new WeakMap<HTMLElement, string>();
-const setAside = new WeakMap<HTMLElement, Touch | undefined>();
-
 playable('follow-click', async (root, run) => {
   const plan = plans[run.choice] ?? plans.normal!;
-
-  // Switching between the two credit rules keeps the other rule's credited bar as a faint dashed outline.
-  const before = lastChoice.get(root);
-  lastChoice.set(root, run.choice);
-  if (before && before !== run.choice) setAside.set(root, creditRules.includes(before) && creditRules.includes(run.choice) ? plans[before]!.credit : undefined);
-  const aside = setAside.get(root);
-  const ghosts = qa<SVGRectElement>(root, '.fc-ghost');
-  ghosts.forEach((ghost) => show(ghost, Boolean(aside) && ghost.dataset.touch === aside && aside !== plan.credit));
-  show(q(root, '.fc-ghost-label'), ghosts.some((ghost) => !ghost.hasAttribute('display')));
   const stageEls = stages.map((stage) => q<SVGGElement>(root, `[data-stage="${stage.id}"]`));
   const packet = q<SVGGElement>(root, '.fc-packet');
   const today = q<SVGRectElement>(root, '.fc-today');
