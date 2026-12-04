@@ -119,7 +119,7 @@ const railRows: RailRow[] = [
     </section>}
     {hasReferences && <section class="case-section" id="references" aria-labelledby="references-title"><h2 id="references-title">References</h2>
       <ul class="case-links">
-        {data.references.map(ref => <li><a class="ext" href={ref.url} rel="noopener">{ref.title}&#8288;<Icon name="external" /><span class="visually-hidden"> (external link)</span></a>{ref.date && <span class="nowrap">, <time class="mono" datetime={ref.date}>{monthYear(ref.date)}</time></span>}</li>)}
+        {data.references.map(ref => <li><a class="ext" href={ref.url} rel="noopener">{ref.title}&#8288;<Icon name="external" /><span class="visually-hidden"> (external link)</span></a>{ref.date && <span class="ref-date"><span class="ref-comma">, </span><time class="mono" datetime={ref.date}>{monthYear(ref.date)}</time></span>}</li>)}
       </ul>
     </section>}
     <nav class="case-pager" aria-label="More cases">

@@ -20,7 +20,7 @@
   .lg-label { font-weight: 500; fill: var(--ink-2); }
   .lg-link .lg-box { fill: var(--panel); stroke: var(--ink-2); }
   .lg-link .lg-label { font-weight: 650; fill: var(--ink); }
-  /* The node's open mark is the shared icon: it takes its colour from the node and keeps the set's 1.5px stroke */
+  /* The node's open mark is the shared icon: it takes its colour from the node and keeps the set's 1.75px stroke */
   .lg-link .lg-open { color: var(--ink-2); }
   .lg-link { cursor: pointer; text-decoration: none; }
   .lg-ring { fill: none; stroke: var(--accent); stroke-width: 2.5; display: none; }

@@ -122,10 +122,10 @@
   .activity-list .activity:last-child { border-bottom: 0; }
   .colophon { margin-top: var(--s-8); font-size: var(--fs-meta); line-height: var(--lh-meta); font-weight: var(--fw-meta); color: var(--ink-3); }
 
-  /* Icons: one authored set (components/catalog/Icon.astro), one 1.5px stroke at the rendered size */
-  .icon { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  /* Icons: one authored set (components/catalog/Icon.astro), one 1.75px stroke at the rendered size */
+  .icon { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
   .icon path { vector-effect: non-scaling-stroke; }
-  .icon-text { display: inline-block; width: 0.75em; height: 0.75em; margin-left: 0.3em; vertical-align: -0.02em; }
+  .icon-text { display: inline-block; width: max(0.8em, 11px); height: max(0.8em, 11px); margin-left: 0.3em; vertical-align: -0.02em; }
   .ledger th .ext { white-space: nowrap; }
 
   /* Ledger table that stacks on phones */

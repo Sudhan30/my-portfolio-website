@@ -23,6 +23,8 @@
   .case-relation { color: var(--ink-3); font-size: var(--fs-meta); }
   /* A block row with an inline link: a long title wraps as text, and its mark stays on the last word */
   .case-links li { display: block; }
+  .ref-date { white-space: nowrap; }
+  /* Phones: the date sits on its own line, so no comma is left stranded at a line start */
   .case-links a { display: inline-block; padding-block: calc((var(--target) - 1lh) / 2); }
   /* Sections beside a sticky label and value panel from 900px; the panel follows Outcome below that */
   .case-grid { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: var(--gutter); }
@@ -48,6 +50,8 @@
     .case { padding-block: var(--s-6) 0; }
     .case-rail { margin-top: var(--s-10); }
     .case-section { margin-top: var(--s-10); }
+    .ref-comma { display: none; }
+    .ref-date { display: block; margin-top: calc(var(--s-1) * -1); padding-bottom: var(--s-2); }
     .case-pager { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
     .case-pager .next { grid-column: 1; text-align: left; }
   }

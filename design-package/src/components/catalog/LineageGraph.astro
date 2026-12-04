@@ -85,7 +85,7 @@ const summary = `Lineage graph of ${nodes.length} nodes and ${edges.length} link
           ? <a class={`${nodeClasses(node.id)} lg-link`} data-node={node.id} href={node.href}>
               <rect class="lg-ring" x={x - 5} y={y - 5} width={view.spec.nodeW + 10} height={view.nodeH + 10} rx="6" />
               {body}
-              <Icon name="external" class="lg-open" x={x + view.spec.nodeW - 26} y={y + view.nodeH - 24} size={14} />
+              <Icon name="external" class="lg-open" x={x + view.spec.nodeW - 28} y={y + view.nodeH - 26} size={16} />
             </a>
           : <g class={nodeClasses(node.id)} data-node={node.id}>{body}</g>;
       })}
