@@ -91,7 +91,7 @@ const structuredData = graph.length > 0 ? { '@context': 'https://schema.org', '@
         <Tabs items={tabs} current={currentTab} />
       </div>
     </header>
-    <main id="main"><slot /></main>
+    <main id="main" tabindex="-1"><slot /></main>
     <footer class="footer">
       <div class="page footer-inner">
         <div class="footer-id">
