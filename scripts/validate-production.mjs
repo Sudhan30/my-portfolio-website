@@ -44,7 +44,7 @@ for(const path of files.filter(path=>path.endsWith('.html'))) {
   let blocks=0;
   for(const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
     if(!match[2].trim())continue;
-    assert.match(match[1],/application\/ld\+json/);
+    assert.equal(match[1].trim(),'type="application/ld+json"',`${path}: script attributes`);
     blocks++;
     const data=JSON.parse(match[2]);
     assert.ok(Array.isArray(data['@graph']),`${path}: @graph`);
