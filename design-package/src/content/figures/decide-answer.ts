@@ -86,8 +86,8 @@ export function chipRows(hits: readonly Hit[]) {
   let x = 16; let y = 146;
   for (const hit of hits) {
     const label = `${hit.term}  ${hit.points > 0 ? '+' : '−'}${Math.abs(hit.points)}`;
-    const w = Math.round(label.length * 10.4 + 30);
-    if (x + w > 584) { x = 16; y += 44; }
+    const w = Math.round(label.length * 11 + 28);
+    if (x + w > 584) { x = 16; y += 46; }
     rows.push({ term: hit.term, label, x, y, w, points: hit.points });
     x += w + 8;
   }
