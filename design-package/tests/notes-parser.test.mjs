@@ -31,15 +31,20 @@ test('handles CDATA, entities and trailing site names', () => {
   assert.equal(older.summary, 'First sentence here.');
 });
 
-test('missing description falls back to the title', () => {
-  assert.equal(parseRss(fixture)[1].summary, 'No description');
+test('a missing description gives an empty summary, never the title', () => {
+  assert.equal(parseRss(fixture)[1].summary, '');
 });
 
-test('long summaries stop at a word boundary within 200 characters', () => {
-  const summary = parseRss(fixture)[2].summary;
-  assert.ok(summary.length <= 200, String(summary.length));
-  assert.match(summary, /Word…$/);
-  assert.equal(oneSentence('a'.repeat(300), 200).length <= 200, true);
+test('oneSentence returns only a complete sentence', () => {
+  assert.equal(oneSentence('Short one. And more.'), 'Short one.');
+  assert.equal(oneSentence('No full stop here'), '');
+  assert.equal(oneSentence(''), '');
+  assert.equal(oneSentence('a'.repeat(300) + '.', 200), '');
+  assert.equal(oneSentence('Version 1.2 ships today. Next.'), 'Version 1.2 ships today.');
+});
+
+test('a long unfinished description gives an empty summary, not a cut fragment', () => {
+  assert.equal(parseRss(fixture)[2].summary, '');
 });
 
 test('empty and garbage input yield no entries', () => {

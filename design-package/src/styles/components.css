@@ -112,7 +112,7 @@
 
   /* External link marker: a drawn corner, never a glyph */
   .ledger th .ext { white-space: nowrap; }
-  .ext::after { content: ''; display: inline-block; width: 0.4em; height: 0.4em; margin-left: 0.3em; border-top: 1.5px solid currentColor; border-right: 1.5px solid currentColor; vertical-align: 0.5em; }
+  .ext::after { content: ''; display: inline-block; width: 0.6em; height: 0.6em; margin-left: 0.3em; border-top: 1.5px solid currentColor; border-right: 1.5px solid currentColor; background: linear-gradient(to bottom right, transparent calc(50% - 0.75px), currentColor calc(50% - 0.75px), currentColor calc(50% + 0.75px), transparent calc(50% + 0.75px)); vertical-align: 0.1em; }
 
   /* Ledger table that stacks on phones */
   @media (max-width: 639px) {
