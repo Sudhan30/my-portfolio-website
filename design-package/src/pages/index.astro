@@ -42,7 +42,7 @@ const credentialRows = [...education, certification].map(row => ({ credential: r
       <p slot="headline" class="profile-headline">I build the data foundations AI agents can trust.</p>
       <Fragment slot="description">My <a href="/work/customer-identity/">customer identity platform</a> resolves tens of millions of records into 1.8 million organizations<span class="support-extra"> for 150+ people in sales, marketing and fraud</span>, and our Sales and Marketing agents answer from it.</Fragment>
     </ProfileHeader>
-    <aside class="home-rail" aria-label="About this profile"><MetaRail rows={railRows} /></aside>
+    <section class="home-rail" aria-label="Profile facts"><MetaRail rows={railRows} /></section>
   </section>
 
   <section class="home-section page" aria-labelledby="lineage-title">
@@ -52,10 +52,10 @@ const credentialRows = [...education, certification].map(row => ({ credential: r
     <p class="section-note">Each link is drawn from a sentence in the case it opens.</p>
   </section>
 
-  <section id="flagship" class="home-section page" aria-labelledby="rr-legend">
+  <div id="flagship" class="home-section page">
     <ResolveRecords />
     <p class="section-link"><a href="/work/customer-identity/">Read the customer identity case</a></p>
-  </section>
+  </div>
 
   <section id="work" class="home-section page" aria-labelledby="work-title">
     <h2 id="work-title" class="section-title">Work</h2>

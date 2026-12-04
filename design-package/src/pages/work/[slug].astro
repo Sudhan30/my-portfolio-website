@@ -108,7 +108,7 @@ const railRows: RailRow[] = [
           <tbody>{data.outcomes.map(outcome => <tr><th scope="row">{outcome.label}</th><td><Evidence value={outcome.value} qualifier={outcome.qualifier} evidence={outcome.evidence} href={outcome.href} /></td></tr>)}</tbody>
         </table></div>
       </section>
-      <aside class="case-rail" aria-label="About this case"><MetaRail rows={railRows} /></aside>
+      <section class="case-rail" aria-label="Case facts"><MetaRail rows={railRows} /></section>
     </div>
     {Figure && <div class="case-section wide" id="preview"><Figure /></div>}
     <section class="case-section case-story" id="story" aria-labelledby="story-title"><h2 id="story-title">The story</h2><Content /></section>
