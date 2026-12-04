@@ -1,6 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { z } from 'astro/zod';
 import { glob } from 'astro/loaders';
+import { notesLoader } from './content/notes-loader.ts';
 
 const work = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/work' }),
@@ -22,7 +23,7 @@ const work = defineCollection({
   }),
 });
 const notes = defineCollection({
-  loader: glob({ pattern: '**/*.json', base: './src/content/notes' }),
+  loader: notesLoader(),
   schema: z.object({ title: z.string(), date: z.string(), summary: z.string(), url: z.url(), order: z.number() }),
 });
 const experience = defineCollection({
