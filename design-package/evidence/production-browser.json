@@ -1,40 +1,36 @@
 {
-  "timestamp": "2026-12-11T04:08:26.224Z",
-  "base": "http://127.0.0.1:4322",
+  "timestamp": "2026-11-18T23:13:25.228Z",
+  "base": "http://127.0.0.1:4328",
   "browsers": [
     {
       "name": "chromium",
       "status": "passed",
-      "layouts": 54,
-      "axeScans": 36,
+      "layouts": 32,
+      "axeScans": 16,
       "violations": [],
       "externalRequests": [],
       "pageErrors": [],
       "checks": [
         "keyboard and reduced motion work under production CSP",
-        "theme toggle cycles Auto/Light/Dark without storage",
-        "/resume/ lens toggle works under production CSP",
         "unknown and review routes return 404",
-        "Motion animation and Hairline SVG pointer reactivity work under production CSP",
-        "no-JavaScript explanations, case navigation, and /resume/ SSR work",
+        "deliberate Motion animation plays once under production CSP",
+        "no-JavaScript explanations and work navigation",
         "playable figures on all seven stories under production CSP"
       ]
     },
     {
       "name": "firefox",
       "status": "passed",
-      "layouts": 54,
-      "axeScans": 36,
+      "layouts": 32,
+      "axeScans": 16,
       "violations": [],
       "externalRequests": [],
       "pageErrors": [],
       "checks": [
         "keyboard and reduced motion work under production CSP",
-        "theme toggle cycles Auto/Light/Dark without storage",
-        "/resume/ lens toggle works under production CSP",
         "unknown and review routes return 404",
-        "Motion animation and Hairline SVG pointer reactivity work under production CSP",
-        "no-JavaScript explanations, case navigation, and /resume/ SSR work",
+        "deliberate Motion animation plays once under production CSP",
+        "no-JavaScript explanations and work navigation",
         "playable figures on all seven stories under production CSP"
       ]
     },

@@ -9,7 +9,7 @@ illustration: platform
 figure: verified-backup
 source: "https://blog.sudharsana.dev/post/k3s-blog-architecture"
 sourceLabel: "Read how the platform is built"
-category: "Orchestration, verification, operations"
+category: "Orchestration · verification · operations"
 summary: "Every night a pipeline restores a database from last night’s backup into a scratch copy, compares it with the live one, and alerts when anything is off."
 decision: "Prove the backup by restoring it, on a schedule, from somewhere the backup does not depend on."
 evidenceLabel: "Homelab infrastructure repository · September 2026"

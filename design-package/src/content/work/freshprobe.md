@@ -7,7 +7,7 @@ group: personal
 order: 4
 illustration: probe
 figure: fresh-vote
-category: "Data freshness, tooling, evidence"
+category: "Data freshness · tooling · evidence"
 summary: "freshprobe checks the evidence behind a successful response and returns a repeatable verdict an agent can act on: FRESH, STALE, or UNKNOWN."
 decision: "Answer UNKNOWN when the signals disagree, instead of guessing."
 source: "https://github.com/Sudhan30/freshprobe"

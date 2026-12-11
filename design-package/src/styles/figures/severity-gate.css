@@ -1,6 +1,6 @@
 @layer components {
-  .sg-source rect { fill: var(--bg-surface); stroke: var(--border-strong); transition: fill 280ms ease; }
-  .sg-source[data-state="blind"] rect { fill: color-mix(in srgb, var(--signal-amber) 24%, var(--bg-surface)); stroke: var(--signal-amber); stroke-dasharray: 6 5; }
+  .sg-source rect { fill: var(--paper); transition: fill 280ms ease; }
+  .sg-source[data-state="blind"] rect { fill: var(--coral); stroke-dasharray: 6 5; }
   .sg-source[data-state="blind"] [data-out="status"] { font-weight: 600; }
   .sg-model { transition: opacity 280ms ease; }
   .sg-model[data-active="false"] { opacity: .4; }

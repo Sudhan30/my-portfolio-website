@@ -1,7 +1,7 @@
 {
   "company": "Google · contract",
   "role": "Data Engineer",
-  "period": "August 2020 to March 2022",
+  "period": "August 2020 — March 2022",
   "order": 2,
   "chapter": "Data for infrastructure",
   "summary": "I built data workflows for the people planning and operating data center infrastructure, bringing field data and supply-chain information into a clearer reporting picture and helping systems move to a new platform."
