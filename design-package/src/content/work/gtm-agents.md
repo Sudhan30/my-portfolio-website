@@ -7,7 +7,7 @@ group: professional
 order: 3
 illustration: agents
 figure: ask-account
-category: "Applied AI, technical discovery, delivery"
+category: "Applied AI · technical discovery · delivery"
 summary: "Sales and Marketing agents answer questions about accounts from curated customer signals, joined through one shared customer identity."
 decision: "Ground the agents in the shared customer identity before adding anything clever on top."
 sourceLabel: "Supplied FDE résumé · professional experience"

@@ -1,215 +1,51 @@
 ---
+import { Image } from 'astro:assets';
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import HeroStage from '../components/HeroStage.astro';
-import HairlinePreview from '../components/HairlinePreview.astro';
+import WorkArt from '../components/WorkArt.astro';
 import Workbench from '../components/Workbench.astro';
-import type { SystemEntry } from '../components/islands/ArchitectureExplorer';
-import { CASE_FIGURE_MAP } from '../scripts/hairline-figures';
-import { RESUME } from '../content/resume';
-import { site, projects } from '../content/site';
-
-const notes = (await getCollection('notes')).sort((a, b) => a.data.order - b.data.order);
-const stories = (await getCollection('work')).sort(
-  (a, b) => a.data.group.localeCompare(b.data.group) || a.data.order - b.data.order,
-);
-const chapters = (await getCollection('experience')).sort((a, b) => a.data.order - b.data.order);
-
-const DOMAIN_MAP: Record<string, SystemEntry['domain']> = {
-  'customer-identity': 'platforms',
-  'data-platform': 'platforms',
-  'affiliate-pipeline': 'platforms',
-  'gtm-agents': 'ai',
-  'ai-chat': 'ai',
-  argus: 'reliability',
-  freshprobe: 'reliability',
-};
-
-const storyEntries: SystemEntry[] = stories.map((story) => ({
-  slug: story.id,
-  title: story.data.title,
-  summary: story.data.summary,
-  decision: story.data.decision,
-  category: story.data.category,
-  displayLabel: story.data.displayLabel,
-  group: story.data.group,
-  domain: DOMAIN_MAP[story.id] ?? 'platforms',
-  href: `/work/${story.id}/`,
-  linkLabel: 'Read case study',
-  figureId: CASE_FIGURE_MAP[story.id],
-  metrics: story.data.metrics,
-}));
-
-const productEntries: SystemEntry[] = projects.map((project) => ({
-  slug: project.slug,
-  title: project.name,
-  summary: project.summary,
-  decision: 'Private on-device and user-selected speech recognition with zero tracking.',
-  category: project.category,
-  displayLabel: project.displayLabel,
-  group: 'product',
-  domain: 'ai',
-  href: project.url,
-  external: true,
-  linkLabel: project.linkLabel,
-  figureId: project.hairlineFigure,
-}));
-
-const systemEntries: SystemEntry[] = [...storyEntries, ...productEntries];
+import ProfessionalWork from '../components/ProfessionalWork.astro';
+import CareerJourney from '../components/CareerJourney.astro';
+import portrait from '../assets/portrait.webp';
+import { site, projects, careerScale, approach } from '../content/site';
+const notes = (await getCollection('notes')).sort((a,b) => a.data.order - b.data.order);
+const stories = (await getCollection('work')).sort((a,b) => a.data.order - b.data.order);
+const professional = stories.filter(story => story.data.group === 'professional');
+const personal = stories.filter(story => story.data.group === 'personal');
+const chapters = (await getCollection('experience')).sort((a,b) => a.data.order - b.data.order);
 ---
 <Base>
-  <HeroStage />
-
-  <section id="systems" class="wrap section-space" aria-labelledby="systems-title">
-    <div class="section-heading">
-      <div>
-        <h2 id="systems-title">Production systems &amp; case studies</h2>
-      </div>
-      <p>
-        Architectures, golden records, and applied AI systems built for scale, accountability, and
-        deterministic verification.
-      </p>
-    </div>
-
-    <div class="explorer-root" data-island="explorer" data-items={JSON.stringify(systemEntries)}>
-      <div class="explorer-grid">
-        {systemEntries.map((item) => (
-          <article
-            class={`explorer-card ${item.group === 'professional' && item.slug === 'customer-identity' ? 'explorer-card--featured' : ''}`}
-          >
-            <div class="explorer-stage-wrap">
-              <HairlinePreview slug={item.slug} figure={item.figureId} label={item.displayLabel} />
-            </div>
-            <div class="explorer-card-body">
-              <h3>
-                <a
-                  href={item.href}
-                  target={item.external ? '_blank' : undefined}
-                  rel={item.external ? 'noopener noreferrer' : undefined}
-                >
-                  {item.title}
-                </a>
-              </h3>
-              <p class="explorer-meta mono">{item.category}</p>
-              <p class="explorer-summary">{item.summary}</p>
-              <p class="explorer-decision">{item.decision}</p>
-              {item.metrics && item.metrics.length > 0 && (
-                <dl class="explorer-metrics">
-                  {item.metrics.slice(0, 2).map((m) => (
-                    <div>
-                      <dt>{m.label}</dt>
-                      <dd class="tabular">{m.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
-              <a
-                class="text-link"
-                href={item.href}
-                target={item.external ? '_blank' : undefined}
-                rel={item.external ? 'noopener noreferrer' : undefined}
-              >
-                {item.linkLabel ?? 'Explore system'} <span aria-hidden="true">↗</span>
-              </a>
-            </div>
-          </article>
-        ))}
+  <section id="person" class="hero wrap" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <p class="eyebrow">{site.role}</p>
+      <h1 id="hero-title">{site.fullName}</h1>
+      <p class="hero-intro">{site.introduction}</p>
+      <div class="hero-actions">
+        <a class="button" href="/work/customer-identity/">Explore customer identity <span aria-hidden="true">↗</span></a>
+        <a class="hero-secondary" href="/work/affiliate-pipeline/">Affiliate attribution →</a>
       </div>
     </div>
+    <figure class="hero-portrait">
+      <div class="portrait-frame"><Image src={portrait} alt={site.fullName} widths={[320,480,640]} sizes="(max-width: 740px) 160px, 340px" width={480} height={478} format="webp" loading="eager" fetchpriority="high" /></div>
+    </figure>
   </section>
-
-  <section class="inference-section section-space" aria-labelledby="inference-title">
-    <div class="wrap inference-grid">
-      <div class="inference-copy">
-        <h2 id="inference-title">Same model. Different journeys.</h2>
-        <p>
-          Inference latency and cost depend on what happens around the model: queuing under load,
-          KV-cache prefix reuse, and deterministic boundary checks.
-        </p>
-        <p class="small-note">Select a scenario to inspect request routing and tradeoffs.</p>
-      </div>
-      <Workbench />
-    </div>
+  <ProfessionalWork stories={professional}/>
+  <section class="wrap career-scale" aria-label="The scale of my professional work"><p class="scale-intro">Data platform scope</p><dl>{careerScale.map(metric => <div><dt>{metric.label}</dt><dd>{metric.value}</dd><dd class="scale-context">{metric.context}</dd></div>)}</dl></section>
+  <section class="curiosity wrap section-space" aria-labelledby="curiosity-title">
+    <div><p class="eyebrow">Currently following</p><h2 id="curiosity-title">What happens<br/><em>around</em> the model?</h2></div>
+    <p class="large-prose">{site.curiosity}</p>
   </section>
-
-  <section id="career" class="wrap section-space" aria-labelledby="career-title">
-    <div class="section-heading">
-      <div>
-        <h2 id="career-title">Career trajectory &amp; credentials</h2>
-      </div>
-      <a class="button button-secondary" href="/resume/">Open interactive resume</a>
-    </div>
-
-    <ol class="career-ledger">
-      {chapters.map((chapter) => (
-        <li class="career-ledger-item">
-          <div class="career-ledger-head">
-            <span class="career-ledger-company">{chapter.data.company}</span>
-            <span class="career-ledger-period mono tabular">{chapter.data.period}</span>
-          </div>
-          <h3>{chapter.data.role}</h3>
-          <p>{chapter.data.summary}</p>
-        </li>
-      ))}
-    </ol>
-
-    <div class="credentials-strip">
-      {RESUME.certifications.map((cert) => (
-        <div class="credential-card">
-          <h3>{cert.name}</h3>
-          <span class="credential-kicker mono">Certification</span>
-          <p class="small-note">{cert.issuer} · {cert.date}</p>
-        </div>
-      ))}
-      {RESUME.education.map((edu) => (
-        <div class="credential-card">
-          <h3>{edu.degree}</h3>
-          <span class="credential-kicker mono">Education</span>
-          <p class="small-note">{edu.institution} · {edu.date}</p>
-        </div>
-      ))}
-    </div>
+  <section id="lab" class="wrap section-space personal-section" aria-labelledby="work-title">
+    <div class="section-heading"><div><p class="eyebrow">From my own workbench</p><h2 id="work-title">Selected <em>work.</em></h2></div><p>First-hand engineering decisions and operating lessons.</p></div>
+    <div class="personal-grid">{personal.map(story => <article class="personal-card"><figure class={`work-figure surface-${story.data.illustration}`}><WorkArt kind={story.data.illustration}/><figcaption>{story.data.displayLabel}</figcaption></figure><div class="work-copy"><p class="eyebrow">{story.data.category}</p><h3><a href={`/work/${story.id}/`}>{story.data.title}</a></h3><p>{story.data.summary}</p><a class="text-link" href={`/work/${story.id}/`}>Explore the story <span aria-hidden="true">↗</span></a></div></article>)}{projects.map(project => <article class="personal-card"><figure class={`work-figure surface-${project.illustration}`}><WorkArt kind={project.illustration}/><figcaption>{project.displayLabel}</figcaption></figure><div class="work-copy"><p class="eyebrow">{project.category}</p><h3><a href={project.url}>{project.name}</a></h3><p>{project.summary}</p><a class="text-link" href={project.url}>{project.linkLabel} <span aria-hidden="true">↗</span></a></div></article>)}</div>
   </section>
-
-  <section id="notes" class="wrap section-space" aria-labelledby="notes-title">
-    <div class="section-heading">
-      <div>
-        <h2 id="notes-title">Engineering writing</h2>
-      </div>
-      <a class="text-link" href={site.blog}>Visit blog.sudharsana.dev <span aria-hidden="true">↗</span></a>
-    </div>
-    <div class="notes-grid">
-      {notes.map(({ data: note }) => (
-        <article class="note">
-          <time datetime={note.date}>
-            {new Date(note.date + 'T00:00:00Z').toLocaleDateString('en-US', {
-              month: 'short',
-              day: 'numeric',
-              year: 'numeric',
-              timeZone: 'UTC',
-            })}
-          </time>
-          <h3>
-            <a href={note.url} target="_blank" rel="noopener noreferrer">
-              {note.title} <span aria-hidden="true">↗</span>
-            </a>
-          </h3>
-          <p>{note.summary}</p>
-        </article>
-      ))}
-    </div>
-  </section>
-
-  <section id="connect" class="wrap section-space connect-band" aria-labelledby="connect-title">
-    <div class="connect-copy">
-      <h2 id="connect-title">Engineering practice &amp; contact</h2>
-      <p>{site.biography}</p>
-      <p>{site.career}</p>
-    </div>
-    <div class="connect-actions">
-      <a class="button" href="/resume/">Interactive resume</a>
-      <a class="button button-secondary" href={site.linkedin}>Connect on LinkedIn ↗</a>
-      <a class="text-link" href={site.github}>GitHub ↗</a>
-    </div>
-  </section>
+  <section class="wrap section-space approach-section" aria-labelledby="approach-title"><div class="section-heading"><div><p class="eyebrow">How I approach the work</p><h2 id="approach-title">From the first question<br/>to the <em>hard parts.</em></h2></div><span class="approach-spark" aria-hidden="true">✳</span></div><ol class="approach-grid">{approach.map(step => <li><span class="approach-number" aria-hidden="true">{step.number}</span><h3>{step.title}</h3><p>{step.description}</p></li>)}</ol></section>
+  <section class="inference-section section-space" aria-labelledby="inference-title"><div class="wrap inference-grid"><div class="inference-copy"><p class="eyebrow">Inference engineering</p><h2 id="inference-title">Same model.<br/>Different <em>journeys.</em></h2><p>Inference has more than one moving part. Follow a request, then change the conditions around it.</p><p class="small-note">Choose a scenario. Each change plays once, then settles.</p></div><Workbench/></div></section>
+  <section id="notes" class="wrap section-space" aria-labelledby="notes-title"><div class="section-heading"><div><p class="eyebrow">Engineering blog</p><h2 id="notes-title">Notes from<br/>the <em>workbench.</em></h2></div><a class="text-link" href={site.blog}>Visit the blog <span aria-hidden="true">↗</span></a></div><div class="notes-grid">{notes.map(({data:note}) => <article class="note"><time datetime={note.date}>{new Date(note.date + 'T00:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})}</time><h3><a href={note.url}>{note.title}<span aria-hidden="true">↗</span></a></h3><p>{note.summary}</p></article>)}</div></section>
+  <section id="about" class="wrap about section-space" aria-labelledby="about-title"><div class="about-shape" aria-hidden="true"><svg viewBox="0 0 300 300"><rect x="60" y="40" width="180" height="210" rx="90" fill="#D6EB77" stroke="#17211B" stroke-width="2" transform="rotate(-15 150 150)"/><circle cx="117" cy="130" r="8" fill="#17211B"/><circle cx="180" cy="114" r="8" fill="#17211B"/><path d="M127 171q35 30 58-15" fill="none" stroke="#17211B" stroke-width="3" stroke-linecap="round"/><path d="M21 70l-5-18M30 60l9-15M38 75l21-4" stroke="#17211B" stroke-width="2"/><circle cx="244" cy="234" r="29" fill="#F58B70" stroke="#17211B" stroke-width="2"/><path d="M232 234h24M244 222v24" stroke="#17211B" stroke-width="2"/></svg><p>A person behind the pixels.</p></div><div><p class="eyebrow">A little about me</p><h2 id="about-title">Engineering practice</h2><p>{site.biography}</p><p class="career-paragraph">{site.career}</p></div></section>
+  <CareerJourney chapters={chapters}/>
+  <section id="connect" class="wrap invitation section-space" aria-labelledby="connect-title"><p class="eyebrow">Have an interesting problem?</p><h2 id="connect-title">Let’s make<br/>something <em>useful.</em><span class="invite-spark" aria-hidden="true">✳</span></h2><div class="invitation-bottom"><p>I’d love to talk about AI systems,<br/>engineering, and what you’re building.</p><a class="button" href={site.linkedin}>Connect on LinkedIn <span aria-hidden="true">↗</span></a></div><div class="social-links"><a href={site.github}>GitHub ↗</a><a href={site.blog}>Blog ↗</a></div></section>
 </Base>
+<script>
+  import '../scripts/art-preview';
+</script>
