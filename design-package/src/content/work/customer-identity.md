@@ -7,7 +7,7 @@ group: professional
 order: 1
 illustration: identity
 figure: resolve-records
-category: "Data architecture · identity · governance"
+category: "Data architecture, identity, governance"
 summary: "One golden record turns tens of millions of source records into a customer picture that sales, marketing, and fraud teams share."
 decision: "Treat matching as a dial with two kinds of mistake, and make deletion part of the same system."
 sourceLabel: "Supplied DE and FDE résumés · professional experience"

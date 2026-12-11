@@ -66,8 +66,10 @@ export async function checkPlayables(browser, base, routes, { cspViolations = fa
     await motionPage.waitForTimeout(300);
     await waitSettled(motionPage, route, 'opening play');
     await play.locator('.scenario-controls input[type=radio]').nth(1).check();
-    await motionPage.waitForTimeout(120);
-    assert.ok(!(await play.evaluate(settled)), `${route}: a deliberate choice animates`);
+    await motionPage.waitForFunction(() => {
+      const el = document.querySelector('.play');
+      return !!el && el.getAnimations({ subtree: true }).some((a) => a.playState === 'running');
+    }, undefined, { timeout: 1500 }).catch(() => assert.fail(`${route}: a deliberate choice animates`));
     await waitSettled(motionPage, route, 'deliberate choice');
     assert.equal(await play.locator('.scenario-explanation:visible').count(), 1, `${route}: one explanation after motion`);
   }
