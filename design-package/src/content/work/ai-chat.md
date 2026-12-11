@@ -9,7 +9,7 @@ illustration: chat
 figure: decide-answer
 group: personal
 order: 1
-category: "Agents · grounding · SQL boundaries"
+category: "Agents, grounding, SQL boundaries"
 summary: "A self-hosted chat agent that scores every question, reaches for a tool when the answer lives in a real system, and says so when nothing can see it."
 decision: "Decide whether a tool is needed before the model answers, in plain code that can be tested."
 evidenceLabel: "Private repository · September 2026"

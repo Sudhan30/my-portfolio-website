@@ -7,7 +7,7 @@ group: professional
 order: 2
 illustration: pipeline
 figure: follow-click
-category: "Data engineering · attribution · business delivery"
+category: "Data engineering, attribution, business delivery"
 summary: "An end-to-end pipeline turned a new acquisition channel into numbers the business could act on, and settled what those numbers meant first."
 decision: "Agree on what conversion credit means before writing the join."
 sourceLabel: "Supplied DE and FDE résumés · professional experience"

@@ -7,7 +7,7 @@ group: personal
 order: 3
 illustration: sentinel
 figure: severity-gate
-category: "Security monitoring · rules · operations"
+category: "Security monitoring, rules, operations"
 summary: "Argus watches my homelab around the clock. Deterministic rules set every severity. A model may add a note, never change a level."
 decision: "Keep the model out of the path that wakes a person up."
 sourceLabel: "Private repository"

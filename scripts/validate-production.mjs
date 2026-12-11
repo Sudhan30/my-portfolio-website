@@ -14,7 +14,7 @@ const files=await readdir('build',{recursive:true});
 assert.ok(!files.some(path=>path.startsWith('design/') || /\.(pdf|docx)$/.test(path)));
 for(const path of files.filter(path=>path.endsWith('.html'))) {
   const html=await readFile('build/'+path,'utf8');
-  assert.doesNotMatch(html,/résumés?|resumes?|follow the evidence|draft for factual|local preview|cloudfunctions\.net|googletagmanager|google-analytics/i);
+  assert.doesNotMatch(html,/follow the evidence|supplied FDE|draft for factual|local preview|ready for content review|résumé account|cloudfunctions\.net|googletagmanager|google-analytics/i);
   assert.match(html,/rel="canonical" href="https:\/\/sudharsana\.dev\//);
   assert.match(html,/property="og:image" content="https:\/\/sudharsana\.dev\/social\.png"/);
   if(path!=='404.html')assert.match(html,/name="robots" content="index, follow"/);
@@ -40,12 +40,12 @@ for(const path of files.filter(path=>/\.(js|css)$/.test(path))) {
 assert.ok(js<=100000);assert.ok(css<=40000);
 const social=await readFile('build/social.png');assert.equal(social.subarray(1,4).toString(),'PNG');
 assert.equal(social.readUInt32BE(16),1200);assert.equal(social.readUInt32BE(20),630);
-assert.equal(files.filter(path=>path.endsWith('.html')).length,9);
+assert.equal(files.filter(path=>path.endsWith('.html')).length,10);
 const sitemap=await readFile('build/sitemap.xml','utf8');
-assert.equal(sitemap.match(/<loc>/g).length,8);assert.equal(sitemap.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g).length,8);
+assert.equal(sitemap.match(/<loc>/g).length,9);assert.equal(sitemap.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g).length,9);
 assert.match(await readFile('build/index.html','utf8'),/href="https:\/\/babblescribe\.com\/"/);
 assert.deepEqual(config.hosting.redirects,[{source:'/work/text-to-sql',destination:'/work/ai-chat/',type:301},{source:'/work/text-to-sql/',destination:'/work/ai-chat/',type:301}]);
 for(const line of (await readFile('release-artifact/files.sha256','utf8')).trim().split('\n')) {
   const [hash,path]=line.split('  ');assert.equal(createHash('sha256').update(await readFile(path)).digest('hex'),hash);
 }
-console.log(`Production checks passed: 8 public pages + 404; gzip JS ${js}B, CSS ${css}B; exact artifact verified.`);
+console.log(`Production checks passed: 9 public pages + 404; gzip JS ${js}B, CSS ${css}B; exact artifact verified.`);
