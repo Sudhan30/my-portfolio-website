@@ -7,23 +7,73 @@ import { checkPlayables } from '../design-package/scripts/playable-checks.mjs';
 const base=process.env.PRODUCTION_TEST_URL ?? 'http://127.0.0.1:4322';
 const routes=['/','/work/ai-chat/','/work/data-platform/','/work/argus/','/work/freshprobe/','/work/gtm-agents/','/work/customer-identity/','/work/affiliate-pipeline/'];
 const result={timestamp:new Date().toISOString(),base,browsers:[]};
+
+function trackCspViolations() {
+  window.__cspViolations = [];
+  document.addEventListener('securitypolicyviolation', (event) => {
+    window.__cspViolations.push(event.violatedDirective);
+  });
+}
+
+async function checkFocusLayout(page, width) {
+  const problems = await page.locator('[data-focus-deck]').evaluate((deck, width) => {
+    const panels = [...deck.querySelectorAll('[data-focus-panel]')];
+    const deckBounds = deck.getBoundingClientRect();
+    const mobile = width < 960;
+    const problems = [];
+    if (panels.length !== 4) problems.push('Expected four focus panels');
+    for (const panel of panels) {
+      const bounds = panel.getBoundingClientRect();
+      const name = panel.querySelector('.focus-panel-title').textContent.trim();
+      if (bounds.left < deckBounds.left - 1 || bounds.right > deckBounds.right + 1) {
+        problems.push(`${name}: panel extends outside the deck`);
+      }
+      if (mobile && Math.abs(bounds.width - deckBounds.width) > 1) {
+        problems.push(`${name}: panel does not fill the deck`);
+      }
+      const selector = mobile || panel.getAttribute('aria-pressed') === 'true'
+        ? '.focus-panel-index, .focus-panel-title, .focus-panel-desc, .focus-tag'
+        : '.focus-panel-index, .focus-panel-title';
+      for (const text of panel.querySelectorAll(selector)) {
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        const detail = text.closest('.focus-panel-detail')?.getBoundingClientRect() ?? bounds;
+        const clipped = [...range.getClientRects()].some((rect) => (
+          rect.left < Math.max(bounds.left, detail.left) - 1 ||
+          rect.right > Math.min(bounds.right, detail.right) + 1 ||
+          rect.top < Math.max(bounds.top, detail.top) - 1 ||
+          rect.bottom > Math.min(bounds.bottom, detail.bottom) + 1
+        ));
+        if (clipped) problems.push(`${name}: clipped text "${text.textContent.trim()}"`);
+      }
+    }
+    return problems;
+  }, width);
+  assert.deepEqual(problems, [], `${width}px homepage focus deck`);
+}
+
 for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
   let browser;try{browser=await engine.launch();}catch(error){result.browsers.push({name,status:'unavailable',reason:error.message.slice(0,1200)});continue;}
   const item={name,status:'passed',layouts:0,axeScans:0,violations:[],externalRequests:[],pageErrors:[],checks:[]};
   try{
     const context=await browser.newContext({reducedMotion:'reduce'});const page=await context.newPage();
-    await page.addInitScript(()=>{window.__cspViolations=[];document.addEventListener('securitypolicyviolation',event=>window.__cspViolations.push(event.violatedDirective));});
+    await page.addInitScript(trackCspViolations);
     page.on('pageerror',error=>item.pageErrors.push(error.message));
     page.on('request',req=>{if(!req.url().startsWith(base))item.externalRequests.push(req.url());});
-    for(const width of [320,390,768,1440]){
+    for(const width of [320,390,768,959,960,1440]){
       await page.setViewportSize({width,height:1000});
-      for(const route of routes){
+      for(const route of [959,960].includes(width) ? ['/'] : routes){
         const response=await page.goto(base+route);assert.equal(response.status(),200,route);
         await page.evaluate(()=>document.fonts.ready);
-        if (route === '/' && width === 390) {
-          assert.equal(await page.locator('h1').textContent(), 'Sudharsana Rajasekaran');
-          const link = await page.locator('a[href="/work/customer-identity/"]').first().boundingBox();
-          assert.ok(link && link.y >= 0 && link.y + link.height <= 844, 'Identity case visible on first phone screen');
+        if (route === '/') {
+          await checkFocusLayout(page, width);
+          if (width === 390) {
+            assert.equal(await page.locator('h1').textContent(), 'Sudharsana Rajasekaran');
+            const action = page.getByRole('link', { name: 'Explore focus areas' });
+            assert.equal(await action.getAttribute('href'), '/#focus');
+            const link = await action.boundingBox();
+            assert.ok(link && link.y >= 0 && link.y + link.height <= 844, 'Focus link visible on first phone screen');
+          }
         }
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),`${width} ${route}: overflow`);
         assert.equal(await page.locator('h1').count(),1);item.layouts++;
@@ -32,26 +82,63 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
         if(width===390 || width===1440){const axe=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();item.axeScans++;item.violations.push(...axe.violations.map(v=>({route,width,id:v.id,impact:v.impact})));}
       }
     }
-    await page.goto(base);await page.waitForFunction(()=>!!document.querySelector('[data-enhanced=true]'));
-    await page.getByRole('radio',{name:'One request'}).focus();await page.keyboard.press('ArrowRight');
-    assert.equal(await page.getByRole('radio',{name:'A busy queue'}).isChecked(),true);
-    await page.keyboard.press('ArrowRight');assert.equal(await page.getByRole('radio',{name:'A shared prefix'}).isChecked(),true);
-    assert.equal(await page.locator('.request-dot').evaluate(el=>el.getAnimations().length),0);
-    assert.deepEqual(await page.evaluate(()=>window.__cspViolations),[]);
-    item.checks.push('keyboard and reduced motion work under production CSP');
+    await page.goto(base);
+    const panels = page.locator('[data-focus-panel]');
+    assert.equal(await panels.first().getAttribute('aria-pressed'), 'true');
+    await panels.first().focus();
+    for (let index = 1; index < 4; index++) {
+      await page.keyboard.press('ArrowRight');
+      const panel = panels.nth(index);
+      assert.equal(await panel.getAttribute('aria-pressed'), 'true', `ArrowRight selects focus panel ${index + 1}`);
+      assert.equal(await panel.evaluate((el) => el === document.activeElement), true);
+      assert.equal(await page.locator('[data-focus-panel][aria-pressed="true"]').count(), 1);
+      assert.equal(await panel.evaluate((el) => el.getAnimations({ subtree: true }).length), 0);
+      await checkFocusLayout(page, 1440);
+    }
+    assert.deepEqual(await page.evaluate(() => window.__cspViolations), []);
+    item.checks.push('focus deck keyboard selection and reduced motion under production CSP');
     for(const route of ['/does-not-exist/','/design/']){const response=await page.goto(base+route);assert.equal(response.status(),404);}
     item.checks.push('unknown and review routes return 404');
     assert.equal(item.externalRequests.length,0);assert.equal(item.pageErrors.length,0);
     assert.equal((await context.cookies()).length,0);await context.close();
-    const animated=await browser.newContext({reducedMotion:'no-preference'});const p=await animated.newPage();
-    await p.goto(base);await p.waitForFunction(()=>!!document.querySelector('[data-enhanced=true]'));
-    await p.getByRole('radio',{name:'A busy queue'}).check();assert.ok(await p.locator('.request-dot').evaluate(el=>el.getAnimations().length)>0);
-    await p.waitForTimeout(1200);assert.equal(await p.locator('.request-dot').evaluate(el=>el.getAnimations().length),0);
-    item.checks.push('deliberate Motion animation plays once under production CSP');await animated.close();
-    const plain=await browser.newContext({javaScriptEnabled:false});const nojs=await plain.newPage();
-    await nojs.goto(base);assert.equal(await nojs.locator('.scenario-explanation:visible').count(),3);
-    await nojs.getByRole('link',{name:'Explore the story'}).first().click();assert.equal(await nojs.getByRole('heading',{name:'A gate before the model speaks'}).isVisible(),true);
-    item.checks.push('no-JavaScript explanations and work navigation');await plain.close();
+    const animated = await browser.newContext({ reducedMotion: 'no-preference', viewport: { width: 1440, height: 1000 } });
+    const p = await animated.newPage();
+    await p.addInitScript(trackCspViolations);
+    p.on('pageerror', (error) => item.pageErrors.push(error.message));
+    p.on('request', (req) => { if (!req.url().startsWith(base)) item.externalRequests.push(req.url()); });
+    await p.goto(base);
+    const movingPanels = p.locator('[data-focus-panel]');
+    await movingPanels.first().focus();
+    await movingPanels.first().evaluate((panel) => {
+      panel.addEventListener('transitionrun', (event) => {
+        if (event.target === panel && event.propertyName === 'flex-grow') window.__focusTransitionRan = true;
+      });
+    });
+    await p.keyboard.press('ArrowRight');
+    await p.waitForFunction(() => window.__focusTransitionRan, undefined, { timeout: 5000 });
+    await p.waitForFunction(() => (
+      [...document.querySelectorAll('[data-focus-panel]')].every((panel) => (
+        panel.getAnimations({ subtree: true }).every((animation) => animation.playState !== 'running')
+      ))
+    ));
+    assert.equal(await movingPanels.nth(1).getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(await p.evaluate(() => window.__cspViolations), []);
+    assert.deepEqual(item.pageErrors, []);
+    assert.deepEqual(item.externalRequests, []);
+    assert.equal((await animated.cookies()).length, 0);
+    item.checks.push('focus deck transition plays once under production CSP');
+    await animated.close();
+
+    const plain = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+    const nojs = await plain.newPage();
+    await nojs.goto(base);
+    await nojs.getByRole('link', { name: 'Explore focus areas' }).click();
+    assert.equal(new URL(nojs.url()).hash, '#focus');
+    assert.equal(await nojs.getByRole('heading', { name: 'Engineering focus' }).isVisible(), true);
+    assert.equal(await nojs.locator('.focus-panel-desc:visible').count(), 4);
+    await checkFocusLayout(nojs, 390);
+    item.checks.push('no-JavaScript focus navigation and readable panels');
+    await plain.close();
     const playable=await checkPlayables(browser,base,routes,{cspViolations:true});assert.equal(playable.length,7);
     item.checks.push('playable figures on all seven stories under production CSP');
     assert.equal(item.violations.filter(v=>['critical','serious'].includes(v.impact)).length,0,JSON.stringify(item.violations));

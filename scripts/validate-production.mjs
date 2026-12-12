@@ -15,6 +15,11 @@ assert.ok(!files.some(path=>path.startsWith('design/') || /\.(pdf|docx)$/.test(p
 for(const path of files.filter(path=>path.endsWith('.html'))) {
   const html=await readFile('build/'+path,'utf8');
   assert.doesNotMatch(html,/résumés?|resumes?|follow the evidence|draft for factual|local preview|cloudfunctions\.net|googletagmanager|google-analytics/i);
+  if (/^work\/(customer-identity|affiliate-pipeline|gtm-agents)\//.test(path)) {
+    const copy = html.replace(/<[^>]+>/g, ' ');
+    assert.doesNotMatch(copy, /\b(?!(?:0|100)%)\d+%|\$\s*\d|\b\d+(?:\.\d+)?\s*(?:[mkb]\b|million|billion|thousand|\+)/i, path);
+    assert.ok(!html.includes('story-metrics'), path);
+  }
   assert.match(html,/rel="canonical" href="https:\/\/sudharsana\.dev\//);
   assert.match(html,/property="og:image" content="https:\/\/sudharsana\.dev\/social\.png"/);
   if(path!=='404.html')assert.match(html,/name="robots" content="index, follow"/);
@@ -43,7 +48,7 @@ assert.equal(social.readUInt32BE(16),1200);assert.equal(social.readUInt32BE(20),
 assert.equal(files.filter(path=>path.endsWith('.html')).length,9);
 const sitemap=await readFile('build/sitemap.xml','utf8');
 assert.equal(sitemap.match(/<loc>/g).length,8);assert.equal(sitemap.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g).length,8);
-assert.match(await readFile('build/index.html','utf8'),/href="https:\/\/babblescribe\.com\/"/);
+assert.equal((await readFile('build/index.html','utf8')).match(/data-focus-panel=/g)?.length,4);
 assert.deepEqual(config.hosting.redirects,[{source:'/work/text-to-sql',destination:'/work/ai-chat/',type:301},{source:'/work/text-to-sql/',destination:'/work/ai-chat/',type:301}]);
 for(const line of (await readFile('release-artifact/files.sha256','utf8')).trim().split('\n')) {
   const [hash,path]=line.split('  ');assert.equal(createHash('sha256').update(await readFile(path)).digest('hex'),hash);
