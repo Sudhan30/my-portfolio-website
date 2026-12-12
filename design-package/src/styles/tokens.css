@@ -1,0 +1,81 @@
+/*
+ * Luminous Studio Daylight — Design Tokens (Apple / Stripe / Motion.dev)
+ */
+@layer reset, base, components, responsive, print;
+
+@property --beam-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+:root {
+  color-scheme: light;
+
+  /* Pearl / Alabaster Studio Surfaces */
+  --bg-canvas: #fbfbfd;
+  --bg-solid: #ffffff;
+  --bg-surface: rgba(255, 255, 255, 0.84);
+  --bg-elevated: #f3f5f9;
+  --bg-inset: #eef1f6;
+
+  /* Clean Gradient-Free Obsidian & Slate Ink */
+  --ink-primary: #0f172a;
+  --ink-secondary: #475569;
+  --ink-muted: #526075;
+
+  /* Hairlines & Specular Rim */
+  --border-subtle: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.16);
+  --rim-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.92);
+
+  /* Multi-layered Apple/Stripe Studio Shadows */
+  --shadow-studio:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 12px 32px -8px rgba(15, 23, 42, 0.08);
+  --shadow-studio-lg:
+    0 2px 4px rgba(15, 23, 42, 0.04),
+    0 24px 48px -12px rgba(15, 23, 42, 0.12);
+
+  /* Accents & Diffused Daylight Atmospheric Washes */
+  --accent-sapphire: #2563eb;
+  --accent-sky: #0284c7;
+  --accent-gold: #d97706;
+  --accent-ink: #ffffff;
+  --accent-wash: rgba(37, 99, 235, 0.08);
+
+  --wash-sapphire: rgba(37, 99, 235, 0.06);
+  --wash-sky: rgba(14, 165, 233, 0.05);
+  --wash-gold: rgba(217, 119, 6, 0.05);
+
+  /* Animated Daylight Aurora Mesh Tokens */
+  --aurora-sapphire: radial-gradient(circle, rgba(37, 99, 235, 0.14) 0%, rgba(37, 99, 235, 0) 70%);
+  --aurora-sky: radial-gradient(circle, rgba(14, 165, 233, 0.12) 0%, rgba(14, 165, 233, 0) 70%);
+  --aurora-gold: radial-gradient(circle, rgba(217, 119, 6, 0.1) 0%, rgba(217, 119, 6, 0) 70%);
+
+  /* Typography */
+  --font-sans: 'Geist', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Strict 4px Spacing Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+  --space-32: 128px;
+
+  /* Radii & Motion Curves */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+  --ease-studio: cubic-bezier(0.22, 1, 0.36, 1);
+}

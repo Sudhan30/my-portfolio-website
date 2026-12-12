@@ -1,0 +1,60 @@
+---
+import { site } from '../content/site';
+
+interface Props {
+  title?: string;
+  roleLine?: string;
+  thesis?: string;
+}
+
+const {
+  title = site.fullName,
+  roleLine = `${site.role} · Founding Data Architect`,
+  thesis = 'From pre-revenue 0-to-1 foundations to enterprise scale—architecting cloud data platforms, Customer 360 intelligence, and grounded AI systems.',
+} = Astro.props;
+
+const words = title.split(/\s+/).filter(Boolean);
+---
+
+<section id="person" class="exec-hero" data-hero-kinetic aria-labelledby="hero-title">
+  <canvas class="exec-hero-canvas" data-constellation-canvas aria-hidden="true"></canvas>
+
+  <div class="wrap">
+    <div class="exec-hero-content">
+      <div class="glass-pill">
+        <span>{roleLine}</span>
+      </div>
+
+      <h1 id="hero-title">
+        {words.map((word, idx) => (
+          <>
+            <span class="hero-word-mask">
+              <span class="hero-word">{word}</span>
+            </span>
+            {idx < words.length - 1 ? ' ' : ''}
+          </>
+        ))}
+      </h1>
+
+      <div class="reveal-mask">
+        <p class="exec-hero-sub reveal-line">{thesis}</p>
+      </div>
+
+      <div class="exec-hero-actions">
+        <a class="magnetic-cta primary" href="/#focus">
+          <span>Explore focus areas</span>
+          <span aria-hidden="true">↓</span>
+        </a>
+        <a
+          class="magnetic-cta secondary"
+          href={site.linkedin}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span>Connect on LinkedIn</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
