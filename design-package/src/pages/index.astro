@@ -1,4 +1,5 @@
 ---
+import StackStream from '../components/StackStream.astro';
 import FocusDiagram from '../components/FocusDiagram.astro';
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
@@ -55,18 +56,21 @@ const notes = (await getCollection('notes')).sort((a, b) => a.data.order - b.dat
     </div>
   </section>
 
-  <section class="wrap section-space" aria-label="Architecture decisions">
+  <section id="decisions" class="wrap section-space" aria-labelledby="decisions-title">
+    <h2 id="decisions-title">How I make engineering decisions</h2>
     <div class="principles-grid">
       {operatingPrinciples.map((principle) => (
         <div class="principle-item" data-motion-reveal>
           <span class="principle-ordinal mono">{principle.ordinal}</span>
-          <h2>{principle.title}</h2>
+          <h3>{principle.title}</h3>
           <p>{principle.summary}</p>
           <a class="text-link" href={principle.href}>{principle.action} <span aria-hidden="true">→</span></a>
         </div>
       ))}
     </div>
   </section>
+
+  <StackStream />
 
   <section id="writing" class="wrap section-space" aria-labelledby="writing-title">
     <div class="section-heading" data-motion-reveal>

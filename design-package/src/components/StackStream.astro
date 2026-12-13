@@ -1,0 +1,166 @@
+---
+import health from '../content/notes/healthforce.json';
+import speech from '../content/notes/babblescribe-how-it-works.json';
+import hearth from '../content/notes/hearth.json';
+
+const symbols = {
+  storage: 'M3 6C3 1 21 1 21 6S3 11 3 6V18C3 23 21 23 21 18V6 M3 12C3 17 21 17 21 12',
+  query: 'M4 3H15V9M4 3V21H11M7 7H11M7 11H9M17 17L22 22M19 14A4.5 4.5 0 1 1 10 14A4.5 4.5 0 1 1 19 14',
+  cluster: 'M12 2L21 7V17L12 22L3 17V7ZM12 12L3 7M12 12L21 7M12 12V22M7.5 4.5L16.5 9.5',
+  branch: 'M4 12H9Q12 12 12 9V7Q12 5 15 5H20M9 12Q12 12 12 15V17Q12 19 15 19H20M17 2L20 5L17 8M17 16L20 19L17 22',
+  code: 'M7 6L1 12L7 18M17 6L23 12L17 18M14 3L10 21',
+  voice: 'M2 10V14M6 6V18M10 2V22M14 8V16M18 5V19M22 10V14',
+  rules: 'M3 6L5 8L9 3M12 6H21M3 17L5 19L9 14M12 17H21',
+  phone: 'M7 2H17Q19 2 19 4V20Q19 22 17 22H7Q5 22 5 20V4Q5 2 7 2ZM10 18H14',
+};
+const rows = [
+  [
+    ['PostgreSQL', 'storage', '/work/data-platform/'],
+    ['SQL', 'query', '/work/ai-chat/'],
+    ['Kubernetes', 'cluster', '/work/data-platform/'],
+    ['Apache Airflow', 'branch', '/work/data-platform/'],
+    ['Snowflake', 'storage', health.url],
+    ['BigQuery', 'query', hearth.url],
+    ['K3s', 'cluster', '/work/data-platform/'],
+    ['Attribution', 'branch', '/work/affiliate-pipeline/'],
+  ],
+  [
+    ['Go', 'code', '/work/freshprobe/'],
+    ['MCP', 'branch', '/work/freshprobe/'],
+    ['Speech recognition', 'voice', speech.url],
+    ['Android', 'phone', speech.url],
+    ['Cortex Agents', 'cluster', health.url],
+    ['LLM evaluation', 'rules', '/work/ai-chat/'],
+    ['Entity resolution', 'branch', '/work/customer-identity/'],
+    ['Sales agents', 'code', '/work/gtm-agents/'],
+  ],
+] as const;
+---
+<section id="stack" class="wrap section-space" aria-labelledby="stack-title">
+  <div class="stack-heading">
+    <div>
+      <h2 id="stack-title">Stack stream</h2>
+      <p>Choose a tool or technique to see where I used it.</p>
+    </div>
+    <label class="toggle">
+      <input type="checkbox" aria-label="Pause stack stream and show all links" />
+      <span class="pause">Ⅱ &nbsp; Pause</span>
+      <span class="play">▷ &nbsp; Play</span>
+    </label>
+  </div>
+  <div class="ribbons">
+    {rows.map(row => (
+      <div class="track">
+        {[false, true].map(copy => (
+          <div class="group" aria-hidden={copy ? 'true' : undefined}>
+            {row.map(([label, symbol, href]) => (
+              <a href={href} tabindex={copy ? -1 : undefined}>
+                <svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d={symbols[symbol]} />
+                </svg>
+                {label}
+              </a>
+            ))}
+          </div>
+        ))}
+      </div>
+    ))}
+  </div>
+</section>
+
+<style>
+  .stack-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .stack-heading p { margin-top: 8px; }
+  .toggle {
+    position: relative;
+    font-size: 14px;
+    cursor: pointer;
+    color: var(--ink-secondary);
+    padding: 10px;
+    white-space: nowrap;
+  }
+  .toggle input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+    margin: 0;
+  }
+  .toggle:focus-within { outline: 2px solid var(--accent-sapphire); }
+  .play, input:checked ~ .pause { display: none; }
+  input:checked ~ .play { display: inline; }
+  .group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 9px 0;
+  }
+  .group[aria-hidden] { position: absolute; visibility: hidden; width: 0; height: 0; overflow: clip; }
+  a {
+    display: inline-flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: center;
+    padding: 13px 20px;
+    font-size: 16px;
+    font-weight: 500;
+    text-decoration: none;
+    background: white;
+    border: 1px solid #dbe3ee;
+    border-radius: 32px;
+    box-shadow: 0 4px 10px #23375a09;
+    white-space: nowrap;
+  }
+  svg { color: #2357ce; }
+  a:nth-child(3n) svg { color: #117563; }
+  a:nth-child(4n) svg { color: #ab521d; }
+  a:hover, a:focus-visible { border-color: currentColor; color: #204fc7; }
+  @media (prefers-reduced-motion: no-preference) {
+    #stack:not(:has(input:checked, a:focus-visible)) .ribbons {
+      overflow: clip;
+      mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
+      padding-block: 6px;
+    }
+    #stack:not(:has(input:checked, a:focus-visible)) .track {
+      display: flex;
+      width: max-content;
+      animation: drift 60s linear infinite;
+    }
+    #stack:not(:has(input:checked, a:focus-visible)) .track:last-child {
+      animation-direction: reverse;
+      animation-duration: 72s;
+    }
+    #stack:not(:has(input:checked, a:focus-visible)) .group {
+      position: static; visibility: visible; width: auto; height: auto; overflow: visible;
+      display: flex;
+      flex-wrap: nowrap;
+      padding-right: 14px;
+      min-width: 1340px;
+      justify-content: space-around;
+    }
+    .track a { animation: bob 5s ease-in-out infinite alternate; }
+    .track a:nth-child(even) { animation-delay: -4s; }
+    .track a:nth-child(3n) { animation-delay: -2s; }
+    #stack .ribbons:hover .track, .ribbons:hover a { animation-play-state: paused; }
+    #stack:has(input:checked, a:focus-visible) a { animation: none; }
+    @keyframes drift { to { transform: translateX(-50%); } }
+    @keyframes bob { from { transform: translateY(-4px); } to { transform: translateY(4px); } }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .toggle { display: none; }
+  }
+  @media (max-width: 600px) {
+    .stack-heading { align-items: flex-start; }
+    .stack-heading p { font-size: 14px; }
+    .group { gap: 8px; }
+    a { padding: 10px 13px; font-size: 14px; gap: 8px; }
+  }
+</style>

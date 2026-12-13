@@ -76,10 +76,12 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
           assert.equal(await page.locator('h1').innerText(), 'I build data platforms and the AI systems that run on top of them.');
           assert.deepEqual(await page.locator('#work a').evaluateAll(links => links.map(a => a.getAttribute('href'))),
             ['/work/customer-identity/', 'https://blog.sudharsana.dev/post/healthforce-snowflake-anthropic-hackathon', 'https://babblescribe.com/']);
-          assert.equal(await page.locator('#person svg .flow').evaluateAll(paths =>
-            paths.length === 2 && paths.every(path => path.getAnimations().length === 0)), true);
+          assert.equal(await page.locator('.model input').count(), 4);
+          assert.equal(await page.locator('.model img:visible').count(), 1);
+          assert.equal(await page.locator('#stack a:visible').count(), 16);
+          assert.equal(await page.locator('#stack').evaluate(el => el.getAnimations({ subtree: true }).length), 0);
           assert.deepEqual(await page.locator('.principle-item a').evaluateAll(links => links.map(a => a.pathname)),
-            ['/work/customer-identity/', '/work/gtm-agents/', '/work/affiliate-pipeline/']);
+            ['/work/customer-identity/', '/work/argus/', '/work/data-platform/']);
           if (width === 390) {
             const action = page.getByRole('link', { name: 'Explore my work' });
             assert.equal(await action.getAttribute('href'), '#work');
@@ -144,6 +146,16 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
     assert.deepEqual(item.externalRequests, []);
     assert.equal((await animated.cookies()).length, 0);
     item.checks.push('focus deck transition plays once under production CSP');
+    for (const label of ['Data', 'Identity', 'Agents', 'Overview']) {
+      await p.locator('.model label').filter({ hasText: label }).click();
+      await p.locator('.model img:visible').evaluate(img => img.decode());
+      assert.equal(await p.locator('.model input:checked + label').innerText(), label);
+    }
+    assert.equal(await p.locator('#stack .track').evaluateAll(rows => rows.filter(row => row.getAnimations().length).length), 2);
+    await p.locator('#stack input').check();
+    assert.equal(await p.locator('#stack a:visible').count(), 16);
+    await expect.poll(() => p.locator('#stack').evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
+    item.checks.push('model views and pausable stack links');
     await animated.close();
 
     const plain = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });

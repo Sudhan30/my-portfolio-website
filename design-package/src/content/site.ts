@@ -30,25 +30,25 @@ export const operatingPrinciples = [
     ordinal: '01',
     title: 'When should two accounts merge?',
     summary:
-      'A duplicate is easy to spot. A bad merge can quietly mix two companies’ histories. I weighed both risks when I set the matching rules.',
+      'A duplicate splits a customer’s history. A false match gives one company another’s history. I set the matching threshold by asking which error the team would be less likely to catch.',
     href: '/work/customer-identity/',
     action: 'Adjust the match threshold',
   },
   {
     ordinal: '02',
-    title: 'Which account needs a call?',
+    title: 'Should an AI agent wake me up?',
     summary:
-      'A promising account can look quiet when its activity is split across records. I joined those signals before handing them to a sales agent.',
-    href: '/work/gtm-agents/',
-    action: 'Compare the agent’s answers',
+      'A model can explain why a signal matters. In Argus, I put the decision to page someone in testable rules so an alert still goes out if the model fails.',
+    href: '/work/argus/',
+    action: 'Test the alert rules',
   },
   {
     ordinal: '03',
-    title: 'Which partner gets credit?',
+    title: 'Can I recover from this backup?',
     summary:
-      'One order can follow several referrals. I worked with sales leadership to agree on the credit rule before I built it into reporting.',
-    href: '/work/affiliate-pipeline/',
-    action: 'Change the attribution rule',
+      'A fresh, intact dump can still fail to restore. I test it in a scratch database and keep the backup job independent of the system it protects.',
+    href: '/work/data-platform/',
+    action: 'Try a failed restore',
   },
 ] as const;
 
