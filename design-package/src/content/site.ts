@@ -4,7 +4,7 @@ export const site = {
   role: 'Staff Data Engineer',
   location: 'Bay Area',
   introduction:
-    'Staff Data Engineer and founding data architect building customer identity systems, data platforms, and AI agents for B2B teams.',
+    'Sudharsana Rajasekaran is a Staff Data Engineer at Walmart Global Tech. He builds AI agents, creates open-source Android software and writes about experiments with generative AI at hackathons.',
   linkedin: 'https://www.linkedin.com/in/sudharsanarajasekaran/',
   github: 'https://github.com/Sudhan30',
   reddit: 'https://www.reddit.com/user/sudhan03/',
@@ -28,62 +28,66 @@ export const projects = [
 export const operatingPrinciples = [
   {
     ordinal: '01',
-    title: 'When should two accounts merge?',
+    title: 'Who gets credit for a sale?',
     summary:
-      'A duplicate splits a customer’s history. A false match gives one company another’s history. I set the matching threshold by asking which error the team would be less likely to catch.',
-    href: '/work/customer-identity/',
-    action: 'Adjust the match threshold',
+      'One buyer might follow several referrals before placing an order. I worked with sales leaders to agree on a rule for assigning credit before I wrote the reporting logic.',
+    href: '/work/affiliate-pipeline/',
+    action: 'Compare attribution rules',
   },
   {
     ordinal: '02',
-    title: 'Should an AI agent wake me up?',
+    title: 'What should an agent see?',
     summary:
-      'A model can explain why a signal matters. In Argus, I put the decision to page someone in testable rules so an alert still goes out if the model fails.',
-    href: '/work/argus/',
-    action: 'Test the alert rules',
+      'A sales agent can overlook a busy account if the activity is split across records. I joined the signals before the agent ranked the accounts.',
+    href: '/work/gtm-agents/',
+    action: 'Compare the agent’s answers',
   },
   {
     ordinal: '03',
-    title: 'Can I recover from this backup?',
+    title: 'Will last night’s backup restore?',
     summary:
-      'A fresh, intact dump can still fail to restore. I test it in a scratch database and keep the backup job independent of the system it protects.',
+      'A database dump can pass every file check and still fail during recovery. Each night I restore a database into a temporary copy and compare it with the original.',
     href: '/work/data-platform/',
-    action: 'Try a failed restore',
+    action: 'Simulate a failed restore',
   },
 ] as const;
 
 export const focusPillars = [
   {
     ordinal: '01',
-    title: 'Enterprise Data Platforms',
+    diagram: 2,
+    title: 'AI agents',
     summary:
-      'I run batch and streaming workloads on shared data. Compute scales down after a job finishes, and freshness checks flag late feeds.',
-    tags: ['Ephemeral Compute', 'Cloud Lakehouse', 'Data Governance'],
-    alt: 'Three data streams feed a layered lakehouse and emerge as a chart.',
+      'When a seller asks who to call next, an agent looks up recent activity. I use feedback on its answers to find missing tools and build new test cases.',
+    tags: ['LangGraph', 'Tool use', 'Evaluation'],
+    alt: 'An agent checks a response against documents and database records.',
   },
   {
     ordinal: '02',
-    title: 'Customer 360 & Entity Intelligence',
+    diagram: 0,
+    title: 'Data platforms',
     summary:
-      'I connect accounts to their parent companies and subsidiaries. When a record changes or gets deleted, the shared view has to change with it.',
-    tags: ['Entity Resolution', 'Org Hierarchy', 'Privacy & Retention'],
-    alt: 'Account records resolve into an organization hierarchy shared across teams.',
+      'I build batch and streaming pipelines and check what arrives at the other end. A job can finish successfully even when a feed goes quiet.',
+    tags: ['Spark', 'BigQuery', 'Airflow'],
+    alt: 'Three data streams feed a layered lakehouse and emerge as a chart.',
   },
   {
     ordinal: '03',
-    title: 'Grounded Multi-Agent AI',
+    diagram: 3,
+    title: 'Privacy and trust',
     summary:
-      'I limit what agents can retrieve, keep database access read-only, and test answers against the records behind them.',
-    tags: ['Multi-Agent Systems', 'Deterministic Gates', 'Evaluation Loops'],
-    alt: 'AI agents connect source documents and a database to a verified result.',
+      'For partner reporting, I match events using hashed identifiers. In BabbleScribe, I give people the option to keep speech on their phone.',
+    tags: ['Attribution', 'Hashing', 'Local inference'],
+    alt: 'Two partners match hashed identifiers without exchanging raw customer records.',
   },
   {
     ordinal: '04',
-    title: 'Attribution & Trust Architecture',
+    diagram: 1,
+    title: 'Account matching',
     summary:
-      'I use hashed identifiers to match partner events without sharing raw customer details. Teams can trace how an order earned credit.',
-    tags: ['Privacy Hashing', 'Fraud & Trust', 'Attribution Systems'],
-    alt: 'Two partners match hashed keys to attribute an event without exchanging raw records.',
+      'I connect records for the same company while keeping subsidiaries distinct. Sales teams can see the group and still work with each account.',
+    tags: ['Entity resolution', 'Account hierarchies'],
+    alt: 'Separate account records connect to a parent company and its subsidiaries.',
   },
 ] as const;
 
@@ -92,25 +96,25 @@ export const careerHorizon = [
     id: 'walmart',
     company: 'Walmart Global Tech',
     role: 'Staff Data Engineer',
-    domain: 'Enterprise Data Platforms & Applied AI',
+    domain: 'Building data platforms and AI agents for Walmart Business.',
   },
   {
     id: 'google',
     company: 'Google (Contract)',
     role: 'Data Engineer',
-    domain: 'Global Infrastructure Pipelines',
+    domain: 'Automated reporting for data center construction planning.',
   },
   {
     id: 'ericsson',
     company: 'Ericsson',
-    role: 'Data & ML Analytics',
-    domain: '5G Network & Computer Vision',
+    role: 'Data Analyst Intern',
+    domain: 'Used computer vision to help plan 5G deployments.',
   },
   {
     id: 'cognizant',
     company: 'Cognizant',
-    role: 'BI & Data Consulting',
-    domain: 'Enterprise Reporting & ETL',
+    role: 'Business Intelligence Consultant',
+    domain: 'Led client projects from requirements through delivery and support.',
   },
 ] as const;
 

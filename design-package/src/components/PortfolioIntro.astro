@@ -1,4 +1,6 @@
 ---
+import hearth from '../content/notes/hearth.json';
+import healthforce from '../content/notes/healthforce.json';
 import ArchitectureModel from './ArchitectureModel.astro';
 import { projects, site } from '../content/site';
 ---
@@ -8,11 +10,11 @@ import { projects, site } from '../content/site';
   <section id="person" class="hero" aria-labelledby="hero-title">
     <div>
       <div class="role">Staff Data Engineer at Walmart Global Tech</div>
-      <h1 id="hero-title">I build data platforms and the <span class="accent">AI systems</span> that run on top of them.</h1>
+      <h1 id="hero-title">I keep up with <span class="accent">AI</span> by building things.</h1>
       <p>
-        I joined Walmart Business before its first sale. I helped build the foundation that connects
-        customer records across teams. Today, I build agents that use that context to help people make
-        decisions.
+        At Walmart Business, I build AI agents for sales and marketing teams.
+        I also created BabbleScribe, a private voice typing app for Android. Hackathons are
+        where I try new generative AI models with a team and a deadline.
       </p>
       <div class="links">
         <a class="work-link" href="#work">Explore my work <span aria-hidden="true">↓</span></a>
@@ -25,44 +27,51 @@ import { projects, site } from '../content/site';
   <section id="work" aria-labelledby="work-title">
     <h2 id="work-title">Selected work</h2>
     <div class="cases">
-      <a href="/work/customer-identity/">
-        <small>01 / Enterprise data</small>
-        <h3>When should two accounts merge? →</h3>
-        <p>Adjust the matching rules and see what happens when similar companies share a name.</p>
-      </a>
-      <a href="https://blog.sudharsana.dev/post/healthforce-snowflake-anthropic-hackathon">
-        <small>02 / Applied AI</small>
-        <h3>HealthForce ↗</h3>
-        <p>
-          Our team won first place at the Anthropic × Snowflake Intelligence at Work Hackathon with one
-          agent for three emergency care roles.
-        </p>
-      </a>
       <a href={projects[0].url}>
-        <small>03 / Independent product</small>
+        <small>01 / Open-source Android app</small>
         <h3>BabbleScribe ↗</h3>
         <p>
-          I built a privacy-first voice typing app for Android. You choose where your speech is
-          processed.
+          I wanted to dictate long messages without sending every word to a server.
+          BabbleScribe lets you keep speech recognition on your phone or choose where it runs.
+        </p>
+      </a>
+      <a href={healthforce.url}>
+        <small>02 / First place · Anthropic × Snowflake</small>
+        <h3>HealthForce ↗</h3>
+        <p>
+          Our team built one agent for a paramedic, an ER doctor and a nurse.
+          I designed three views of the same patient so each person could see what mattered to them.
+        </p>
+      </a>
+      <a href={hearth.url}>
+        <small>03 / Google Cloud Agents for Impact</small>
+        <h3>Hearth ↗</h3>
+        <p>
+          A tenant says the radiators are cold. A city inspector describes the problem differently.
+          I built the agent and search tool that help a paralegal connect the two accounts.
         </p>
       </a>
     </div>
   </section>
 
   <section id="about" aria-labelledby="about-title">
-    <h2 id="about-title">About me</h2>
+    <h2 id="about-title">How I learn</h2>
     <div>
       <p>
-        Over the past decade, I’ve worked in consulting, telecommunications, Google’s data center
-        infrastructure and Walmart’s B2B platform. My work spans customer identity, revenue
-        attribution and fraud prevention.
+        I joined Walmart Business before its first sale. I started as a data scientist, helped
+        build the data platform, and now work on the agents that use it. One question I keep
+        coming back to is how to tell when an answer is wrong.
       </p>
       <p>
-        What interests me most is everything around the model. How does an agent find the right
-        context, choose a tool, remember what matters and verify its answer? I explore those questions
-        through production systems, open-source software and experiments with local models.
+        Take voice typing. If I say “Tuesday, sorry, Thursday,” I want the app to keep Thursday.
+        If I say “Sorry I’m late,” I want it to leave every word alone. I test BabbleScribe on both kinds of sentences. I also include corrections in Tamil.
       </p>
-      <a href={site.blog}>Read my engineering blog ↗</a>
+      <p>
+        At a hackathon, our team used Gemini to generate a scheduling system. The code fit
+        together, but the schedule put people in two places at once. That’s the part I like
+        writing about, when a demo looks right and a better test changes my mind.
+      </p>
+      <a href={site.blog}>Read my build notes ↗</a>
     </div>
   </section>
 </div>

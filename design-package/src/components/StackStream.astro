@@ -1,4 +1,5 @@
 ---
+import recall from '../content/notes/recall-storm.json';
 import health from '../content/notes/healthforce.json';
 import speech from '../content/notes/babblescribe-how-it-works.json';
 import hearth from '../content/notes/hearth.json';
@@ -16,7 +17,7 @@ const symbols = {
 const rows = [
   [
     ['PostgreSQL', 'storage', '/work/data-platform/'],
-    ['SQL', 'query', '/work/ai-chat/'],
+    ['SQL', 'query', health.url],
     ['Kubernetes', 'cluster', '/work/data-platform/'],
     ['Apache Airflow', 'branch', '/work/data-platform/'],
     ['Snowflake', 'storage', health.url],
@@ -25,12 +26,12 @@ const rows = [
     ['Attribution', 'branch', '/work/affiliate-pipeline/'],
   ],
   [
-    ['Go', 'code', '/work/freshprobe/'],
-    ['MCP', 'branch', '/work/freshprobe/'],
+    ['Gemini', 'code', recall.url],
+    ['Vector search', 'branch', hearth.url],
     ['Speech recognition', 'voice', speech.url],
     ['Android', 'phone', speech.url],
     ['Cortex Agents', 'cluster', health.url],
-    ['LLM evaluation', 'rules', '/work/ai-chat/'],
+    ['Code verification', 'rules', recall.url],
     ['Entity resolution', 'branch', '/work/customer-identity/'],
     ['Sales agents', 'code', '/work/gtm-agents/'],
   ],

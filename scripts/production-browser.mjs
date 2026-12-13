@@ -73,15 +73,15 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
             const box = link.getBoundingClientRect();
             return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === link;
           }), `Reddit must be visible and clickable at ${width}px`);
-          assert.equal(await page.locator('h1').innerText(), 'I build data platforms and the AI systems that run on top of them.');
+          assert.equal(await page.locator('h1').innerText(), 'I keep up with AI by building things.');
           assert.deepEqual(await page.locator('#work a').evaluateAll(links => links.map(a => a.getAttribute('href'))),
-            ['/work/customer-identity/', 'https://blog.sudharsana.dev/post/healthforce-snowflake-anthropic-hackathon', 'https://babblescribe.com/']);
+            ['https://babblescribe.com/', 'https://blog.sudharsana.dev/post/healthforce-snowflake-anthropic-hackathon', 'https://blog.sudharsana.dev/post/hearth-housing-navigator-hackathon']);
           assert.equal(await page.locator('.model input').count(), 4);
           assert.equal(await page.locator('.model img:visible').count(), 1);
           assert.equal(await page.locator('#stack a:visible').count(), 16);
           assert.equal(await page.locator('#stack').evaluate(el => el.getAnimations({ subtree: true }).length), 0);
           assert.deepEqual(await page.locator('.principle-item a').evaluateAll(links => links.map(a => a.pathname)),
-            ['/work/customer-identity/', '/work/argus/', '/work/data-platform/']);
+            ['/work/affiliate-pipeline/', '/work/gtm-agents/', '/work/data-platform/']);
           if (width === 390) {
             const action = page.getByRole('link', { name: 'Explore my work' });
             assert.equal(await action.getAttribute('href'), '#work');

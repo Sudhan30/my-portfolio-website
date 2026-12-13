@@ -23,7 +23,7 @@ const notes = (await getCollection('notes')).sort((a, b) => a.data.order - b.dat
         <h2 id="focus-title">Engineering focus</h2>
       </div>
       <p>
-        Follow a customer record from the data platform to the teams and agents that use it.
+        What an agent can look up, how I check the answer and which data stays private.
       </p>
     </div>
 
@@ -37,7 +37,7 @@ const notes = (await getCollection('notes')).sort((a, b) => a.data.order - b.dat
           aria-pressed={idx === 0 ? 'true' : 'false'}
         >
           <div class="focus-panel-media">
-            <FocusDiagram index={idx} description={pillar.alt} />
+            <FocusDiagram index={pillar.diagram} description={pillar.alt} />
           </div>
           <div class="focus-panel-overlay">
             <span class="focus-panel-index mono">{pillar.ordinal}</span>
@@ -75,7 +75,7 @@ const notes = (await getCollection('notes')).sort((a, b) => a.data.order - b.dat
   <section id="writing" class="wrap section-space" aria-labelledby="writing-title">
     <div class="section-heading" data-motion-reveal>
       <div>
-        <h2 id="writing-title">Engineering writing</h2>
+        <h2 id="writing-title">Build notes</h2>
       </div>
       <a class="text-link" href={site.blog}>Visit blog.sudharsana.dev <span aria-hidden="true">↗</span></a>
     </div>
@@ -106,7 +106,7 @@ const notes = (await getCollection('notes')).sort((a, b) => a.data.order - b.dat
       <div>
         <h2 id="horizon-title">Background</h2>
       </div>
-      <p>10+ years building production data platforms, analytics infrastructure, and applied AI.</p>
+      <p>I started in consulting in Chennai. A master’s at UT Dallas brought me to Texas, where I worked on computer vision for telecom networks.</p>
     </div>
 
     <div class="exec-horizon">
@@ -198,7 +198,7 @@ const notes = (await getCollection('notes')).sort((a, b) => a.data.order - b.dat
   <section id="connect" class="wrap exec-closing" aria-labelledby="connect-title" data-motion-reveal>
     <h2 id="connect-title">Let’s connect.</h2>
     <p class="closing-copy">
-      Building a data team from scratch or untangling customer records across systems? I’d be glad to compare notes.
+      Putting together a hackathon team or building an AI product? Tell me what you’re trying to make.
     </p>
     <div class="exec-closing-actions">
       <a class="magnetic-cta primary" href={site.linkedin}>Connect on LinkedIn ↗</a>
