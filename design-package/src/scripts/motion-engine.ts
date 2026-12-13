@@ -1,5 +1,4 @@
-import { animate, inView, scroll, stagger } from 'motion';
-import { mountConstellationCanvas } from './constellation-canvas';
+import { animate, inView, scroll } from 'motion';
 
 const STUDIO_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const WAAPI_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
@@ -9,88 +8,6 @@ function prefersReducedMotion(): boolean {
     typeof window !== 'undefined' &&
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   );
-}
-
-function initFluidHeroShader(): void {
-  const canvas = document.querySelector<HTMLCanvasElement>('[data-constellation-canvas]');
-  if (!canvas) return;
-  mountConstellationCanvas(canvas);
-}
-
-function initScrollProgress(reduced: boolean): void {
-  const bar = document.querySelector<HTMLElement>('[data-scroll-progress]');
-  if (!bar || reduced) return;
-  scroll(animate(bar, { scaleX: [0, 1] }, { ease: 'linear' }));
-}
-
-function initKineticHero(reduced: boolean): void {
-  const hero = document.querySelector<HTMLElement>('[data-hero-kinetic]');
-  if (!hero) return;
-
-  const words = Array.from(hero.querySelectorAll<HTMLElement>('.hero-word'));
-  const lines = Array.from(hero.querySelectorAll<HTMLElement>('.reveal-line'));
-  const pills = Array.from(hero.querySelectorAll<HTMLElement>('.glass-pill'));
-  const ctas = Array.from(hero.querySelectorAll<HTMLElement>('.magnetic-cta'));
-
-  if (!reduced) {
-    if (words.length > 0) {
-      animate(
-        words,
-        {
-          opacity: [0, 1],
-          transform: ['translateY(115%) rotateX(38deg)', 'translateY(0%) rotateX(0deg)'],
-          filter: ['blur(8px)', 'blur(0px)'],
-        },
-        { duration: 0.78, delay: stagger(0.065), ease: STUDIO_EASE },
-      );
-    }
-
-    if (lines.length > 0) {
-      animate(
-        lines,
-        {
-          opacity: [0, 1],
-          transform: [
-            'perspective(700px) translateY(34px) rotateX(22deg)',
-            'perspective(700px) translateY(0px) rotateX(0deg)',
-          ],
-          filter: ['blur(6px)', 'blur(0px)'],
-        },
-        { duration: 0.75, delay: stagger(0.08, { startDelay: 0.14 }), ease: STUDIO_EASE },
-      );
-    }
-
-    if (pills.length > 0) {
-      animate(
-        pills,
-        { opacity: [0, 1], y: [16, 0], scale: [0.95, 1] },
-        { duration: 0.56, delay: stagger(0.07, { startDelay: 0.1 }), ease: STUDIO_EASE },
-      );
-    }
-
-    if (ctas.length > 0) {
-      animate(
-        ctas,
-        { opacity: [0, 1], y: [18, 0], scale: [0.96, 1] },
-        { duration: 0.58, delay: stagger(0.09, { startDelay: 0.28 }), ease: STUDIO_EASE },
-      );
-    }
-
-    const content = hero.querySelector<HTMLElement>('.exec-hero-content');
-    const canvas = hero.querySelector<HTMLElement>('[data-constellation-canvas]');
-    if (content) {
-      scroll(
-        animate(content, { scale: [1, 0.94], y: [0, -32], opacity: [1, 0.7] }, { ease: 'linear' }),
-        { target: hero, offset: ['start start', 'end start'] },
-      );
-    }
-    if (canvas) {
-      scroll(
-        animate(canvas, { scale: [1, 1.08] }, { ease: 'linear' }),
-        { target: hero, offset: ['start start', 'end start'] },
-      );
-    }
-  }
 }
 
 function initPerspectiveStageUnfold(reduced: boolean): void {
@@ -116,57 +33,6 @@ function initPerspectiveStageUnfold(reduced: boolean): void {
         offset: ['start 95%', 'start 30%'],
       },
     );
-  });
-}
-
-function initVelocityMarquee(reduced: boolean): void {
-  const marquees = document.querySelectorAll<HTMLElement>('[data-velocity-marquee]');
-  if (!marquees.length || reduced) return;
-
-  marquees.forEach((marquee) => {
-    const track = marquee.querySelector<HTMLElement>('.velocity-track');
-    if (!track) return;
-
-    const anim = track.animate(
-      [{ transform: 'translateX(0%)' }, { transform: 'translateX(-50%)' }],
-      { duration: 52000, iterations: Infinity, easing: 'linear' },
-    );
-
-    let lastScrollY = window.scrollY;
-    let boost = 0;
-    let rafId = 0;
-
-    const decay = () => {
-      rafId = 0;
-      boost *= 0.9;
-      if (boost < 0.02) {
-        boost = 0;
-        anim.playbackRate = 1;
-        return;
-      }
-      anim.playbackRate = 1 + boost;
-      rafId = requestAnimationFrame(decay);
-    };
-
-    window.addEventListener(
-      'scroll',
-      () => {
-        const delta = Math.abs(window.scrollY - lastScrollY);
-        lastScrollY = window.scrollY;
-        boost = Math.min(0.65, boost + delta * 0.008);
-        anim.playbackRate = 1 + boost;
-        if (!rafId) rafId = requestAnimationFrame(decay);
-      },
-      { passive: true },
-    );
-
-    marquee.addEventListener('pointerenter', () => {
-      anim.playbackRate = 0.25;
-    });
-
-    marquee.addEventListener('pointerleave', () => {
-      anim.playbackRate = 1 + boost;
-    });
   });
 }
 
@@ -339,11 +205,7 @@ function initMagneticCtas(reduced: boolean): void {
 
 function bootstrap(): void {
   const reduced = prefersReducedMotion();
-  initFluidHeroShader();
-  initScrollProgress(reduced);
-  initKineticHero(reduced);
   initPerspectiveStageUnfold(reduced);
-  initVelocityMarquee(reduced);
   initFocusDeck();
   initScrollParallax(reduced);
   initInViewReveals(reduced);

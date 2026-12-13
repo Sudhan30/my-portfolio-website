@@ -73,15 +73,18 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
             const box = link.getBoundingClientRect();
             return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === link;
           }), `Reddit must be visible and clickable at ${width}px`);
-          assert.equal(await page.getByRole('link', { name: 'Try the identity demo' }).getAttribute('href'), '/work/customer-identity/');
+          assert.equal(await page.locator('h1').innerText(), 'I build data platforms and the AI systems that run on top of them.');
+          assert.deepEqual(await page.locator('#work a').evaluateAll(links => links.map(a => a.getAttribute('href'))),
+            ['/work/customer-identity/', 'https://blog.sudharsana.dev/post/healthforce-snowflake-anthropic-hackathon', 'https://babblescribe.com/']);
+          assert.equal(await page.locator('#person svg .flow').evaluateAll(paths =>
+            paths.length === 2 && paths.every(path => path.getAnimations().length === 0)), true);
           assert.deepEqual(await page.locator('.principle-item a').evaluateAll(links => links.map(a => a.pathname)),
             ['/work/customer-identity/', '/work/gtm-agents/', '/work/affiliate-pipeline/']);
           if (width === 390) {
-            assert.equal(await page.locator('h1').textContent(), 'Sudharsana Rajasekaran');
-            const action = page.getByRole('link', { name: 'Explore focus areas' });
-            assert.equal(await action.getAttribute('href'), '/#focus');
+            const action = page.getByRole('link', { name: 'Explore my work' });
+            assert.equal(await action.getAttribute('href'), '#work');
             const link = await action.boundingBox();
-            assert.ok(link && link.y >= 0 && link.y + link.height <= 844, 'Focus link visible on first phone screen');
+            assert.ok(link && link.y >= 0 && link.y + link.height <= 844, 'Work link visible on first phone screen');
           }
         }
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),`${width} ${route}: overflow`);
@@ -146,7 +149,10 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
     const plain = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
     const nojs = await plain.newPage();
     await nojs.goto(base);
-    await nojs.getByRole('link', { name: 'Explore focus areas' }).click();
+    await nojs.getByRole('link', { name: 'Explore my work' }).click();
+    assert.equal(new URL(nojs.url()).hash, '#work');
+    assert.equal(await nojs.getByRole('heading', { name: 'Selected work' }).isVisible(), true);
+    await nojs.locator('footer a[href="/#focus"]').click();
     assert.equal(new URL(nojs.url()).hash, '#focus');
     assert.equal(await nojs.getByRole('heading', { name: 'Engineering focus' }).isVisible(), true);
     assert.equal(await nojs.locator('.focus-panel-desc:visible').count(), 4);

@@ -16,7 +16,7 @@ interface Props {
 
 const {
   title = 'Sudharsana Rajasekaran | Staff Data Engineer',
-  description = 'Staff Data Engineer in the San Francisco Bay Area. Architecting enterprise data platforms, entity intelligence, and production AI systems.',
+  description = site.introduction,
 } = Astro.props;
 
 const production = process.env.SITE_BUILD_MODE === 'production';
@@ -70,7 +70,7 @@ const structuredData = {
       <>
         <link rel="canonical" href={canonical} />
         <meta property="og:type" content="website" />
-        <meta property="og:site_name" content={site.name} />
+        <meta property="og:site_name" content={site.fullName} />
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
         <meta property="og:url" content={canonical} />
@@ -96,17 +96,16 @@ const structuredData = {
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-header">
+    <header class="site-header wrap">
       <div class="site-header-inner">
         <a class="wordmark" href="/" aria-label="Sudharsana Rajasekaran home">
           <span class="wordmark-dot" aria-hidden="true">◆</span>
-          <span>{site.name}</span>
+          <span>{site.fullName}</span>
         </a>
         <nav aria-label="Main navigation">
-          <a href="/#focus">Focus</a>
-          <a href="/#writing">Writing</a>
-          <a href="/#background">Background</a>
-          <a href="/#credentials">Credentials</a>
+          <a href="/#work">Work</a>
+          <a href="/#about">About</a>
+          <a href={site.blog}>Writing <span aria-hidden="true">↗</span></a>
         </nav>
         <nav aria-label="Social profiles">
           <a href={site.linkedin} rel="me">LinkedIn</a>
@@ -114,7 +113,6 @@ const structuredData = {
           <a href={site.reddit} rel="me">Reddit</a>
         </nav>
       </div>
-      <div class="scroll-progress" data-scroll-progress aria-hidden="true"></div>
     </header>
     <main id="main"><slot /></main>
     <footer id="profiles" class="site-footer wrap">
