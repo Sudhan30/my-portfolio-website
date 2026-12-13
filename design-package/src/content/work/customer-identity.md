@@ -8,18 +8,13 @@ order: 1
 illustration: identity
 figure: resolve-records
 category: "Data architecture · identity · governance"
-summary: "One golden record turns tens of millions of source records into a customer picture that sales, marketing, and fraud teams share."
+summary: "One golden record turns fragmented source records into a customer picture that sales, marketing, and fraud teams share."
 decision: "Treat matching as a dial with two kinds of mistake, and make deletion part of the same system."
 sourceLabel: "Supplied DE and FDE résumés · professional experience"
 evidenceLabel: "Walmart Global Tech · résumé account"
-evidenceNote: "Organization counts and stakeholder scope are reported in my supplied résumés. They have not been independently audited for this site. The playable figure uses invented companies and contains no real customer data."
+evidenceNote: "This account omits internal figures. The playable figure uses invented companies and contains no real customer data."
 caption: "Invented companies. The strictness setting decides which mistake you make: merging two businesses, or splitting one."
 closing: "Two teams looking at the same customer should see the same customer."
-metrics:
-  - value: "1.8M"
-    label: "distinct organizations"
-  - value: "150+"
-    label: "sales, marketing & fraud stakeholders"
 displayLabel: "Walmart Global Tech · customer identity"
 ---
 
@@ -29,7 +24,7 @@ Northwind Traders Inc. in one system. NORTHWIND TRADERS in another. Northwind Tr
 
 ## One golden record
 
-I built the customer identity foundation that brings those pieces together. Tens of millions of source records resolve into 1.8 million distinct organizations, and more than 150 people across sales, marketing, and fraud work from that shared picture.
+I built the customer identity foundation that brings those pieces together. Sales, marketing, and fraud teams can now work from the same organization record even when the original names and addresses differ.
 
 It is also the base the go-to-market agents stand on.
 

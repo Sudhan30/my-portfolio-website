@@ -2,33 +2,135 @@ export const site = {
   name: 'Sudharsana',
   fullName: 'Sudharsana Rajasekaran',
   role: 'Staff Data Engineer',
-  introduction: 'I build data platforms that help teams agree on who their customers are and how to measure their work. At Walmart Global Tech, my work connects customer identity, attribution and applied AI.',
-  curiosity: 'The part that keeps pulling me in is everything around the model. What should a system remember? When should it reach for a tool, and when should it admit it cannot know? How do you check an answer before someone acts on it? I like making those choices visible, then testing the assumptions behind them.',
-  biography: 'I’m Sudharsana Rajasekaran. I build data and AI systems with one eye on the technical details and the other on the people using them. I enjoy following a problem all the way through: listening, finding the shape of it, building something useful, and learning from what happens next.',
-  career: 'My path has taken me through business intelligence, telecom analytics, data center infrastructure, and B2B platforms. That experience shapes how I approach AI today: with care for the data underneath, the decisions it supports, and the responsibility of running the system. My personal projects give that curiosity more room to roam.',
+  location: 'Bay Area',
+  introduction:
+    'Staff Data Engineer and founding data architect building customer identity systems, data platforms, and AI agents for B2B teams.',
   linkedin: 'https://www.linkedin.com/in/sudharsanarajasekaran/',
   github: 'https://github.com/Sudhan30',
+  reddit: 'https://www.reddit.com/user/sudhan03/',
   blog: 'https://blog.sudharsana.dev',
 };
+
 export const projects = [
   {
     name: 'BabbleScribe',
+    slug: 'babblescribe',
     url: 'https://babblescribe.com/',
-    illustration: 'voice',
-    displayLabel: 'Android app · private voice typing',
-    category: 'Voice typing · privacy · on-device AI',
-    summary: 'Private voice typing for Android. Dictate in any app with a voice keyboard or floating mic. Speech is recognized on the phone, on your own server, or with a service you choose, and polishing can run on the phone. It supports many languages, with no ads, no tracking and no account.',
-    description: 'Private voice typing for Android: dictate in any app, with speech handled on your phone, your own server or a service you choose. No ads, no tracking, no account.',
+    category: 'On-device AI, Privacy',
+    summary:
+      'Privacy-first voice typing for Android. Speech is recognized on-device, on your own server, or with a provider you choose, with optional local polishing, zero ads, and zero tracking.',
+    description:
+      'Private voice typing for Android: dictate in any app, with speech handled on your phone, your own server or a service you choose. No ads, no tracking, no account.',
     linkLabel: 'Visit BabbleScribe',
   },
 ] as const;
-export const careerScale = [
-  { value: '50+', label: 'production pipelines', context: 'Across the B2B data platform' },
-  { value: '1.8M', label: 'distinct organizations', context: 'In the customer golden record' },
-  { value: '$750M+', label: 'order GMV in revenue reporting', context: 'On the B2B data platform' },
+
+export const operatingPrinciples = [
+  {
+    ordinal: '01',
+    title: 'When should two accounts merge?',
+    summary:
+      'A duplicate is easy to spot. A bad merge can quietly mix two companies’ histories. I weighed both risks when I set the matching rules.',
+    href: '/work/customer-identity/',
+    action: 'Adjust the match threshold',
+  },
+  {
+    ordinal: '02',
+    title: 'Which account needs a call?',
+    summary:
+      'A promising account can look quiet when its activity is split across records. I joined those signals before handing them to a sales agent.',
+    href: '/work/gtm-agents/',
+    action: 'Compare the agent’s answers',
+  },
+  {
+    ordinal: '03',
+    title: 'Which partner gets credit?',
+    summary:
+      'One order can follow several referrals. I worked with sales leadership to agree on the credit rule before I built it into reporting.',
+    href: '/work/affiliate-pipeline/',
+    action: 'Change the attribution rule',
+  },
 ] as const;
-export const approach = [
-  { number: '01', title: 'Start with the people.', description: 'I work with the people closest to a problem to understand the decision they need to make. A clear question gives the engineering a purpose.' },
-  { number: '02', title: 'Build the foundation.', description: 'I connect the right data, give it a useful shape, and build a dependable path through the system. That foundation supports the reporting and AI experiences above it.' },
-  { number: '03', title: 'Stay for the hard parts.', description: 'I stay involved after delivery: watching how the system is used, responding when it fails, and turning what we learn into a better next version.' },
+
+export const focusPillars = [
+  {
+    ordinal: '01',
+    title: 'Enterprise Data Platforms',
+    summary:
+      'I run batch and streaming workloads on shared data. Compute scales down after a job finishes, and freshness checks flag late feeds.',
+    tags: ['Ephemeral Compute', 'Cloud Lakehouse', 'Data Governance'],
+    alt: 'Three data streams feed a layered lakehouse and emerge as a chart.',
+  },
+  {
+    ordinal: '02',
+    title: 'Customer 360 & Entity Intelligence',
+    summary:
+      'I connect accounts to their parent companies and subsidiaries. When a record changes or gets deleted, the shared view has to change with it.',
+    tags: ['Entity Resolution', 'Org Hierarchy', 'Privacy & Retention'],
+    alt: 'Account records resolve into an organization hierarchy shared across teams.',
+  },
+  {
+    ordinal: '03',
+    title: 'Grounded Multi-Agent AI',
+    summary:
+      'I limit what agents can retrieve, keep database access read-only, and test answers against the records behind them.',
+    tags: ['Multi-Agent Systems', 'Deterministic Gates', 'Evaluation Loops'],
+    alt: 'AI agents connect source documents and a database to a verified result.',
+  },
+  {
+    ordinal: '04',
+    title: 'Attribution & Trust Architecture',
+    summary:
+      'I use hashed identifiers to match partner events without sharing raw customer details. Teams can trace how an order earned credit.',
+    tags: ['Privacy Hashing', 'Fraud & Trust', 'Attribution Systems'],
+    alt: 'Two partners match hashed keys to attribute an event without exchanging raw records.',
+  },
+] as const;
+
+export const careerHorizon = [
+  {
+    id: 'walmart',
+    company: 'Walmart Global Tech',
+    role: 'Staff Data Engineer',
+    domain: 'Enterprise Data Platforms & Applied AI',
+  },
+  {
+    id: 'google',
+    company: 'Google (Contract)',
+    role: 'Data Engineer',
+    domain: 'Global Infrastructure Pipelines',
+  },
+  {
+    id: 'ericsson',
+    company: 'Ericsson',
+    role: 'Data & ML Analytics',
+    domain: '5G Network & Computer Vision',
+  },
+  {
+    id: 'cognizant',
+    company: 'Cognizant',
+    role: 'BI & Data Consulting',
+    domain: 'Enterprise Reporting & ETL',
+  },
+] as const;
+
+export const credentialsList = [
+  {
+    id: 'gcp',
+    institution: 'Google Cloud',
+    title: 'Google Cloud Certified Professional Data Engineer',
+    subtitle: 'Certification · Google Cloud',
+  },
+  {
+    id: 'utd',
+    institution: 'The University of Texas at Dallas',
+    title: 'M.S. in Business Analytics (Data Science)',
+    subtitle: 'Graduate Degree',
+  },
+  {
+    id: 'anna',
+    institution: 'Anna University',
+    title: 'B.E. in Electronics & Communication Engineering',
+    subtitle: 'Undergraduate Degree',
+  },
 ] as const;

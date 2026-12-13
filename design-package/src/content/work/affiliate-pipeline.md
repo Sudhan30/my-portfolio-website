@@ -12,14 +12,9 @@ summary: "An end-to-end pipeline turned a new acquisition channel into numbers t
 decision: "Agree on what conversion credit means before writing the join."
 sourceLabel: "Supplied DE and FDE résumés · professional experience"
 evidenceLabel: "Walmart Global Tech · résumé account"
-evidenceNote: "Visits and GMV are outcomes reported in my supplied résumés for the pipeline’s first production year. They are not independently verified here, and GMV is not net revenue. Attribution work described below is a related, separate contribution. The playable figure uses an invented journey."
+evidenceNote: "This account omits internal figures. The playable figure uses an invented journey."
 caption: "An invented customer journey. The figure shows the path a click takes, and how the credit rule changes the answer."
 closing: "A number is only useful when everyone reads it the same way."
-metrics:
-  - value: "4.9M"
-    label: "new customer visits · first production year"
-  - value: "$5.4M"
-    label: "GMV · first production year"
 displayLabel: "Walmart Global Tech · acquisition & attribution"
 ---
 
@@ -31,7 +26,7 @@ I designed, built, and deployed the affiliate marketing pipeline end to end, fro
 
 ## What it carried
 
-In its first production year, the channel brought 4.9 million new customer visits and $5.4 million in GMV. Those outcomes are why the pipeline mattered: they let the business judge a channel it had just started paying for.
+The pipeline connected partner referrals to customer visits and orders. The team could see which partners brought in new customers and how those visits translated into sales.
 
 ## The decision: agree on credit first
 

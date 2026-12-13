@@ -12,7 +12,7 @@ summary: "Sales and Marketing agents answer questions about accounts from curate
 decision: "Ground the agents in the shared customer identity before adding anything clever on top."
 sourceLabel: "Supplied FDE résumé · professional experience"
 evidenceLabel: "Walmart Global Tech · résumé account"
-evidenceNote: "This high-level account comes from my supplied FDE résumé. It describes the contribution reported there; it is not an independent evaluation of agent accuracy, adoption, or business impact. Internal implementation details are omitted. The playable figure uses invented accounts."
+evidenceNote: "This account omits internal figures. The playable figure uses invented accounts."
 caption: "Illustrative accounts and signals. The point is the join: every signal reaches the agent through one customer identity."
 closing: "The model was the easy part. Knowing the customer was the work."
 displayLabel: "Walmart Global Tech · applied AI"
@@ -36,4 +36,4 @@ The data work sits underneath and the experience sits on top. The interface turn
 
 ## No new source of truth
 
-These agents run on the same platform as the revenue reporting on more than $750M of order GMV. They did not need a new source of truth. They needed the one the business already had, in a shape a model could use.
+I grounded the agents in the same data the business uses for revenue reporting. The challenge was making that data usable by a model while preserving the definitions people already trusted.
