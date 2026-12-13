@@ -73,7 +73,9 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
             const box = link.getBoundingClientRect();
             return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === link;
           }), `Reddit must be visible and clickable at ${width}px`);
-          assert.equal(await page.locator('h1').innerText(), 'I keep up with AI by building things.');
+          assert.equal(await page.locator('h1').innerText(), 'I build data platforms and the AI systems that run on top of them.');
+          assert.doesNotMatch(await page.locator('#person').innerText(), /Walmart/i);
+          assert.match(await page.locator('#person p').innerText(), /Today, I build agents that use that context to help people make decisions\./);
           assert.deepEqual(await page.locator('#work a').evaluateAll(links => links.map(a => a.getAttribute('href'))),
             ['https://babblescribe.com/', 'https://blog.sudharsana.dev/post/healthforce-snowflake-anthropic-hackathon', 'https://blog.sudharsana.dev/post/hearth-housing-navigator-hackathon']);
           assert.equal(await page.locator('.model input').count(), 4);

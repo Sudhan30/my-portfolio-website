@@ -4,7 +4,7 @@ export const site = {
   role: 'Staff Data Engineer',
   location: 'Bay Area',
   introduction:
-    'Sudharsana Rajasekaran is a Staff Data Engineer at Walmart Global Tech. He builds AI agents, creates open-source Android software and writes about experiments with generative AI at hackathons.',
+    'Sudharsana Rajasekaran is a Staff Data Engineer building enterprise data platforms and AI agents. Explore BabbleScribe and his generative AI hackathon projects.',
   linkedin: 'https://www.linkedin.com/in/sudharsanarajasekaran/',
   github: 'https://github.com/Sudhan30',
   reddit: 'https://www.reddit.com/user/sudhan03/',

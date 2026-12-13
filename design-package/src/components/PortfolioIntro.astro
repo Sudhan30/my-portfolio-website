@@ -9,12 +9,12 @@ import { projects, site } from '../content/site';
 
   <section id="person" class="hero" aria-labelledby="hero-title">
     <div>
-      <div class="role">Staff Data Engineer at Walmart Global Tech</div>
-      <h1 id="hero-title">I keep up with <span class="accent">AI</span> by building things.</h1>
+      <div class="role">{site.role} · Enterprise Data &amp; AI</div>
+      <h1 id="hero-title">I build data platforms and the <span class="accent">AI systems</span> that run on top of them.</h1>
       <p>
-        At Walmart Business, I build AI agents for sales and marketing teams.
-        I also created BabbleScribe, a private voice typing app for Android. Hackathons are
-        where I try new generative AI models with a team and a deadline.
+        I bring together purchase history, product usage and campaign responses
+        so sales and marketing teams can see what their customers need.
+        Today, I build agents that use that context to help people make decisions.
       </p>
       <div class="links">
         <a class="work-link" href="#work">Explore my work <span aria-hidden="true">↓</span></a>
@@ -58,18 +58,19 @@ import { projects, site } from '../content/site';
     <h2 id="about-title">How I learn</h2>
     <div>
       <p>
-        I joined Walmart Business before its first sale. I started as a data scientist, helped
-        build the data platform, and now work on the agents that use it. One question I keep
-        coming back to is how to tell when an answer is wrong.
+        I joined a B2B business before its first sale. I started as a data scientist,
+        helped build the data platform and now work on the agents that use it.
+        One question keeps coming up in my own projects, too. How do I know when an answer is wrong?
       </p>
       <p>
-        Take voice typing. If I say “Tuesday, sorry, Thursday,” I want the app to keep Thursday.
-        If I say “Sorry I’m late,” I want it to leave every word alone. I test BabbleScribe on both kinds of sentences. I also include corrections in Tamil.
+        I created BabbleScribe, a private voice typing app for Android. If I say “Tuesday, sorry,
+        Thursday,” I want it to keep Thursday. If I say “Sorry I’m late,” I want it to leave every
+        word alone. I test both cases, along with spoken corrections in Tamil.
       </p>
       <p>
-        At a hackathon, our team used Gemini to generate a scheduling system. The code fit
-        together, but the schedule put people in two places at once. That’s the part I like
-        writing about, when a demo looks right and a better test changes my mind.
+        Hackathons are where I try new generative AI models with a team and a deadline.
+        For Recall Storm, we asked Gemini to build a scheduling system. The code fit together,
+        but our tests caught it assigning people to two places at once.
       </p>
       <a href={site.blog}>Read my build notes ↗</a>
     </div>
