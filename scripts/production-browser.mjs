@@ -67,6 +67,12 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
         await page.evaluate(()=>document.fonts.ready);
         if (route === '/') {
           await checkFocusLayout(page, width);
+          const reddit = page.locator('header').getByRole('link', { name: 'Reddit' });
+          assert.equal(await reddit.getAttribute('href'), 'https://www.reddit.com/user/sudhan03/');
+          assert.ok(await reddit.evaluate(link => {
+            const box = link.getBoundingClientRect();
+            return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === link;
+          }), `Reddit must be visible and clickable at ${width}px`);
           assert.equal(await page.getByRole('link', { name: 'Try the identity demo' }).getAttribute('href'), '/work/customer-identity/');
           assert.deepEqual(await page.locator('.principle-item a').evaluateAll(links => links.map(a => a.pathname)),
             ['/work/customer-identity/', '/work/gtm-agents/', '/work/affiliate-pipeline/']);
