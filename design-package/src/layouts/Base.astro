@@ -47,7 +47,7 @@ const structuredData = {
     jobTitle: site.role,
     name: site.fullName,
     url: 'https://sudharsana.dev/',
-    sameAs: [site.linkedin, site.github, `${site.blog}/`],
+    sameAs: [site.linkedin, site.github, site.reddit, `${site.blog}/`],
     subjectOf,
   },
 };
@@ -114,7 +114,7 @@ const structuredData = {
       <div class="scroll-progress" data-scroll-progress aria-hidden="true"></div>
     </header>
     <main id="main"><slot /></main>
-    <footer class="site-footer wrap">
+    <footer id="profiles" class="site-footer wrap">
       <a class="wordmark" href="/">{site.fullName}</a>
       <p>Staff Data Engineer · Bay Area</p>
       <div class="site-footer-links">
@@ -124,6 +124,7 @@ const structuredData = {
         <a href="/#credentials">Credentials</a>
         <a href={site.github}>GitHub</a>
         <a href={site.linkedin}>LinkedIn</a>
+        <a href={site.reddit} rel="me">Reddit</a>
       </div>
     </footer>
     <script>

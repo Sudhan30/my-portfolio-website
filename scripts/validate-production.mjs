@@ -14,6 +14,7 @@ const files=await readdir('build',{recursive:true});
 assert.ok(!files.some(path=>path.startsWith('design/') || /\.(pdf|docx)$/.test(path)));
 for(const path of files.filter(path=>path.endsWith('.html'))) {
   const html=await readFile('build/'+path,'utf8');
+  assert.ok(html.includes('href="https://www.reddit.com/user/sudhan03/" rel="me">Reddit</a>'), path);
   assert.doesNotMatch(html,/résumés?|resumes?|follow the evidence|draft for factual|local preview|cloudfunctions\.net|googletagmanager|google-analytics/i);
   if (/^work\/(customer-identity|affiliate-pipeline|gtm-agents)\//.test(path)) {
     const copy = html.replace(/<[^>]+>/g, ' ');
@@ -29,6 +30,7 @@ for(const path of files.filter(path=>path.endsWith('.html'))) {
     const data=JSON.parse(match[2]);assert.equal(data.author.name,'Sudharsana Rajasekaran');
     assert.equal(data.author['@id'],'https://sudharsana.dev/#person');
     assert.ok(data.author.sameAs.includes('https://blog.sudharsana.dev/'));
+    assert.ok(data.author.sameAs.includes('https://www.reddit.com/user/sudhan03/'));
     const app=data.author.subjectOf.find(item=>item['@type']==='SoftwareApplication');
     assert.equal(app.url,'https://babblescribe.com/');assert.equal(app.creator['@id'],data.author['@id']);
     assert.ok(csp.includes(`'sha256-${createHash('sha256').update(match[2]).digest('base64')}'`));

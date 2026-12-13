@@ -7,6 +7,7 @@ export const site = {
     'Staff Data Engineer and founding data architect building customer identity systems, data platforms, and AI agents for B2B teams.',
   linkedin: 'https://www.linkedin.com/in/sudharsanarajasekaran/',
   github: 'https://github.com/Sudhan30',
+  reddit: 'https://www.reddit.com/user/sudhan03/',
   blog: 'https://blog.sudharsana.dev',
 };
 
