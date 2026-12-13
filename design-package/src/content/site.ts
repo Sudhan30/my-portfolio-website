@@ -60,7 +60,7 @@ export const focusPillars = [
     summary:
       'Unifying fragmented account, telemetry, and firmographic signals into a canonical organization hierarchy powering SalesTech and RevOps.',
     tags: ['Entity Resolution', 'Org Hierarchy', 'Privacy & Retention'],
-    alt: 'Three account records connect to one parent company and two subsidiaries.',
+    alt: 'Account records resolve into an organization hierarchy shared across teams.',
   },
   {
     ordinal: '03',
@@ -76,7 +76,7 @@ export const focusPillars = [
     summary:
       'Privacy-preserving hashing across partner boundaries, ML-assisted fraud vetting, and auditable attribution frameworks for MarTech and Risk.',
     tags: ['Privacy Hashing', 'Fraud & Trust', 'Attribution Systems'],
-    alt: 'Two streams pass through a fingerprint shield and merge into a single trail.',
+    alt: 'Two partners match hashed keys to attribute an event without exchanging raw records.',
   },
 ] as const;
 

@@ -1,5 +1,5 @@
 ---
-import { Image } from 'astro:assets';
+import FocusDiagram from '../components/FocusDiagram.astro';
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import ConstellationHero from '../components/ConstellationHero.astro';
@@ -11,13 +11,8 @@ import {
   credentialsList,
 } from '../content/site';
 
-import focusPlatforms from '../assets/focus/platforms.webp';
-import focusIdentity from '../assets/focus/identity.webp';
-import focusAi from '../assets/focus/ai.webp';
-import focusAttribution from '../assets/focus/attribution.webp';
 
 const notes = (await getCollection('notes')).sort((a, b) => a.data.order - b.data.order);
-const focusImages = [focusPlatforms, focusIdentity, focusAi, focusAttribution];
 
 const marqueeItems = [
   'Enterprise Data Platforms',
@@ -72,17 +67,8 @@ const marqueeItems = [
           aria-pressed={idx === 0 ? 'true' : 'false'}
         >
           <div class="focus-panel-media">
-            <Image
-              src={focusImages[idx]}
-              alt={pillar.alt}
-              widths={[800, 1400]}
-              sizes="(max-width: 960px) 100vw, 60vw"
-              format="webp"
-              loading={idx === 0 ? 'eager' : 'lazy'}
-              class="focus-panel-img"
-            />
+            <FocusDiagram index={idx} description={pillar.alt} />
           </div>
-          <div class="focus-panel-scrim" aria-hidden="true"></div>
           <div class="focus-panel-overlay">
             <span class="focus-panel-index mono">{pillar.ordinal}</span>
             <h3 class="focus-panel-title">{pillar.title}</h3>
