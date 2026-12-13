@@ -2,7 +2,7 @@
 import FocusDiagram from '../components/FocusDiagram.astro';
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import ConstellationHero from '../components/ConstellationHero.astro';
+import PortfolioIntro from '../components/PortfolioIntro.astro';
 import {
   site,
   operatingPrinciples,
@@ -11,41 +11,10 @@ import {
   credentialsList,
 } from '../content/site';
 
-
 const notes = (await getCollection('notes')).sort((a, b) => a.data.order - b.data.order);
-
-const marqueeItems = [
-  'Enterprise Data Platforms',
-  'Customer 360 Intelligence',
-  'Grounded Multi-Agent AI',
-  'Ephemeral Cloud Compute',
-  'Privacy-Preserving Attribution',
-  'Deterministic Guardrails',
-];
 ---
 <Base>
-  <ConstellationHero />
-
-  <div class="velocity-marquee" data-velocity-marquee aria-hidden="true">
-    <div class="velocity-track">
-      {[...marqueeItems, ...marqueeItems].map((item) => (
-        <span class="velocity-item">{item}</span>
-      ))}
-    </div>
-  </div>
-
-  <section class="wrap section-space" aria-label="Architecture decisions">
-    <div class="principles-grid">
-      {operatingPrinciples.map((principle) => (
-        <div class="principle-item" data-motion-reveal>
-          <span class="principle-ordinal mono">{principle.ordinal}</span>
-          <h2>{principle.title}</h2>
-          <p>{principle.summary}</p>
-          <a class="text-link" href={principle.href}>{principle.action} <span aria-hidden="true">→</span></a>
-        </div>
-      ))}
-    </div>
-  </section>
+  <PortfolioIntro />
 
   <section id="focus" class="wrap section-space" aria-labelledby="focus-title">
     <div class="section-heading" data-motion-reveal>
@@ -82,6 +51,19 @@ const marqueeItems = [
             </div>
           </div>
         </button>
+      ))}
+    </div>
+  </section>
+
+  <section class="wrap section-space" aria-label="Architecture decisions">
+    <div class="principles-grid">
+      {operatingPrinciples.map((principle) => (
+        <div class="principle-item" data-motion-reveal>
+          <span class="principle-ordinal mono">{principle.ordinal}</span>
+          <h2>{principle.title}</h2>
+          <p>{principle.summary}</p>
+          <a class="text-link" href={principle.href}>{principle.action} <span aria-hidden="true">→</span></a>
+        </div>
       ))}
     </div>
   </section>
@@ -211,7 +193,7 @@ const marqueeItems = [
 
   <section id="connect" class="wrap exec-closing" aria-labelledby="connect-title" data-motion-reveal>
     <h2 id="connect-title">Let’s connect.</h2>
-    <p class="exec-hero-sub">
+    <p class="closing-copy">
       Building a data team from scratch or untangling customer records across systems? I’d be glad to compare notes.
     </p>
     <div class="exec-closing-actions">

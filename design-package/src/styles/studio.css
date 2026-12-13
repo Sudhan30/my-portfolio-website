@@ -40,17 +40,12 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    scroll-padding-top: var(--space-16);
+    scroll-padding-top: var(--space-5);
     overflow-x: clip;
   }
 
   body {
     background-color: var(--bg-canvas);
-    background-image:
-      radial-gradient(65% 50% at 15% 0%, var(--wash-sapphire), transparent 70%),
-      radial-gradient(55% 45% at 88% 8%, var(--wash-sky), transparent 68%),
-      radial-gradient(50% 40% at 52% 28%, var(--wash-gold), transparent 72%);
-    background-repeat: no-repeat;
     color: var(--ink-primary);
     font-family: var(--font-sans);
     font-size: 16px;
@@ -122,7 +117,7 @@
   }
 
   .wrap {
-    width: min(100% - var(--space-16), 1280px);
+    width: min(90%, 1332px);
     margin-inline: auto;
   }
 
@@ -158,22 +153,13 @@
     clip-path: none;
   }
 
-  /* Centered Floating Translucent Glass Pill Nav */
   .site-header {
-    position: fixed;
-    top: var(--space-4);
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 50;
-    width: min(calc(100% - var(--space-8)), 860px);
-    padding: var(--space-2) var(--space-5);
-    background: rgba(255, 255, 255, 0.78);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-pill);
-    box-shadow: var(--rim-highlight), var(--shadow-studio);
-    overflow: hidden;
+    padding-block: 20px;
+    border-bottom: 1px solid var(--border-strong);
+  }
+
+  .site-header .wordmark {
+    font-size: 18px;
   }
 
   .site-header-inner {
@@ -181,20 +167,6 @@
     justify-content: space-between;
     align-items: center;
     gap: var(--space-5);
-  }
-
-  .scroll-progress {
-    position: absolute;
-    left: var(--space-4);
-    right: var(--space-4);
-    bottom: 0;
-    height: 2px;
-    border-radius: var(--radius-pill);
-    background: linear-gradient(90deg, var(--accent-sapphire), var(--accent-sky), var(--accent-gold));
-    transform-origin: left center;
-    transform: scaleX(0);
-    pointer-events: none;
-    will-change: transform;
   }
 
   .wordmark {
@@ -220,7 +192,8 @@
   }
 
   .site-header nav a {
-    font-size: 13px;
+    font-size: 14px;
+    gap: 4px;
     font-weight: 500;
     color: var(--ink-secondary);
     text-decoration: none;
@@ -256,23 +229,6 @@
   .studio-card:hover {
     border-color: var(--border-strong);
     box-shadow: var(--rim-highlight), var(--shadow-studio-lg);
-  }
-
-  /* Frosted Pill */
-  .glass-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-4);
-    background: var(--bg-surface);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-pill);
-    box-shadow: var(--rim-highlight), var(--shadow-studio);
-    font-size: 13px;
-    color: var(--ink-secondary);
-    text-decoration: none;
   }
 
   /* Magnetic CTA & Buttons */
@@ -357,70 +313,9 @@
     text-decoration: underline;
   }
 
-  /* Motion-Ready Primitives */
-  .reveal-mask {
-    overflow: hidden;
-  }
-
-  .reveal-line {
-    display: block;
-    will-change: transform, opacity;
-  }
-
-  .hero-word-mask {
-    display: inline-block;
-    overflow: hidden;
-    vertical-align: bottom;
-    padding-bottom: 0.08em;
-  }
-
-  .hero-word {
-    display: inline-block;
-    will-change: transform, opacity, filter;
-  }
-
   [data-perspective-stage] {
     transform-origin: center top;
     will-change: transform, opacity;
-  }
-
-  /* Scroll-Velocity Kinetic Marquee */
-  .velocity-marquee {
-    position: relative;
-    width: 100%;
-    overflow: hidden;
-    padding-block: var(--space-5);
-    border-block: 1px solid var(--border-subtle);
-    background: rgba(255, 255, 255, 0.5);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
-    mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
-  }
-
-  .velocity-track {
-    display: flex;
-    align-items: center;
-    gap: var(--space-8);
-    width: max-content;
-    will-change: transform;
-  }
-
-  .velocity-item {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-8);
-    font-family: var(--font-mono);
-    font-size: 13px;
-    letter-spacing: 0.02em;
-    color: var(--ink-secondary);
-    white-space: nowrap;
-  }
-
-  .velocity-item::after {
-    content: "·";
-    color: var(--accent-sapphire);
-    font-weight: 600;
   }
 
   .parallax-media {
@@ -538,65 +433,12 @@
     animation: beam-spin 6s linear infinite;
   }
 
-  /* Borderless Monumental Executive Hero */
-  .exec-hero {
-    position: relative;
-    min-height: 92svh;
-    display: flex;
-    align-items: center;
-    padding-block: var(--space-24) var(--space-16);
-    overflow: hidden;
-  }
-
-  .exec-hero-canvas {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 1;
-  }
-
-  .exec-hero-content {
-    position: relative;
-    z-index: 2;
-    max-width: 720px;
-    padding: var(--space-8);
-    background: radial-gradient(
-      ellipse 90% 85% at 35% 50%,
-      rgba(251, 251, 253, 0.88) 0%,
-      rgba(251, 251, 253, 0.6) 60%,
-      transparent 100%
-    );
-    pointer-events: none;
-  }
-
-  .exec-hero-content > * {
-    pointer-events: auto;
-  }
-
-  .exec-hero-sub {
+  .closing-copy {
     margin-top: var(--space-6);
     font-size: clamp(17px, 1.8vw, 21px);
     line-height: 1.5;
     max-width: 52ch;
     color: var(--ink-secondary);
-  }
-
-  .exec-hero-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3);
-    margin-top: var(--space-8);
-  }
-
-  .exec-hero-hint {
-    position: absolute;
-    left: 50%;
-    bottom: var(--space-6);
-    transform: translateX(-50%);
-    z-index: 3;
-    pointer-events: none;
   }
 
   /* Interactive Expanding Editorial Deck (.focus-deck) */
@@ -954,7 +796,7 @@
 
   /* Case Study Pages (/work/[slug]/) */
   .story {
-    padding-top: var(--space-24);
+    padding-top: var(--space-12);
     max-width: 780px;
   }
 
@@ -1137,41 +979,36 @@
     }
   }
 
-  @media (max-width: 800px) {
-    .site-header {
-      width: min(calc(100% - var(--space-4)), 560px);
-      padding: var(--space-1) var(--space-4);
-      border-radius: var(--radius-lg);
+  @media (max-width: 940px) {
+    .site-header-inner, .site-header nav {
+      gap: 14px;
     }
-
-    .site-header-inner {
-      flex-wrap: wrap;
-      gap: 0 var(--space-2);
+    .site-header .wordmark {
+      font-size: 16px;
     }
-
-    .site-header nav {
-      gap: clamp(8px, 3vw, 16px);
-      flex-wrap: wrap;
-    }
-
-    .site-header nav[aria-label="Main navigation"] {
-      order: 1;
-      width: 100%;
-      justify-content: space-between;
-    }
-
-    html {
-      scroll-padding-top: var(--space-24);
+    .site-header nav a {
+      font-size: 13px;
     }
   }
 
-  @media (max-width: 359px) {
-    .site-header .wordmark-dot {
-      display: none;
+  @media (max-width: 800px) {
+    .site-header {
+      padding-block: 12px;
     }
-
+    .site-header-inner {
+      flex-wrap: wrap;
+      gap: 4px 12px;
+    }
+    .site-header .wordmark {
+      width: 100%;
+    }
+    .site-header nav {
+      flex: 1;
+      gap: 8px;
+      justify-content: space-between;
+    }
     .site-header nav a {
-      font-size: 12px;
+      font-size: clamp(11px, 3.15vw, 13px);
     }
   }
 
@@ -1182,14 +1019,6 @@
 
     .section-space {
       margin-top: var(--space-16);
-    }
-
-    .exec-hero {
-      padding-block: var(--space-24) var(--space-12);
-    }
-
-    .exec-hero-content {
-      padding: var(--space-4);
     }
 
     .section-heading {
