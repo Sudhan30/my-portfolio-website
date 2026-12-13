@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
-import { chromium, firefox, webkit } from '../design-package/node_modules/@playwright/test/index.mjs';
+import { chromium, firefox, webkit, expect } from '../design-package/node_modules/@playwright/test/index.mjs';
 import AxeBuilder from '../design-package/node_modules/@axe-core/playwright/dist/index.mjs';
 import { checkPlayables } from '../design-package/scripts/playable-checks.mjs';
 
@@ -152,6 +152,11 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
     await nojs.getByRole('link', { name: 'Explore my work' }).click();
     assert.equal(new URL(nojs.url()).hash, '#work');
     assert.equal(await nojs.getByRole('heading', { name: 'Selected work' }).isVisible(), true);
+    // The hash changes before native smooth scrolling finishes in WebKit.
+    await expect.poll(() => nojs.locator('#work').evaluate(section => {
+      const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+      return Math.abs(section.getBoundingClientRect().top - padding);
+    })).toBeLessThan(2);
     await nojs.locator('footer a[href="/#focus"]').click();
     assert.equal(new URL(nojs.url()).hash, '#focus');
     assert.equal(await nojs.getByRole('heading', { name: 'Engineering focus' }).isVisible(), true);
