@@ -25,11 +25,11 @@ const rows = [78, 137, 196];
     <g>
       {rows.map((y,i) => (
         <g transform={`translate(0 ${y})`}>
-          <path d="M131 0 H230" stroke-dasharray="4 5" />
+          <path class="trace-in" pathLength="1" d="M131 0 H230" stroke-dasharray=".05 .05" />
           {[0,1,2,3,4].map(n => <rect x={48+n*16} y="-6" width="11" height="12" fill={n===i+1 ? accent : '#24364f'} stroke={accent}/>)}
         </g>
       ))}
-      <path d="M360 90 H396 Q414 90 414 108 V119 Q414 137 432 137 H454" stroke={accent}/>
+      <path class="trace-out" pathLength="1" d="M360 90 H396 Q414 90 414 108 V119 Q414 137 432 137 H454" stroke={accent}/>
       {[196,137,78].map((y,i) => (
         <g transform={`translate(300 ${y})`} stroke={accent}>
           <path d="M-88 0 V10 L0 45 L88 10 V0" fill="#1e344e"/>
@@ -46,7 +46,7 @@ const rows = [78, 137, 196];
     <g>
       {rows.map(y => (
         <g>
-          <path d={`M136 ${y} C190 ${y} 179 137 236 137`}/>
+          <path class="trace-in" pathLength="1" d={`M136 ${y} C190 ${y} 179 137 236 137`}/>
           <rect x="46" y={y-18} width="90" height="36" rx="5" fill="#142439"/>
           <circle cx="63" cy={y} r="6" stroke={accent}/>
           <path d={`M80 ${y-4} h40 M80 ${y+5} h24`}/>
@@ -57,14 +57,14 @@ const rows = [78, 137, 196];
         <rect x="270" y="47" width="60" height="42" rx="6" fill="#1c403f"/>
         <path d="M284 60 H316 M284 69 H316 M284 78 H301"/>
         {[243,300,357].map(x => <rect x={x-19} y="169" width="38" height="38" rx="5" fill="#20363c"/>)}
-        <path d="M330 68 H400 Q420 68 420 88 V177 Q420 197 440 197 H480 M420 137 H480 M420 82 H480"/>
+        <path class="trace-out" pathLength="1" d="M330 68 H400 Q420 68 420 88 V177 Q420 197 440 197 H480 M420 137 H480 M420 82 H480"/>
       </g>
       {[82,137,197].map(y => <g><circle cx="493" cy={y} r="12" fill="#1d3441" stroke={accent}/><path d={`M515 ${y-4} h33 M515 ${y+4} h21`}/></g>)}
     </g>
   )}
   {index === 2 && (
     <g>
-      <path d="M128 85 C190 85 190 137 222 137 M128 190 C190 190 190 137 222 137 M378 137 H465" stroke-dasharray="5 5"/>
+      <path class="trace-in" pathLength="1" d="M128 85 C190 85 190 137 222 137 M128 190 C190 190 190 137 222 137 M378 137 H465" stroke-dasharray=".015 .015"/>
       <path d="M59 48 H110 L126 64 V122 H59 Z M110 48 V64 H126 M73 76 H110 M73 89 H110 M73 102 H95" fill="#19263c"/>
       <path d="M59 166 V208 C59 229 126 229 126 208 V166 M59 187 C59 208 126 208 126 187" fill="#19263c"/>
       <ellipse cx="92.5" cy="166" rx="33.5" ry="14" fill="#263652"/>
@@ -88,10 +88,10 @@ const rows = [78, 137, 196];
             <path d={`M${234+i*6} -15 v30`} stroke-width={w} stroke={accent}/>)}
         </g>
       ))}
-      <path d="M383 88 H407 Q425 88 425 106 V168 Q425 186 407 186 H383 M425 137 H469" stroke={accent}/>
+      <path class="trace-in" pathLength="1" d="M383 88 H407 Q425 88 425 106 V168 Q425 186 407 186 H383 M425 137 H469" stroke={accent}/>
       <circle cx="425" cy="137" r="4" fill={accent} stroke="none"/>
       <circle cx="505" cy="137" r="36" stroke={accent} fill="#302c2b"/>
-      <path d="M490 137 l10 10 20 -22" stroke-width="3" stroke={accent}/>
+      <path class="trace-out" pathLength="1" d="M490 137 l10 10 20 -22" stroke-width="3" stroke={accent}/>
     </g>
   )}
   <g class="diagram-labels" text-anchor="middle" fill="#c5d1e1" stroke="none" font-size="17" font-family="monospace">

@@ -129,7 +129,7 @@ function initVelocityMarquee(reduced: boolean): void {
 
     const anim = track.animate(
       [{ transform: 'translateX(0%)' }, { transform: 'translateX(-50%)' }],
-      { duration: 28000, iterations: Infinity, easing: 'linear' },
+      { duration: 52000, iterations: Infinity, easing: 'linear' },
     );
 
     let lastScrollY = window.scrollY;
@@ -153,7 +153,7 @@ function initVelocityMarquee(reduced: boolean): void {
       () => {
         const delta = Math.abs(window.scrollY - lastScrollY);
         lastScrollY = window.scrollY;
-        boost = Math.min(3.5, boost + delta * 0.04);
+        boost = Math.min(0.65, boost + delta * 0.008);
         anim.playbackRate = 1 + boost;
         if (!rafId) rafId = requestAnimationFrame(decay);
       },
@@ -170,28 +170,21 @@ function initVelocityMarquee(reduced: boolean): void {
   });
 }
 
-function initFocusDeck(reduced: boolean): void {
+function initFocusDeck(): void {
   const deck = document.querySelector<HTMLElement>('[data-focus-deck]');
   if (!deck) return;
 
   const panels = Array.from(deck.querySelectorAll<HTMLButtonElement>('[data-focus-panel]'));
   if (!panels.length) return;
 
-  let activeIdx = Math.max(
-    0,
-    panels.findIndex((p) => p.getAttribute('data-active') === 'true'),
-  );
-  let userInteracted = false;
-  let visible = false;
   const canHover =
     typeof window !== 'undefined' &&
     window.matchMedia?.('(hover: hover)').matches;
 
   const selectPanel = (nextIdx: number) => {
     const normalized = ((nextIdx % panels.length) + panels.length) % panels.length;
-    activeIdx = normalized;
     panels.forEach((panel, idx) => {
-      const active = idx === activeIdx;
+      const active = idx === normalized;
       panel.setAttribute('data-active', String(active));
       panel.setAttribute('aria-pressed', String(active));
     });
@@ -199,13 +192,11 @@ function initFocusDeck(reduced: boolean): void {
 
   panels.forEach((panel, idx) => {
     panel.addEventListener('click', () => {
-      userInteracted = true;
       selectPanel(idx);
     });
 
     if (canHover) {
       panel.addEventListener('pointerenter', () => {
-        userInteracted = true;
         selectPanel(idx);
       });
     }
@@ -219,31 +210,10 @@ function initFocusDeck(reduced: boolean): void {
       else if (e.key === 'End') next = panels.length - 1;
       else return;
       e.preventDefault();
-      userInteracted = true;
       panels[next].focus();
       selectPanel(next);
     });
   });
-
-  deck.addEventListener('focusin', () => {
-    userInteracted = true;
-  });
-
-  if (!reduced) {
-    const io = new IntersectionObserver(
-      (entries) => {
-        visible = entries.some((entry) => entry.isIntersecting);
-      },
-      { threshold: 0.25 },
-    );
-    io.observe(deck);
-
-    window.setInterval(() => {
-      if (visible && !userInteracted) {
-        selectPanel((activeIdx + 1) % panels.length);
-      }
-    }, 6500);
-  }
 }
 
 function initScrollParallax(reduced: boolean): void {
@@ -374,7 +344,7 @@ function bootstrap(): void {
   initKineticHero(reduced);
   initPerspectiveStageUnfold(reduced);
   initVelocityMarquee(reduced);
-  initFocusDeck(reduced);
+  initFocusDeck();
   initScrollParallax(reduced);
   initInViewReveals(reduced);
   initSpotlightAndTilt(reduced);

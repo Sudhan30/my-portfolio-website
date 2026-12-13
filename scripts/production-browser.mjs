@@ -67,6 +67,9 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
         await page.evaluate(()=>document.fonts.ready);
         if (route === '/') {
           await checkFocusLayout(page, width);
+          assert.equal(await page.getByRole('link', { name: 'Try the identity demo' }).getAttribute('href'), '/work/customer-identity/');
+          assert.deepEqual(await page.locator('.principle-item a').evaluateAll(links => links.map(a => a.pathname)),
+            ['/work/customer-identity/', '/work/gtm-agents/', '/work/affiliate-pipeline/']);
           if (width === 390) {
             assert.equal(await page.locator('h1').textContent(), 'Sudharsana Rajasekaran');
             const action = page.getByRole('link', { name: 'Explore focus areas' });
@@ -114,8 +117,13 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
         if (event.target === panel && event.propertyName === 'flex-grow') window.__focusTransitionRan = true;
       });
     });
+    await movingPanels.nth(1).evaluate(panel => {
+      panel.addEventListener('animationstart', event => {
+        if (event.animationName === 'trace-route') window.__routeTraced = true;
+      });
+    });
     await p.keyboard.press('ArrowRight');
-    await p.waitForFunction(() => window.__focusTransitionRan, undefined, { timeout: 5000 });
+    await p.waitForFunction(() => window.__focusTransitionRan && window.__routeTraced, undefined, { timeout: 5000 });
     await p.waitForFunction(() => (
       [...document.querySelectorAll('[data-focus-panel]')].every((panel) => (
         panel.getAnimations({ subtree: true }).every((animation) => animation.playState !== 'running')
