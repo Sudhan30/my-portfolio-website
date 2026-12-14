@@ -65,6 +65,14 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
       for(const route of [959,960].includes(width) ? ['/'] : routes){
         const response=await page.goto(base+route);assert.equal(response.status(),200,route);
         await page.evaluate(()=>document.fonts.ready);
+        if (route === '/work/gtm-agents/') {
+          await page.waitForSelector('.play[data-enhanced=true]');
+          const answer = page.locator('[data-answer="0"]');
+          assert.equal(await answer.textContent(), 'Nothing to report');
+          await page.getByRole('radio', {name: 'Shared account'}).check();
+          assert.equal(await answer.textContent(), 'Northwind Traders');
+          assert.equal(await page.locator('.story-resource').getAttribute('href'), '/work/customer-identity/');
+        }
         if (route === '/') {
           await checkFocusLayout(page, width);
           const reddit = page.locator('header').getByRole('link', { name: 'Reddit' });
@@ -101,6 +109,12 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
             const link = await action.boundingBox();
             assert.ok(link && link.y >= 0 && link.y + link.height <= 844, 'Work link visible on first phone screen');
           }
+          const marks = page.locator('#credentials .credential-logo');
+          await expect(marks).toHaveCount(3);
+          await marks.first().scrollIntoViewIfNeeded();
+          await expect.poll(() => marks.evaluateAll(images =>
+            images.every(img => img.complete && img.naturalWidth > 0)
+          )).toBe(true);
         }
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),`${width} ${route}: overflow`);
         assert.equal(await page.locator('h1').count(),1);item.layouts++;

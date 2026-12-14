@@ -34,7 +34,6 @@ const { story, prevStory, nextStory } = Astro.props;
 const { Content } = await render(story);
 
 const figures = {
-  'ask-account': AskAccount,
   'resolve-records': ResolveRecords,
   'follow-click': FollowClick,
   'decide-answer': DecideAnswer,
@@ -43,28 +42,34 @@ const figures = {
   'fresh-vote': FreshVote,
 } as const;
 
-const Figure = story.data.figure ? figures[story.data.figure] : undefined;
-const scopeLabel = story.data.group === 'professional' ? 'Walmart Global Tech' : 'Independent build';
+const Figure = story.data.figure && story.data.figure !== 'ask-account' ? figures[story.data.figure] : undefined;
+const resource = story.data.figure === 'ask-account' ? '/work/customer-identity/' : story.data.source;
+const scopeLabel = story.data.group === 'professional' ? 'Enterprise engineering' : 'Independent build';
 ---
 <Base title={`${story.data.title} | ${site.fullName}`} description={story.data.subtitle}>
   <article class="story wrap">
-    <nav class="story-breadcrumb" aria-label="Breadcrumb">
-      <a href="/#focus">Focus</a>
-      <span aria-hidden="true">/</span>
-      <span>{story.data.title}</span>
-    </nav>
-
-    <header class="story-header">
-      <p class="bento-kicker mono">{scopeLabel} · {story.data.category.replace(/ · /g, ', ')}</p>
-      <h1>{story.data.title}</h1>
-      <p class="large-prose">{story.data.subtitle}</p>
-      <p class="small-note">
-        <a href="/#connect" rel="author">{site.fullName}</a> · {story.data.displayLabel}
-      </p>
-      <p class="case-decision">{story.data.decision}</p>
-    </header>
-
-    {Figure && <Figure />}
+    <a class="story-back" href="/#work">← Selected work</a>
+    {story.data.figure === 'ask-account' ? (
+      <AskAccount>
+        <header class="story-header">
+          <p class="story-type">{story.data.category}</p>
+          <h1>The buyer <span>the agent missed</span></h1>
+          <p class="story-deck">{story.data.subtitle}</p>
+        </header>
+      </AskAccount>
+    ) : (
+      <>
+        <header class="story-header story-overview">
+          <div>
+            <p class="story-type">{scopeLabel}</p>
+            <h1>{story.data.title}</h1>
+            <p class="story-deck">{story.data.subtitle}</p>
+          </div>
+          <p class="case-decision">{story.data.decision}</p>
+        </header>
+        {Figure && <Figure />}
+      </>
+    )}
 
     {story.data.metrics.length > 0 && (
       <dl class="story-metrics glass-card">
@@ -79,25 +84,25 @@ const scopeLabel = story.data.group === 'professional' ? 'Walmart Global Tech' :
 
     <div class="story-body">
       <Content />
-      {story.data.source && (
-        <a class="text-link story-resource" href={story.data.source}>
-          {story.data.sourceLabel} ↗
+      {resource && (
+        <a class="text-link story-resource" href={resource}>
+          {story.data.sourceLabel} {resource.startsWith('/') ? '→' : '↗'}
         </a>
       )}
     </div>
 
     <div class="story-end">
       <p>{story.data.closing}</p>
-      <a class="magnetic-cta secondary" href="/#focus">Back to engineering focus</a>
+      <a class="magnetic-cta secondary" href="/#work">Explore more work</a>
     </div>
 
     <nav class="story-nav" aria-label="Adjacent systems">
-      <a class="story-nav-link glass-card" href={`/work/${prevStory.id}/`}>
-        <span class="small-note mono">← Previous system</span>
+      <a class="story-nav-link" href={`/work/${prevStory.id}/`}>
+        <span class="small-note mono">← Previous story</span>
         <span class="bento-kicker">{prevStory.data.title}</span>
       </a>
-      <a class="story-nav-link story-nav-link--next glass-card" href={`/work/${nextStory.id}/`}>
-        <span class="small-note mono">Next system →</span>
+      <a class="story-nav-link story-nav-link--next" href={`/work/${nextStory.id}/`}>
+        <span class="small-note mono">Next story →</span>
         <span class="bento-kicker">{nextStory.data.title}</span>
       </a>
     </nav>

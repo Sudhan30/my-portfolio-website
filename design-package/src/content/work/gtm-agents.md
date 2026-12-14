@@ -1,39 +1,37 @@
 ---
-title: "Agents that know which customer they are talking about"
-subtitle: "Sales and Marketing agents built on the customer data the business already trusts."
+title: "The buyer the agent missed"
+subtitle: "Northwind checked pricing, requested a demo and placed a larger order. When the seller asked who to call, the agent left Northwind off the list."
 date: "2026-10-02"
 status: draft
 group: professional
 order: 3
 illustration: agents
 figure: ask-account
-category: "Applied AI · technical discovery · delivery"
-summary: "Sales and Marketing agents answer questions about accounts from curated customer signals, joined through one shared customer identity."
-decision: "Ground the agents in the shared customer identity before adding anything clever on top."
-sourceLabel: "Supplied FDE résumé · professional experience"
-evidenceLabel: "Walmart Global Tech · résumé account"
-evidenceNote: "This account omits internal figures. The playable figure uses invented accounts."
-caption: "Illustrative accounts and signals. The point is the join: every signal reaches the agent through one customer identity."
-closing: "The model was the easy part. Knowing the customer was the work."
-displayLabel: "Walmart Global Tech · applied AI"
+category: "Enterprise AI"
+summary: "A sales agent finds a buyer when it can connect pricing visits, a demo request and a larger order to the same company."
+decision: "I linked account activity before the agent saw it, using the same definitions as our revenue reports."
+sourceLabel: "Explore the account matching demo"
+evidenceLabel: "Enterprise engineering"
+evidenceNote: "The demo uses fictional accounts and buying signals."
+caption: "The example uses fictional accounts and buying signals."
+closing: "A seller should be able to ask “Why this company?” and get an answer they can check."
+displayLabel: "Enterprise AI"
 ---
 
-## The question behind the question
+## How a buyer disappears
 
-A seller rarely needs more data. They need a next step: which account is warming up, who has gone quiet, what to say first.
+Suppose a company visits the pricing page under its trading name. Someone requests a demo under the legal name. A branch places a larger order under a local account.
 
-I built Sales and Marketing agents that take those questions in plain language and answer them from the business’s own customer behavior, intent, and engagement data.
+A seller would want to know all of that before picking up the phone. But if the agent checks each record separately, none shows enough activity to make the call list.
 
-## The decision: start from the identity
+## What I changed
 
-The tempting version hands raw events to a model and lets it sort them out. I went the other way. The signals are curated first, then joined through the shared customer identity in the next story.
+I built sales and marketing agents that answer questions about accounts. The most important decision came before the model received a question. I connected activity to the organization it belonged to, using the same account definitions we used for revenue reporting.
 
-That join is the difference between a useful answer and a confident miss. If one organization lives in three records, its intent splits three ways and no single record looks interesting. Play “Without a shared identity” above to watch the agent walk straight past the account that matters.
+There’s a risk in going too far. A similar name can belong to a different business. That’s why I wanted sellers to see the activity behind each recommendation and check it for themselves.
 
-## Built for the person using it
+## What the seller can do next
 
-The data work sits underneath and the experience sits on top. The interface turns business context into something a seller can use in the middle of a working day.
+“Call Northwind” leaves the seller to figure out why. “Northwind asked for a demo after checking pricing” gives them a reason to reach out and a way to open the conversation.
 
-## No new source of truth
-
-I grounded the agents in the same data the business uses for revenue reporting. The challenge was making that data usable by a model while preserving the definitions people already trusted.
+Marketing needs a different answer. When the question is who might be drifting away, the marketing agent looks for slowing orders, unopened emails and an approaching renewal.
