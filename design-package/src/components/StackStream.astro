@@ -1,4 +1,5 @@
 ---
+import speech from '../content/notes/babblescribe-how-it-works.json';
 import health from '../content/notes/healthforce.json';
 import hearth from '../content/notes/hearth.json';
 
@@ -16,13 +17,15 @@ type Skill = readonly [name: string, icon: keyof typeof symbols, example?: strin
 const platform = '/work/data-platform/';
 const rows = [
   [
+    ['Apache Spark', 'cluster'],
+    ['Kafka', 'branch'],
+    ['Structured Streaming', 'branch'],
+    ['CRM integration', 'cloud'],
     ['Python', 'code', health.url],
     ['Scala', 'code'],
     ['Java', 'code'],
     ['SQL', 'query', health.url],
-    ['Apache Spark', 'cluster'],
     ['PySpark', 'code'],
-    ['Kafka', 'branch'],
     ['Airflow', 'branch', platform],
     ['Apache Beam', 'branch'],
     ['Flink', 'cluster'],
@@ -36,10 +39,13 @@ const rows = [
     ['PostgreSQL', 'storage', platform],
     ['MySQL', 'storage'],
     ['MongoDB', 'storage'],
+    ['Snowflake', 'storage', health.url],
+    ['Android', 'code', speech.url],
   ],
   [
-    ['LangGraph', 'branch', '/work/gtm-agents/'],
+    ['LLM evaluation', 'rules'],
     ['MCP', 'branch', hearth.url],
+    ['LangGraph', 'branch', '/work/gtm-agents/'],
     ['Langfuse', 'rules'],
     ['BigQuery', 'query', hearth.url],
     ['Vertex AI', 'cloud', hearth.url],
@@ -52,6 +58,7 @@ const rows = [
     ['Cloud Composer', 'cloud'],
     ['Docker', 'cluster'],
     ['Kubernetes', 'cluster', platform],
+    ['K3s', 'cluster', platform],
     ['Prometheus', 'chart'],
     ['Grafana', 'chart'],
     ['OpenTelemetry', 'chart'],

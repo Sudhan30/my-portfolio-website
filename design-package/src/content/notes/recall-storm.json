@@ -1,5 +1,5 @@
 {
-  "title": "Recall Storm: 646,825 tokens, 911 files, one generation",
+  "title": "Recall Storm and the limits of generated code",
   "date": "2026-10-25",
   "summary": "We gave Gemini a retail recall problem, then tested its schedule against staffing constraints it had missed.",
   "url": "https://blog.sudharsana.dev/post/recall-storm-gemini-hackathon",

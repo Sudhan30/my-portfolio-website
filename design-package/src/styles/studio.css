@@ -433,14 +433,6 @@
     animation: beam-spin 6s linear infinite;
   }
 
-  .closing-copy {
-    margin-top: var(--space-6);
-    font-size: clamp(17px, 1.8vw, 21px);
-    line-height: 1.5;
-    max-width: 52ch;
-    color: var(--ink-secondary);
-  }
-
   /* Interactive Expanding Editorial Deck (.focus-deck) */
   .focus-deck {
     display: flex;
@@ -532,14 +524,6 @@
     z-index: 2;
   }
 
-  .focus-panel-index {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    font-weight: 600;
-    color: rgba(226, 232, 240, 0.78);
-    letter-spacing: 0.06em;
-  }
-
   .focus-panel-title {
     font-size: clamp(20px, 2vw, 28px);
     font-weight: 600;
@@ -606,14 +590,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-  }
-
-  .principle-ordinal {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--accent-sapphire);
-    letter-spacing: 0.06em;
   }
 
   .principle-item h3 {
@@ -713,16 +689,9 @@
     border-color: var(--border-strong);
   }
 
-  .note time {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--ink-muted);
-    font-variant-numeric: tabular-nums;
-  }
-
   .note h3 {
     font-size: 19px;
-    margin-block: var(--space-3);
+    margin-bottom: var(--space-3);
   }
 
   .note h3 a {
@@ -773,6 +742,40 @@
     margin-top: var(--space-6);
     font-size: 14px;
     color: var(--ink-muted);
+  }
+
+  .distinctions {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: baseline;
+    gap: 16px 28px;
+    margin-top: 28px;
+  }
+
+  .distinctions h3 { font-size: 15px; }
+  .distinctions ul {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .distinctions li {
+    font-size: 13px;
+    color: var(--ink-secondary);
+    padding: 6px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 16px;
+    background: var(--bg-solid);
+  }
+
+  .distinctions a { color: #204fc7; text-decoration: none; }
+  .distinctions a:hover { text-decoration: underline; }
+
+  @media (max-width: 740px) {
+    .distinctions { grid-template-columns: 1fr; gap: 12px; }
   }
 
   /* Executive Closing Band */

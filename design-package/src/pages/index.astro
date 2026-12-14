@@ -10,6 +10,8 @@ import {
   focusPillars,
   careerHorizon,
   credentialsList,
+  recognition,
+  publications,
 } from '../content/site';
 
 const notes = (await getCollection('notes')).sort((a, b) => a.data.order - b.data.order);
@@ -23,7 +25,7 @@ const notes = (await getCollection('notes')).sort((a, b) => a.data.order - b.dat
         <h2 id="focus-title">Engineering focus</h2>
       </div>
       <p>
-        What an agent can look up, how I check the answer and which data stays private.
+        I stay responsible for what happens after launch, from a missed event to an agent’s answer.
       </p>
     </div>
 
@@ -40,7 +42,6 @@ const notes = (await getCollection('notes')).sort((a, b) => a.data.order - b.dat
             <FocusDiagram index={pillar.diagram} description={pillar.alt} />
           </div>
           <div class="focus-panel-overlay">
-            <span class="focus-panel-index mono">{pillar.ordinal}</span>
             <h3 class="focus-panel-title">{pillar.title}</h3>
             <div class="focus-panel-detail">
               <p class="focus-panel-desc">{pillar.summary}</p>
@@ -61,10 +62,11 @@ const notes = (await getCollection('notes')).sort((a, b) => a.data.order - b.dat
     <div class="principles-grid">
       {operatingPrinciples.map((principle) => (
         <div class="principle-item" data-motion-reveal>
-          <span class="principle-ordinal mono">{principle.ordinal}</span>
           <h3>{principle.title}</h3>
           <p>{principle.summary}</p>
-          <a class="text-link" href={principle.href}>{principle.action} <span aria-hidden="true">→</span></a>
+          {'href' in principle && (
+            <a class="text-link" href={principle.href}>{principle.action} <span aria-hidden="true">→</span></a>
+          )}
         </div>
       ))}
     </div>
@@ -82,14 +84,6 @@ const notes = (await getCollection('notes')).sort((a, b) => a.data.order - b.dat
     <div class="notes-grid">
       {notes.map(({ data: note }) => (
         <article class="note glass-card">
-          <time datetime={note.date}>
-            {new Date(note.date + 'T00:00:00Z').toLocaleDateString('en-US', {
-              month: 'short',
-              day: 'numeric',
-              year: 'numeric',
-              timeZone: 'UTC',
-            })}
-          </time>
           <h3>
             <a href={note.url} target="_blank" rel="noopener noreferrer">
               {note.title} <span aria-hidden="true">↗</span>
@@ -106,7 +100,7 @@ const notes = (await getCollection('notes')).sort((a, b) => a.data.order - b.dat
       <div>
         <h2 id="horizon-title">Background</h2>
       </div>
-      <p>I started in consulting in Chennai. A master’s at UT Dallas brought me to Texas, where I worked on computer vision for telecom networks.</p>
+      <p>My work has taken me from enterprise data warehouses to network planning, data center operations and applied AI.</p>
     </div>
 
     <div class="exec-horizon">
@@ -157,7 +151,6 @@ const notes = (await getCollection('notes')).sort((a, b) => a.data.order - b.dat
       <div>
         <h2 id="credentials-title">Credentials &amp; education</h2>
       </div>
-      <p>Cloud data engineering certification and academic foundation in analytics and engineering.</p>
     </div>
 
     <div class="credentials-grid">
@@ -193,13 +186,24 @@ const notes = (await getCollection('notes')).sort((a, b) => a.data.order - b.dat
         </article>
       ))}
     </div>
+    <div class="distinctions">
+      <h3>Awards</h3>
+      <ul>
+        {recognition.map(item => (
+          <li>{item.href ? <a href={item.href}>{item.label} ↗</a> : item.label}</li>
+        ))}
+      </ul>
+      <h3>Publications</h3>
+      <ul>
+        {publications.map(item => (
+          <li><a href={item.href}>{item.label} ↗</a></li>
+        ))}
+      </ul>
+    </div>
   </section>
 
   <section id="connect" class="wrap exec-closing" aria-labelledby="connect-title" data-motion-reveal>
-    <h2 id="connect-title">Let’s connect.</h2>
-    <p class="closing-copy">
-      Putting together a hackathon team or building an AI product? Tell me what you’re trying to make.
-    </p>
+    <h2 id="connect-title">Building a data platform or putting AI into production? Let’s talk.</h2>
     <div class="exec-closing-actions">
       <a class="magnetic-cta primary" href={site.linkedin}>Connect on LinkedIn ↗</a>
       <a class="magnetic-cta secondary" href={site.github}>GitHub ↗</a>

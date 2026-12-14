@@ -32,8 +32,8 @@ async function checkFocusLayout(page, width) {
         problems.push(`${name}: panel does not fill the deck`);
       }
       const selector = mobile || panel.getAttribute('aria-pressed') === 'true'
-        ? '.focus-panel-index, .focus-panel-title, .focus-panel-desc, .focus-tag'
-        : '.focus-panel-index, .focus-panel-title';
+        ? '.focus-panel-title, .focus-panel-desc, .focus-tag'
+        : '.focus-panel-title';
       for (const text of panel.querySelectorAll(selector)) {
         const range = document.createRange();
         range.selectNodeContents(text);
@@ -77,18 +77,24 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
           assert.doesNotMatch(await page.locator('#person').innerText(), /Walmart/i);
           assert.match(await page.locator('#person p').innerText(), /Today, I build agents that use that context to help people make decisions\./);
           assert.deepEqual(await page.locator('#work a').evaluateAll(links => links.map(a => a.getAttribute('href'))),
-            ['https://babblescribe.com/', 'https://blog.sudharsana.dev/post/healthforce-snowflake-anthropic-hackathon', 'https://blog.sudharsana.dev/post/hearth-housing-navigator-hackathon']);
+            ['/work/gtm-agents/', 'https://blog.sudharsana.dev/post/healthforce-snowflake-anthropic-hackathon',
+             'https://blog.sudharsana.dev/post/hearth-housing-navigator-hackathon', 'https://babblescribe.com/']);
           assert.equal(await page.locator('.model input').count(), 4);
           assert.equal(await page.locator('.model img:visible').count(), 1);
           const stack = await page.locator('#stack .tool:visible').allTextContents();
-          assert.equal(new Set(stack).size, 40);
+          assert.equal(new Set(stack).size, 46);
+          assert.deepEqual(stack.slice(0, 4), ['Apache Spark', 'Kafka', 'Structured Streaming', 'CRM integration']);
+          assert.deepEqual(stack.slice(24, 26).map(x => x.replace('↗', '').trim()), ['LLM evaluation', 'MCP']);
+          assert.equal(await page.locator('.distinctions a[href^="https://doi.org/"]').count(), 2);
+          assert.match(await page.locator('#background').innerText(), /Data Scientist → Senior Data Engineer → Staff Data Engineer/);
+          assert.doesNotMatch(await page.locator('main').innerText(), /\b\d/);
           for (const skill of ['Python', 'Scala', 'Apache Spark', 'LangGraph', 'MCP', 'Langfuse', 'Vertex AI']) {
             assert.ok(stack.some(label => label.includes(skill)), skill);
           }
-          assert.equal(await page.locator('#stack a:visible').count(), 11);
+          assert.equal(await page.locator('#stack a:visible').count(), 14);
           assert.equal(await page.locator('#stack').evaluate(el => el.getAnimations({ subtree: true }).length), 0);
           assert.deepEqual(await page.locator('.principle-item a').evaluateAll(links => links.map(a => a.pathname)),
-            ['/work/affiliate-pipeline/', '/work/gtm-agents/', '/work/data-platform/']);
+            ['/work/affiliate-pipeline/']);
           if (width === 390) {
             const action = page.getByRole('link', { name: 'Explore my work' });
             assert.equal(await action.getAttribute('href'), '#work');
@@ -160,7 +166,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
     }
     assert.equal(await p.locator('#stack .track').evaluateAll(rows => rows.filter(row => row.getAnimations().length).length), 2);
     await p.locator('#stack input').check();
-    assert.equal(await p.locator('#stack .tool:visible').count(), 40);
+    assert.equal(await p.locator('#stack .tool:visible').count(), 46);
     await expect.poll(() => p.locator('#stack').evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
     item.checks.push('model views and pausable stack links');
     await animated.close();

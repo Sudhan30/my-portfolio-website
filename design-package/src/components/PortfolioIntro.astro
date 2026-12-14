@@ -12,9 +12,8 @@ import { projects, site } from '../content/site';
       <div class="role">{site.role} · Enterprise Data &amp; AI</div>
       <h1 id="hero-title">I build data platforms and the <span class="accent">AI systems</span> that run on top of them.</h1>
       <p>
-        I’ve built data warehouses for Fortune 500 companies, supported data center operations,
-        and used geospatial analysis to plan 5G networks. My work in B2B commerce spans
-        customer identity, revenue attribution, and fraud prevention.
+        I joined a new commerce business before it had revenue and built its first data pipelines.
+        My work spans customer identity, revenue attribution and fraud prevention.
         Today, I build agents that use that context to help people make decisions.
       </p>
       <div class="links">
@@ -27,51 +26,62 @@ import { projects, site } from '../content/site';
 
   <section id="work" aria-labelledby="work-title">
     <h2 id="work-title">Selected work</h2>
+    <a class="lead-story" href="/work/gtm-agents/">
+      <div>
+        <small>Enterprise AI</small>
+        <h3>Who should I call this morning?</h3>
+      </div>
+      <div>
+        <p>A buyer checks pricing, requests a demo and places a larger order. The seller’s
+          agent reports nothing. Each signal landed under a different company name.</p>
+        <p>I changed what the agent sees by connecting the records first. Now the seller
+          gets a name to call and the evidence behind the recommendation.</p>
+        <span>Compare the agent’s answers →</span>
+      </div>
+    </a>
     <div class="cases">
-      <a href={projects[0].url}>
-        <small>01 / Open-source Android app</small>
-        <h3>BabbleScribe ↗</h3>
-        <p>
-          I wanted to dictate long messages without sending every word to a server.
-          BabbleScribe lets you keep speech recognition on your phone or choose where it runs.
-        </p>
-      </a>
       <a href={healthforce.url}>
-        <small>02 / First place · Anthropic × Snowflake</small>
+        <small>Anthropic × Snowflake · Winner</small>
         <h3>HealthForce ↗</h3>
         <p>
-          Our team built one agent for a paramedic, an ER doctor and a nurse.
-          I designed three views of the same patient so each person could see what mattered to them.
+          I built role-specific views of the same patient so a paramedic, an ER doctor and a nurse could each see what mattered to them.
         </p>
       </a>
       <a href={hearth.url}>
-        <small>03 / Google Cloud Agents for Impact</small>
+        <small>Google Cloud Agents for Impact</small>
         <h3>Hearth ↗</h3>
         <p>
           A tenant says the radiators are cold. A city inspector describes the problem differently.
           I built the agent and search tool that help a paralegal connect the two accounts.
         </p>
       </a>
+      <a href={projects[0].url}>
+        <small>Independent product</small>
+        <h3>BabbleScribe ↗</h3>
+        <p>
+          I built an open-source Android app so I could dictate long messages without sending my voice to a server.
+        </p>
+      </a>
     </div>
   </section>
 
   <section id="about" aria-labelledby="about-title">
-    <h2 id="about-title">How I learn</h2>
+    <h2 id="about-title">Building from scratch</h2>
     <div>
       <p>
-        I joined a B2B business before its first sale. I started as a data scientist,
-        helped build the data platform and now work on the agents that use it.
-        One question keeps coming up in my own projects, too. How do I know when an answer is wrong?
+        Early on, I had to decide how we’d identify a business and what to do when an
+        event arrived late. Every engineer who joined after me would inherit those choices.
+        That’s why I care as much about explaining a decision as I do about making it.
       </p>
       <p>
-        I created BabbleScribe, a private voice typing app for Android. If I say “Tuesday, sorry,
-        Thursday,” I want it to keep Thursday. If I say “Sorry I’m late,” I want it to leave every
-        word alone. I test both cases, along with spoken corrections in Tamil.
+        I still like starting with a problem I can test. If I dictate “Tuesday, sorry, Thursday,”
+        BabbleScribe should keep Thursday. If I say “Sorry I’m late,” it should leave every word
+        alone. I test corrections in English and Tamil.
       </p>
       <p>
         Hackathons are where I try new generative AI models with a team and a deadline.
-        For Recall Storm, we asked Gemini to build a scheduling system. The code fit together,
-        but our tests caught it assigning people to two places at once.
+        For Recall Storm, we asked Gemini to build a scheduling system. Our verifier caught
+        it assigning people to overlapping shifts.
       </p>
       <a href={site.blog}>Read my build notes ↗</a>
     </div>
@@ -161,6 +171,26 @@ import { projects, site } from '../content/site';
     margin-bottom: 32px;
   }
 
+  .lead-story {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: 6%;
+    padding: clamp(22px, 3vw, 42px);
+    margin-bottom: 28px;
+    background: #edf3fc;
+    border-radius: 16px;
+  }
+
+  .lead-story h3 {
+    font-size: clamp(26px, 2.7vw, 38px);
+    max-width: 17ch;
+    line-height: 1.1;
+  }
+
+  .lead-story p { margin-bottom: 14px; }
+  .lead-story span { color: var(--blue); font-weight: 600; }
+  .lead-story:hover span { text-decoration: underline; }
+
   .cases, #about {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -200,7 +230,8 @@ import { projects, site } from '../content/site';
   }
 
   @media (max-width: 800px) {
-    .hero, .cases, #about { display: block; }
+    .hero, .lead-story, .cases, #about { display: block; }
+    .lead-story h3 { margin-bottom: 18px; }
     .hero { padding: 40px 0 26px; }
     h1 {
       font-size: clamp(36px, 9.7vw, 56px);

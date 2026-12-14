@@ -27,67 +27,56 @@ export const projects = [
 
 export const operatingPrinciples = [
   {
-    ordinal: '01',
-    title: 'Who gets credit for a sale?',
+    title: 'Keep the data where it belongs',
     summary:
-      'One buyer might follow several referrals before placing an order. I worked with sales leaders to agree on a rule for assigning credit before I wrote the reporting logic.',
+      'Sales wanted raw customer data in the CRM. I asked what they needed to see and built a view that answered the question without copying the underlying records.',
+  },
+  {
+    title: 'Agree on credit before writing the query',
+    summary:
+      'A buyer can follow several referrals before placing an order. I worked with sales leaders to decide which touchpoint earns credit before I built the reporting logic.',
     href: '/work/affiliate-pipeline/',
     action: 'Compare attribution rules',
   },
   {
-    ordinal: '02',
-    title: 'What should an agent see?',
+    title: 'Own the fix and the follow-up',
     summary:
-      'A sales agent can overlook a busy account if the activity is split across records. I joined the signals before the agent ranked the accounts.',
-    href: '/work/gtm-agents/',
-    action: 'Compare the agent’s answers',
-  },
-  {
-    ordinal: '03',
-    title: 'Will last night’s backup restore?',
-    summary:
-      'A database dump can pass every file check and still fail during recovery. Each night I restore a database into a temporary copy and compare it with the original.',
-    href: '/work/data-platform/',
-    action: 'Simulate a failed restore',
+      'When a revenue pipeline breaks on my watch, I lead the incident response. Once the data is flowing again, I add the check that would have caught the failure.',
   },
 ] as const;
 
 export const focusPillars = [
   {
-    ordinal: '01',
     diagram: 2,
-    title: 'AI agents',
+    title: 'Agents in production',
     summary:
-      'When a seller asks who to call next, an agent looks up recent activity. I use feedback on its answers to find missing tools and build new test cases.',
-    tags: ['LangGraph', 'Tool use', 'Evaluation'],
+      'Before an agent reaches a seller, it has to pass an evaluation suite. After launch, I trace each thumbs-down and turn it into a new test.',
+    tags: ['Human approval', 'Cost-aware routing', 'Tracing'],
     alt: 'An agent checks a response against documents and database records.',
   },
   {
-    ordinal: '02',
     diagram: 0,
-    title: 'Data platforms',
+    title: 'Reliable streaming',
     summary:
-      'I build batch and streaming pipelines and check what arrives at the other end. A job can finish successfully even when a feed goes quiet.',
-    tags: ['Spark', 'BigQuery', 'Airflow'],
-    alt: 'Three data streams feed a layered lakehouse and emerge as a chart.',
+      'Real-time syncs can miss events. Every night I compare what arrived with the source records and replay the missing changes.',
+    tags: ['Spark', 'Kafka', 'Reconciliation'],
+    alt: 'Incoming streams feed a shared data platform and a reporting view.',
   },
   {
-    ordinal: '03',
     diagram: 3,
-    title: 'Privacy and trust',
+    title: 'Fraud and trust',
     summary:
-      'For partner reporting, I match events using hashed identifiers. In BabbleScribe, I give people the option to keep speech on their phone.',
-    tags: ['Attribution', 'Hashing', 'Local inference'],
-    alt: 'Two partners match hashed identifiers without exchanging raw customer records.',
+      'When a business signs up, I combine signals that are weak on their own. A reviewer can see why a registration needs a closer look.',
+    tags: ['Business verification', 'Risk scoring'],
+    alt: 'Independent signals feed a shared verification step.',
   },
   {
-    ordinal: '04',
     diagram: 1,
-    title: 'Account matching',
+    title: 'Connected systems',
     summary:
-      'I connect records for the same company while keeping subsidiaries distinct. Sales teams can see the group and still work with each account.',
-    tags: ['Entity resolution', 'Account hierarchies'],
-    alt: 'Separate account records connect to a parent company and its subsidiaries.',
+      'Sales, marketing and finance each trust a different system. I keep customer records in sync across CRM, marketing, compensation and partner tools.',
+    tags: ['CRM integration', 'Account matching'],
+    alt: 'Separate accounts connect to an organization shared across teams.',
   },
 ] as const;
 
@@ -95,28 +84,40 @@ export const careerHorizon = [
   {
     id: 'walmart',
     company: 'Walmart Global Tech',
-    role: 'Staff Data Engineer',
-    domain: 'Building data platforms and AI agents for Walmart Business.',
+    role: 'Data Scientist → Senior Data Engineer → Staff Data Engineer',
+    domain: 'I grew from building the first pipelines to leading work on production AI agents.',
   },
   {
     id: 'google',
     company: 'Google (Contract)',
     role: 'Data Engineer',
-    domain: 'Automated reporting for data center construction planning.',
+    domain: 'I standardized field reports before combining them so planners could compare construction progress across data centers.',
   },
   {
     id: 'ericsson',
     company: 'Ericsson',
     role: 'Data Analyst Intern',
-    domain: 'Used computer vision to help plan 5G deployments.',
+    domain: 'I combined geospatial analysis with computer vision to help teams plan mobile network deployments.',
   },
   {
     id: 'cognizant',
     company: 'Cognizant',
     role: 'Business Intelligence Consultant',
-    domain: 'Led client projects from requirements through delivery and support.',
+    domain: 'I led client teams from the first requirements meeting through support after launch, building data warehouses for large enterprises.',
   },
 ] as const;
+
+export const recognition = [
+  { label: 'Anthropic × Snowflake hackathon winner', href: 'https://blog.sudharsana.dev/post/healthforce-snowflake-anthropic-hackathon' },
+  { label: 'Ford Global ITO Recognition' },
+  { label: 'Associate of the Quarter' },
+  { label: 'Dean’s Excellence Scholarship' },
+];
+
+export const publications = [
+  { label: 'IEEE · Energy detection under uncertain noise', href: 'https://doi.org/10.1109/ICRTIT.2014.6996150' },
+  { label: 'Springer · Spectrum sensing in cognitive radios', href: 'https://doi.org/10.1007/978-81-322-2135-7_33' },
+];
 
 export const credentialsList = [
   {
