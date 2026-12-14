@@ -75,7 +75,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
           }), `Reddit must be visible and clickable at ${width}px`);
           assert.equal(await page.locator('h1').innerText(), 'I build data platforms and the AI systems that run on top of them.');
           assert.doesNotMatch(await page.locator('#person').innerText(), /Walmart/i);
-          assert.match(await page.locator('#person p').innerText(), /Today, I build agents that use that context to help people make decisions\./);
+          assert.match(await page.locator('#person p').innerText(), /distributed data systems and applied AI/);
           assert.deepEqual(await page.locator('#work a').evaluateAll(links => links.map(a => a.getAttribute('href'))),
             ['/work/gtm-agents/', 'https://blog.sudharsana.dev/post/healthforce-snowflake-anthropic-hackathon',
              'https://blog.sudharsana.dev/post/hearth-housing-navigator-hackathon', 'https://babblescribe.com/']);
