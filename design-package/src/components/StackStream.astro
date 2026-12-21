@@ -1,61 +1,70 @@
 ---
-import Arrow from './Arrow.astro';
 import speech from '../content/notes/babblescribe-how-it-works.json';
 import health from '../content/notes/healthforce.json';
 import hearth from '../content/notes/hearth.json';
 
-type Skill = readonly [name: string, href?: string];
+const symbols = {
+  storage: 'M3 6C3 1 21 1 21 6S3 11 3 6V18C3 23 21 23 21 18V6 M3 12C3 17 21 17 21 12',
+  query: 'M4 3H15V9M4 3V21H11M7 7H11M7 11H9M17 17L22 22M19 14A4.5 4.5 0 1 1 10 14A4.5 4.5 0 1 1 19 14',
+  cluster: 'M12 2L21 7V17L12 22L3 17V7ZM12 12L3 7M12 12L21 7M12 12V22M7.5 4.5L16.5 9.5',
+  branch: 'M4 12H9Q12 12 12 9V7Q12 5 15 5H20M9 12Q12 12 12 15V17Q12 19 15 19H20M17 2L20 5L17 8M17 16L20 19L17 22',
+  code: 'M7 6L1 12L7 18M17 6L23 12L17 18M14 3L10 21',
+  chart: 'M3 3V21H22M8 16V11M13 16V5M18 16V8',
+  cloud: 'M7 19a5 5 0 0 1-1-9.9A7 7 0 0 1 19 10a4.5 4.5 0 0 1-1 9Z',
+  rules: 'M3 6L5 8L9 3M12 6H21M3 17L5 19L9 14M12 17H21',
+};
+type Skill = readonly [name: string, icon: keyof typeof symbols, example?: string];
 const platform = '/work/data-platform/';
 const rows = [
   [
-    ['Apache Spark'],
-    ['Kafka'],
-    ['Structured Streaming'],
-    ['CRM integration'],
-    ['Python', health.url],
-    ['Scala'],
-    ['Java'],
-    ['SQL', health.url],
-    ['PySpark'],
-    ['Airflow', platform],
-    ['Apache Beam'],
-    ['Flink'],
-    ['Apache NiFi'],
-    ['Dagster'],
-    ['Apache Iceberg'],
-    ['Apache Hudi'],
-    ['Hadoop'],
-    ['Hive'],
-    ['Trino'],
-    ['PostgreSQL', platform],
-    ['MySQL'],
-    ['MongoDB'],
-    ['Snowflake', health.url],
-    ['Android', speech.url],
+    ['Apache Spark', 'cluster'],
+    ['Kafka', 'branch'],
+    ['Structured Streaming', 'branch'],
+    ['CRM integration', 'cloud'],
+    ['Python', 'code', health.url],
+    ['Scala', 'code'],
+    ['Java', 'code'],
+    ['SQL', 'query', health.url],
+    ['PySpark', 'code'],
+    ['Airflow', 'branch', platform],
+    ['Apache Beam', 'branch'],
+    ['Flink', 'cluster'],
+    ['Apache NiFi', 'branch'],
+    ['Dagster', 'branch'],
+    ['Apache Iceberg', 'storage'],
+    ['Apache Hudi', 'storage'],
+    ['Hadoop', 'cluster'],
+    ['Hive', 'query'],
+    ['Trino', 'query'],
+    ['PostgreSQL', 'storage', platform],
+    ['MySQL', 'storage'],
+    ['MongoDB', 'storage'],
+    ['Snowflake', 'storage', health.url],
+    ['Android', 'code', speech.url],
   ],
   [
-    ['LLM evaluation'],
-    ['MCP', hearth.url],
-    ['LangGraph', '/work/gtm-agents/'],
-    ['Langfuse'],
-    ['BigQuery', hearth.url],
-    ['Vertex AI', hearth.url],
-    ['FastAPI', hearth.url],
-    ['MLflow'],
-    ['Google Cloud', hearth.url],
-    ['Dataproc'],
-    ['Dataflow'],
-    ['Pub/Sub'],
-    ['Cloud Composer'],
-    ['Docker'],
-    ['Kubernetes', platform],
-    ['K3s', platform],
-    ['Prometheus'],
-    ['Grafana'],
-    ['OpenTelemetry'],
-    ['Salesforce CRM'],
-    ['Looker'],
-    ['Tableau'],
+    ['LLM evaluation', 'rules'],
+    ['MCP', 'branch', hearth.url],
+    ['LangGraph', 'branch', '/work/gtm-agents/'],
+    ['Langfuse', 'rules'],
+    ['BigQuery', 'query', hearth.url],
+    ['Vertex AI', 'cloud', hearth.url],
+    ['FastAPI', 'code', hearth.url],
+    ['MLflow', 'rules'],
+    ['Google Cloud', 'cloud', hearth.url],
+    ['Dataproc', 'cluster'],
+    ['Dataflow', 'branch'],
+    ['Pub/Sub', 'branch'],
+    ['Cloud Composer', 'cloud'],
+    ['Docker', 'cluster'],
+    ['Kubernetes', 'cluster', platform],
+    ['K3s', 'cluster', platform],
+    ['Prometheus', 'chart'],
+    ['Grafana', 'chart'],
+    ['OpenTelemetry', 'chart'],
+    ['Salesforce CRM', 'cloud'],
+    ['Looker', 'chart'],
+    ['Tableau', 'chart'],
   ],
 ] satisfies Skill[][];
 ---
@@ -67,8 +76,8 @@ const rows = [
     </div>
     <label class="toggle">
       <input type="checkbox" aria-label="Pause stack stream and show all tools" />
-      <span class="halt"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5.5 3.5v9M10.5 3.5v9" /></svg>Pause</span>
-      <span class="go"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4.5 3 13 8l-8.5 5Z" /></svg>Play</span>
+      <span class="pause">Ⅱ &nbsp; Pause</span>
+      <span class="play">▷ &nbsp; Play</span>
     </label>
   </div>
   <div class="ribbons">
@@ -76,10 +85,16 @@ const rows = [
       <div class="track">
         {[false, true].map(copy => (
           <div class="group" aria-hidden={copy ? 'true' : undefined}>
-            {row.map(([label, href]) => {
+            {row.map(([label, symbol, href]) => {
               const Tag = href ? 'a' : 'span';
               return (
-                <Tag class="tool" href={href} tabindex={copy && href ? -1 : undefined}>{label}{href && <Arrow direction="up-right" />}</Tag>
+                <Tag class="tool" href={href} tabindex={copy && href ? -1 : undefined}>
+                  <svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d={symbols[symbol]} />
+                  </svg>
+                  {label}
+                  {href && <span class="arrow" aria-hidden="true">↗</span>}
+                </Tag>
               );
             })}
           </div>
@@ -116,33 +131,35 @@ const rows = [
     margin: 0;
   }
   .toggle:focus-within { outline: 2px solid var(--accent-sapphire); }
-  .halt, .go { display: inline-flex; align-items: center; gap: 8px; }
-  .go, input:checked ~ .halt { display: none; }
-  input:checked ~ .go { display: inline-flex; }
+  .play, input:checked ~ .pause { display: none; }
+  input:checked ~ .play { display: inline; }
   .group {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 16px 48px;
-    padding: 12px 0;
+    gap: 14px;
+    padding: 9px 0;
   }
   .group[aria-hidden] { position: absolute; visibility: hidden; width: 0; height: 0; overflow: clip; }
   .tool {
     display: inline-flex;
+    gap: 12px;
     align-items: center;
-    font-size: 24px;
+    justify-content: center;
+    padding: 13px 20px;
+    font-size: 16px;
     font-weight: 500;
-    line-height: 1.4;
-    letter-spacing: -0.02em;
-    color: var(--ink-muted);
+    text-decoration: none;
+    background: white;
+    border: 1px solid #dbe3ee;
+    border-radius: 32px;
+    box-shadow: 0 4px 10px #23375a09;
     white-space: nowrap;
   }
-  a.tool {
-    color: #204fc7;
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-  }
-  a.tool:hover { text-decoration-thickness: 2px; }
+  .arrow { color: #204fc7; }
+  svg { color: #2357ce; }
+  .tool:nth-child(3n) svg { color: #117563; }
+  .tool:nth-child(4n) svg { color: #ab521d; }
+  a:hover, a:focus-visible { border-color: currentColor; color: #204fc7; }
   @media (prefers-reduced-motion: no-preference) {
     #stack:not(:has(input:checked, a:focus-visible)) .ribbons {
       overflow: clip;
@@ -162,12 +179,17 @@ const rows = [
       position: static; visibility: visible; width: auto; height: auto; overflow: visible;
       display: flex;
       flex-wrap: nowrap;
-      padding-right: 48px;
+      padding-right: 14px;
       min-width: 1340px;
       justify-content: space-around;
     }
-    #stack .ribbons:hover .track { animation-play-state: paused; }
+    .track .tool { animation: bob 5s ease-in-out infinite alternate; }
+    .track .tool:nth-child(even) { animation-delay: -4s; }
+    .track .tool:nth-child(3n) { animation-delay: -2s; }
+    #stack .ribbons:hover .track, .ribbons:hover .tool { animation-play-state: paused; }
+    #stack:has(input:checked, a:focus-visible) .tool { animation: none; }
     @keyframes drift { to { transform: translateX(-50%); } }
+    @keyframes bob { from { transform: translateY(-4px); } to { transform: translateY(4px); } }
   }
   @media (prefers-reduced-motion: reduce) {
     .toggle { display: none; }
@@ -175,7 +197,7 @@ const rows = [
   @media (max-width: 600px) {
     .stack-heading { align-items: flex-start; }
     .stack-heading p { font-size: 14px; }
-    .group { gap: 12px 28px; }
-    .tool { font-size: 18px; }
+    .group { gap: 8px; }
+    .tool { padding: 10px 13px; font-size: 14px; gap: 8px; }
   }
 </style>

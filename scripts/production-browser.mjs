@@ -19,10 +19,11 @@ async function checkFocusLayout(page, width) {
   const problems = await page.locator('#focus').evaluate((section, width) => {
     const entries = [...section.querySelectorAll('[data-focus-panel]')];
     const problems = [];
-    if (entries.length !== 4) problems.push('Expected four focus entries');
+    if (entries.length !== 6) problems.push('Expected six focus entries');
     const bounds = entries.map((entry) => entry.getBoundingClientRect());
     const columns = new Set(bounds.map((box) => Math.round(box.left))).size;
-    if (columns !== (width >= 800 ? 2 : 1)) problems.push(`Expected ${width >= 800 ? 'two columns' : 'one column'}, found ${columns}`);
+    const expected = width >= 1100 ? 3 : width >= 800 ? 2 : 1;
+    if (columns !== expected) problems.push(`Expected ${expected} columns, found ${columns}`);
     entries.forEach((entry, index) => {
       const box = bounds[index];
       const name = entry.querySelector('h3').textContent.trim();
@@ -44,7 +45,7 @@ async function checkFocusLayout(page, width) {
       const scale = svg.getScreenCTM().a;
       for (const label of svg.querySelectorAll('.diagram-labels text')) {
         const size = parseFloat(getComputedStyle(label).fontSize) * scale;
-        if (width >= 390 && size < 12) problems.push(`${name}: diagram label renders at ${size.toFixed(1)}px`);
+        if (size < 12) problems.push(`${name}: diagram label renders at ${size.toFixed(1)}px`);
         if (/mono/i.test(getComputedStyle(label).fontFamily)) problems.push(`${name}: monospace diagram label`);
       }
     });
@@ -53,8 +54,9 @@ async function checkFocusLayout(page, width) {
   assert.deepEqual(problems, [], `${width}px homepage focus entries`);
 }
 
-// Nothing on the homepage waits for a scroll, and only the two stack tracks move.
-async function checkStillPage(page, tracks) {
+// Nothing on the homepage waits for a scroll. Only the stack stream moves: its two
+// tracks drift and the tools inside them bob. `moves` is false where motion is off.
+async function checkStillPage(page, moves) {
   const state = await page.evaluate(() => {
     // The stack pause control is a transparent native checkbox laid over its visible label.
     const faded = [...document.querySelectorAll('body, body *')]
@@ -62,11 +64,25 @@ async function checkStillPage(page, tracks) {
       .map((el) => `${el.tagName.toLowerCase()}.${el.getAttribute('class') ?? ''}`);
     const moving = document.getAnimations()
       .filter((animation) => animation.playState === 'running')
-      .map((animation) => animation.effect.target.matches('#stack .track') ? 'track' : `${animation.effect.target.tagName.toLowerCase()}.${animation.effect.target.getAttribute('class') ?? ''}`);
-    return { faded, moving };
+      .map((animation) => {
+        const target = animation.effect.target;
+        if (animation.animationName === 'drift' && target.matches('#stack .track')) return 'drift';
+        if (animation.animationName === 'bob' && target.matches('#stack .track .tool')) return 'bob';
+        return `${target.tagName.toLowerCase()}.${target.getAttribute('class') ?? ''} ${animation.animationName ?? 'transition'}`;
+      });
+    const count = (name) => moving.filter((item) => item === name).length;
+    return {
+      faded,
+      other: moving.filter((item) => item !== 'drift' && item !== 'bob'),
+      drift: count('drift'),
+      bob: count('bob'),
+      tools: document.querySelectorAll('#stack .track .tool').length,
+    };
   });
   assert.deepEqual(state.faded, [], 'homepage elements below full opacity');
-  assert.deepEqual(state.moving, Array(tracks).fill('track'), 'homepage running animations');
+  assert.deepEqual(state.other, [], 'homepage running animations outside the stack stream');
+  assert.equal(state.drift, moves ? 2 : 0, 'drifting stack tracks');
+  assert.equal(state.bob, moves ? state.tools : 0, 'bobbing stack tools');
 }
 
 for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
@@ -77,9 +93,9 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
     await page.addInitScript(trackCspViolations);
     page.on('pageerror',error=>item.pageErrors.push(error.message));
     page.on('request',req=>{if(!req.url().startsWith(base))item.externalRequests.push(req.url());});
-    for(const width of [320,390,768,959,960,1440]){
+    for(const width of [320,390,768,799,800,1099,1100,1440]){
       await page.setViewportSize({width,height:1000});
-      for(const route of [959,960].includes(width) ? ['/'] : routes){
+      for(const route of [799,800,1099,1100].includes(width) ? ['/'] : routes){
         const response=await page.goto(base+route);assert.equal(response.status(),200,route);
         await page.evaluate(()=>document.fonts.ready);
         if (route === '/work/gtm-agents/') {
@@ -141,7 +157,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
       }
     }
     await page.goto(base);
-    await checkStillPage(page, 0);
+    await checkStillPage(page, false);
     item.checks.push('homepage fully visible and still with reduced motion');
     for(const route of ['/does-not-exist/','/design/']){const response=await page.goto(base+route);assert.equal(response.status(),404);}
     item.checks.push('unknown and review routes return 404');
@@ -154,18 +170,18 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
     p.on('request', (req) => { if (!req.url().startsWith(base)) item.externalRequests.push(req.url()); });
     await p.goto(base);
     await p.evaluate(() => document.fonts.ready);
-    await checkStillPage(p, 2);
+    await checkStillPage(p, true);
     const height = await p.evaluate(() => document.documentElement.scrollHeight);
     for (let y = 0; y < height; y += 500) {
       await p.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
-      await checkStillPage(p, 2);
+      await checkStillPage(p, true);
     }
     await p.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     assert.deepEqual(await p.evaluate(() => window.__cspViolations), []);
     assert.deepEqual(item.pageErrors, []);
     assert.deepEqual(item.externalRequests, []);
     assert.equal((await animated.cookies()).length, 0);
-    item.checks.push('only the two stack tracks move, before and during scrolling');
+    item.checks.push('only the stack stream moves, before and during scrolling');
     for (const label of ['Data', 'Identity', 'Agents', 'Overview']) {
       await p.locator('.model label').filter({ hasText: label }).click();
       await p.locator('.model img:visible').evaluate(img => img.decode());
@@ -192,12 +208,12 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
     await nojs.locator('footer a[href="/#focus"]').click();
     assert.equal(new URL(nojs.url()).hash, '#focus');
     assert.equal(await nojs.getByRole('heading', { name: 'Engineering focus' }).isVisible(), true);
-    assert.equal(await nojs.locator('.focus-entry:visible').count(), 4);
-    for (const width of [320, 390, 768, 959, 960, 1440]) {
+    assert.equal(await nojs.locator('.focus-entry:visible').count(), 6);
+    for (const width of [320, 390, 768, 799, 800, 1099, 1100, 1440]) {
       await nojs.setViewportSize({ width, height: 1000 });
       await checkFocusLayout(nojs, width);
     }
-    await checkStillPage(nojs, 2);
+    await checkStillPage(nojs, true);
     item.checks.push('no-JavaScript focus navigation and readable entries at every width');
     await plain.close();
     const playable=await checkPlayables(browser,base,routes,{cspViolations:true});assert.equal(playable.length,7);
