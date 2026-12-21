@@ -78,6 +78,22 @@ export const focusPillars = [
     tags: ['CRM integration', 'Account matching'],
     alt: 'Separate accounts connect to an organization shared across teams.',
   },
+  {
+    diagram: 4,
+    title: 'Revenue attribution',
+    summary:
+      'Partner clicks, visits and orders arrive on their own schedules. I connect them so sales can see which partners bring in new customers, and a late file gets flagged as late instead of showing up as a dip.',
+    tags: ['Partner data', 'Data freshness', 'Last touch credit'],
+    alt: 'Partner visits and orders join into one path that ends in agreed credit.',
+  },
+  {
+    diagram: 5,
+    title: 'Private, on-device AI',
+    summary:
+      'BabbleScribe can turn speech into text on the phone, so a message never has to leave it. I test how it handles spoken corrections in English and Tamil.',
+    tags: ['Android', 'Speech recognition', 'Local models'],
+    alt: 'A voice waveform enters a phone, is processed there and comes out as text.',
+  },
 ] as const;
 
 export const careerHorizon = [

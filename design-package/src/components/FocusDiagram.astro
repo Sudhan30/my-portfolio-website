@@ -14,6 +14,8 @@ const labels = [
   ['Accounts', 'Organization', 'Teams'],
   ['Evidence', 'Agents', 'Validation'],
   ['Signals', 'Verification', 'Review'],
+  ['Partners', 'Orders', 'Credit'],
+  ['Voice', 'Phone', 'Text'],
 ][index];
 const rows = [78, 137, 196];
 ---
@@ -92,7 +94,54 @@ const rows = [78, 137, 196];
       <path pathLength="1" d="M490 137 l10 10 20 -22" stroke-width="3" stroke={accent}/>
     </g>
   )}
-  <g class="diagram-labels" text-anchor="middle" fill={navy} stroke="none" font-size="23" font-weight="500">
+  {index === 4 && (
+    <g>
+      {rows.map(y => (
+        <g>
+          <circle cx="68" cy={y} r="22" fill="#fff"/>
+          <circle cx="68" cy={y-6} r="6"/>
+          <path d={`M57 ${y+12} C57 ${y} 79 ${y} 79 ${y+12}`}/>
+        </g>
+      ))}
+      <path pathLength="1" d="M90 137 H290 M90 196 C132 196 140 196 180 196 H290" stroke-dasharray=".02 .02"/>
+      <path d="M318 137 H466 M318 196 C400 196 410 150 470 147" stroke-dasharray="3 6"/>
+      <path d="M90 78 H318 C400 78 410 124 470 128" stroke={accent} stroke-width="3"/>
+      {rows.map(y => (
+        <g>
+          <rect x="162" y={y-17} width="44" height="34" rx="5" fill="#fff"/>
+          <path d={`M162 ${y-6} h44 M170 ${y+3} h27 M170 ${y+10} h16`}/>
+          <circle cx="169" cy={y-11.5} r="1.5" fill={navy} stroke="none"/>
+          <rect x="274" y={y-18} width="44" height="36" rx="5" fill={y===78 ? soft : '#fff'} stroke={y===78 ? accent : navy}/>
+          <path d={`M285 ${y-6} h4 l4 15 h13 l4 -11 h-19`}/>
+          <circle cx="295" cy={y+12} r="1.5"/>
+          <circle cx="305" cy={y+12} r="1.5"/>
+        </g>
+      ))}
+      <path d="M488 168 L477 214 L493 205 L504 219 L508 175 M524 168 L535 214 L519 205 L508 219" fill={soft} stroke={accent}/>
+      <circle cx="506" cy="137" r="38" fill="#fff" stroke={accent}/>
+      <circle cx="506" cy="137" r="28" stroke={accent} stroke-dasharray="3 6"/>
+      <circle cx="506" cy="137" r="15" fill={orange} fill-opacity=".22" stroke={orange} stroke-width="2"/>
+    </g>
+  )}
+  {index === 5 && (
+    <g>
+      {[14,34,62,42,92,58,28,46,16].map((h,i) => (
+        <path d={`M${48+i*11} ${137-h/2} v${h}`} stroke={i===4 ? navy : accent} stroke-width="4"/>
+      ))}
+      <path pathLength="1" d="M153 137 H228 M372 137 H446" stroke={accent}/>
+      <path d="M218 129 L229 137 L218 145 M436 129 L447 137 L436 145" stroke={accent}/>
+      <rect x="236" y="36" width="128" height="202" rx="20" fill="#fff"/>
+      <rect x="246" y="58" width="108" height="156" rx="6" fill={soft} fill-opacity=".35"/>
+      <path d="M284 47 H316 M284 227 H316"/>
+      {[-18,0,18].map(n => <path d={`M${300+n} 96 v13 M${300+n} 165 v13 M259 ${137+n} h13 M328 ${137+n} h13`} stroke={accent}/>)}
+      <rect x="272" y="109" width="56" height="56" rx="9" fill="#fff" stroke={accent}/>
+      <rect x="286" y="123" width="28" height="28" rx="4" fill={orange} fill-opacity=".22" stroke={orange} stroke-width="2"/>
+      <rect x="454" y="78" width="102" height="118" rx="6" fill="#fff"/>
+      <path d="M469 101 H541 M469 119 H527 M469 137 H541 M469 155 H518 M469 173 H497"/>
+      <path d="M507 165 V182" stroke={accent} stroke-width="3"/>
+    </g>
+  )}
+  <g class="diagram-labels" text-anchor="middle" fill={navy} stroke="none" font-size="27" font-weight="500">
     {labels.map((label,i) => <text x={[92,300,506][i]} y="271">{label}</text>)}
   </g>
 </svg>

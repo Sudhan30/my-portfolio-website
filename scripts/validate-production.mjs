@@ -50,7 +50,7 @@ assert.equal(social.readUInt32BE(16),1200);assert.equal(social.readUInt32BE(20),
 assert.equal(files.filter(path=>path.endsWith('.html')).length,9);
 const sitemap=await readFile('build/sitemap.xml','utf8');
 assert.equal(sitemap.match(/<loc>/g).length,8);assert.equal(sitemap.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g).length,8);
-assert.equal((await readFile('build/index.html','utf8')).match(/data-focus-panel=/g)?.length,4);
+assert.equal((await readFile('build/index.html','utf8')).match(/data-focus-panel=/g)?.length,6);
 assert.deepEqual(config.hosting.redirects,[{source:'/work/text-to-sql',destination:'/work/ai-chat/',type:301},{source:'/work/text-to-sql/',destination:'/work/ai-chat/',type:301}]);
 for(const line of (await readFile('release-artifact/files.sha256','utf8')).trim().split('\n')) {
   const [hash,path]=line.split('  ');assert.equal(createHash('sha256').update(await readFile(path)).digest('hex'),hash);
