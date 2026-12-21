@@ -36,7 +36,7 @@ for(const path of files.filter(path=>path.endsWith('.html'))) {
     assert.ok(csp.includes(`'sha256-${createHash('sha256').update(match[2]).digest('base64')}'`));
   }
   for(const match of html.matchAll(/(?:src|href)="(\/[^"#]*)"/g)) {
-    const target=match[1].split('#')[0];await readFile('build'+(target.endsWith('/')?target+'index.html':target));
+    const target=match[1].split(/[#?]/)[0];await readFile('build'+(target.endsWith('/')?target+'index.html':target));
   }
 }
 for(const path of files.filter(path=>/\.(js|css)$/.test(path))) {
