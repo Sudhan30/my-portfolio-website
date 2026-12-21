@@ -16,40 +16,57 @@ function trackCspViolations() {
 }
 
 async function checkFocusLayout(page, width) {
-  const problems = await page.locator('[data-focus-deck]').evaluate((deck, width) => {
-    const panels = [...deck.querySelectorAll('[data-focus-panel]')];
-    const deckBounds = deck.getBoundingClientRect();
-    const mobile = width < 960;
+  const problems = await page.locator('#focus').evaluate((section, width) => {
+    const entries = [...section.querySelectorAll('[data-focus-panel]')];
     const problems = [];
-    if (panels.length !== 4) problems.push('Expected four focus panels');
-    for (const panel of panels) {
-      const bounds = panel.getBoundingClientRect();
-      const name = panel.querySelector('.focus-panel-title').textContent.trim();
-      if (bounds.left < deckBounds.left - 1 || bounds.right > deckBounds.right + 1) {
-        problems.push(`${name}: panel extends outside the deck`);
+    if (entries.length !== 4) problems.push('Expected four focus entries');
+    const bounds = entries.map((entry) => entry.getBoundingClientRect());
+    const columns = new Set(bounds.map((box) => Math.round(box.left))).size;
+    if (columns !== (width >= 800 ? 2 : 1)) problems.push(`Expected ${width >= 800 ? 'two columns' : 'one column'}, found ${columns}`);
+    entries.forEach((entry, index) => {
+      const box = bounds[index];
+      const name = entry.querySelector('h3').textContent.trim();
+      const parts = [...entry.querySelectorAll('h3, p, svg, .diagram-labels text')];
+      if (entry.querySelectorAll('h3, p').length !== 3) problems.push(`${name}: missing text`);
+      if (entry.querySelectorAll('.diagram-labels text').length !== 3) problems.push(`${name}: missing diagram labels`);
+      for (const part of parts) {
+        const style = getComputedStyle(part);
+        const rects = [...(part.matches('h3, p') ? (() => { const range = document.createRange(); range.selectNodeContents(part); return range.getClientRects(); })() : part.getClientRects())];
+        if (style.visibility !== 'visible' || style.display === 'none' || !rects.length) problems.push(`${name}: hidden ${part.tagName}`);
+        if (rects.some((rect) => rect.left < box.left - 1 || rect.right > box.right + 1 || rect.top < box.top - 1 || rect.bottom > box.bottom + 1)) {
+          problems.push(`${name}: clipped ${part.tagName} "${part.textContent.trim()}"`);
+        }
       }
-      if (mobile && Math.abs(bounds.width - deckBounds.width) > 1) {
-        problems.push(`${name}: panel does not fill the deck`);
+      for (let node = entry; node; node = node.parentElement) {
+        if (getComputedStyle(node).opacity !== '1') problems.push(`${name}: faded`);
       }
-      const selector = mobile || panel.getAttribute('aria-pressed') === 'true'
-        ? '.focus-panel-title, .focus-panel-desc, .focus-tag'
-        : '.focus-panel-title';
-      for (const text of panel.querySelectorAll(selector)) {
-        const range = document.createRange();
-        range.selectNodeContents(text);
-        const detail = text.closest('.focus-panel-detail')?.getBoundingClientRect() ?? bounds;
-        const clipped = [...range.getClientRects()].some((rect) => (
-          rect.left < Math.max(bounds.left, detail.left) - 1 ||
-          rect.right > Math.min(bounds.right, detail.right) + 1 ||
-          rect.top < Math.max(bounds.top, detail.top) - 1 ||
-          rect.bottom > Math.min(bounds.bottom, detail.bottom) + 1
-        ));
-        if (clipped) problems.push(`${name}: clipped text "${text.textContent.trim()}"`);
+      const svg = entry.querySelector('svg');
+      const scale = svg.getScreenCTM().a;
+      for (const label of svg.querySelectorAll('.diagram-labels text')) {
+        const size = parseFloat(getComputedStyle(label).fontSize) * scale;
+        if (width >= 390 && size < 12) problems.push(`${name}: diagram label renders at ${size.toFixed(1)}px`);
+        if (/mono/i.test(getComputedStyle(label).fontFamily)) problems.push(`${name}: monospace diagram label`);
       }
-    }
+    });
     return problems;
   }, width);
-  assert.deepEqual(problems, [], `${width}px homepage focus deck`);
+  assert.deepEqual(problems, [], `${width}px homepage focus entries`);
+}
+
+// Nothing on the homepage waits for a scroll, and only the two stack tracks move.
+async function checkStillPage(page, tracks) {
+  const state = await page.evaluate(() => {
+    // The stack pause control is a transparent native checkbox laid over its visible label.
+    const faded = [...document.querySelectorAll('body, body *')]
+      .filter((el) => !el.matches('#stack .toggle input') && Number(getComputedStyle(el).opacity) < 1)
+      .map((el) => `${el.tagName.toLowerCase()}.${el.getAttribute('class') ?? ''}`);
+    const moving = document.getAnimations()
+      .filter((animation) => animation.playState === 'running')
+      .map((animation) => animation.effect.target.matches('#stack .track') ? 'track' : `${animation.effect.target.tagName.toLowerCase()}.${animation.effect.target.getAttribute('class') ?? ''}`);
+    return { faded, moving };
+  });
+  assert.deepEqual(state.faded, [], 'homepage elements below full opacity');
+  assert.deepEqual(state.moving, Array(tracks).fill('track'), 'homepage running animations');
 }
 
 for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
@@ -124,20 +141,8 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
       }
     }
     await page.goto(base);
-    const panels = page.locator('[data-focus-panel]');
-    assert.equal(await panels.first().getAttribute('aria-pressed'), 'true');
-    await panels.first().focus();
-    for (let index = 1; index < 4; index++) {
-      await page.keyboard.press('ArrowRight');
-      const panel = panels.nth(index);
-      assert.equal(await panel.getAttribute('aria-pressed'), 'true', `ArrowRight selects focus panel ${index + 1}`);
-      assert.equal(await panel.evaluate((el) => el === document.activeElement), true);
-      assert.equal(await page.locator('[data-focus-panel][aria-pressed="true"]').count(), 1);
-      assert.equal(await panel.evaluate((el) => el.getAnimations({ subtree: true }).length), 0);
-      await checkFocusLayout(page, 1440);
-    }
-    assert.deepEqual(await page.evaluate(() => window.__cspViolations), []);
-    item.checks.push('focus deck keyboard selection and reduced motion under production CSP');
+    await checkStillPage(page, 0);
+    item.checks.push('homepage fully visible and still with reduced motion');
     for(const route of ['/does-not-exist/','/design/']){const response=await page.goto(base+route);assert.equal(response.status(),404);}
     item.checks.push('unknown and review routes return 404');
     assert.equal(item.externalRequests.length,0);assert.equal(item.pageErrors.length,0);
@@ -148,31 +153,19 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
     p.on('pageerror', (error) => item.pageErrors.push(error.message));
     p.on('request', (req) => { if (!req.url().startsWith(base)) item.externalRequests.push(req.url()); });
     await p.goto(base);
-    const movingPanels = p.locator('[data-focus-panel]');
-    await movingPanels.first().focus();
-    await movingPanels.first().evaluate((panel) => {
-      panel.addEventListener('transitionrun', (event) => {
-        if (event.target === panel && event.propertyName === 'flex-grow') window.__focusTransitionRan = true;
-      });
-    });
-    await movingPanels.nth(1).evaluate(panel => {
-      panel.addEventListener('animationstart', event => {
-        if (event.animationName === 'trace-route') window.__routeTraced = true;
-      });
-    });
-    await p.keyboard.press('ArrowRight');
-    await p.waitForFunction(() => window.__focusTransitionRan && window.__routeTraced, undefined, { timeout: 5000 });
-    await p.waitForFunction(() => (
-      [...document.querySelectorAll('[data-focus-panel]')].every((panel) => (
-        panel.getAnimations({ subtree: true }).every((animation) => animation.playState !== 'running')
-      ))
-    ));
-    assert.equal(await movingPanels.nth(1).getAttribute('aria-pressed'), 'true');
+    await p.evaluate(() => document.fonts.ready);
+    await checkStillPage(p, 2);
+    const height = await p.evaluate(() => document.documentElement.scrollHeight);
+    for (let y = 0; y < height; y += 500) {
+      await p.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
+      await checkStillPage(p, 2);
+    }
+    await p.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     assert.deepEqual(await p.evaluate(() => window.__cspViolations), []);
     assert.deepEqual(item.pageErrors, []);
     assert.deepEqual(item.externalRequests, []);
     assert.equal((await animated.cookies()).length, 0);
-    item.checks.push('focus deck transition plays once under production CSP');
+    item.checks.push('only the two stack tracks move, before and during scrolling');
     for (const label of ['Data', 'Identity', 'Agents', 'Overview']) {
       await p.locator('.model label').filter({ hasText: label }).click();
       await p.locator('.model img:visible').evaluate(img => img.decode());
@@ -199,9 +192,13 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
     await nojs.locator('footer a[href="/#focus"]').click();
     assert.equal(new URL(nojs.url()).hash, '#focus');
     assert.equal(await nojs.getByRole('heading', { name: 'Engineering focus' }).isVisible(), true);
-    assert.equal(await nojs.locator('.focus-panel-desc:visible').count(), 4);
-    await checkFocusLayout(nojs, 390);
-    item.checks.push('no-JavaScript focus navigation and readable panels');
+    assert.equal(await nojs.locator('.focus-entry:visible').count(), 4);
+    for (const width of [320, 390, 768, 959, 960, 1440]) {
+      await nojs.setViewportSize({ width, height: 1000 });
+      await checkFocusLayout(nojs, width);
+    }
+    await checkStillPage(nojs, 2);
+    item.checks.push('no-JavaScript focus navigation and readable entries at every width');
     await plain.close();
     const playable=await checkPlayables(browser,base,routes,{cspViolations:true});assert.equal(playable.length,7);
     item.checks.push('playable figures on all seven stories under production CSP');
