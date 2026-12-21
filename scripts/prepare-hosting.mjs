@@ -11,7 +11,7 @@ for(const path of pages) {
     if(match[1].trim()) hashes.add(`'sha256-${createHash('sha256').update(match[1]).digest('base64')}'`);
   }
 }
-const csp=`default-src 'none'; script-src 'self' ${[...hashes].join(' ')}; style-src 'self'; style-src-attr 'none'; font-src 'self'; img-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'`;
+const csp=`default-src 'none'; script-src 'self' ${[...hashes].join(' ')}; style-src 'self'; style-src-attr 'none'; font-src 'self'; img-src 'self'; media-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'`;
 const htmlCache={key:'Cache-Control',value:'public, max-age=0, must-revalidate'};
 // The text-to-SQL experiment became a tool inside the chat agent; keep its old URL working.
 const redirects=['/work/text-to-sql','/work/text-to-sql/'].map(source=>({source,destination:'/work/ai-chat/',type:301}));
