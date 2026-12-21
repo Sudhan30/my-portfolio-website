@@ -76,8 +76,8 @@ const rows = [
     </div>
     <label class="toggle">
       <input type="checkbox" aria-label="Pause stack stream and show all tools" />
-      <span class="pause">Ⅱ &nbsp; Pause</span>
-      <span class="play">▷ &nbsp; Play</span>
+      <span class="stack-pause-label">Ⅱ &nbsp; Pause</span>
+      <span class="stack-play-label">▷ &nbsp; Play</span>
     </label>
   </div>
   <div class="ribbons">
@@ -131,8 +131,8 @@ const rows = [
     margin: 0;
   }
   .toggle:focus-within { outline: 2px solid var(--accent-sapphire); }
-  .play, input:checked ~ .pause { display: none; }
-  input:checked ~ .play { display: inline; }
+  .stack-play-label, input:checked ~ .stack-pause-label { display: none; }
+  input:checked ~ .stack-play-label { display: inline; }
   .group {
     display: flex;
     flex-wrap: wrap;
