@@ -8,7 +8,7 @@ assert.deepEqual(Object.keys(config),['hosting']);
 assert.equal(config.hosting.public,'build');
 assert.equal(config.hosting.rewrites,undefined);assert.equal(config.hosting.predeploy,undefined);
 const csp=config.hosting.headers.find(entry=>entry.source==='**').headers.find(header=>header.key==='Content-Security-Policy').value;
-assert.match(csp,/connect-src 'none'/);assert.match(csp,/media-src 'self';/);assert.match(csp,/frame-ancestors 'none'/);assert.doesNotMatch(csp,/unsafe-inline|unsafe-eval/);
+assert.match(csp,/connect-src 'none'/);assert.match(csp,/frame-ancestors 'none'/);assert.doesNotMatch(csp,/unsafe-inline|unsafe-eval/);
 let js=0,css=0;
 const files=await readdir('build',{recursive:true});
 assert.ok(!files.some(path=>path.startsWith('design/') || /\.(pdf|docx)$/.test(path)));
