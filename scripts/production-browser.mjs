@@ -142,6 +142,12 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
             const link = await action.boundingBox();
             assert.ok(link && link.y >= 0 && link.y + link.height <= 844, 'Work link visible on first phone screen');
           }
+          const employers = page.locator('#background .employer-logo');
+          await expect(employers).toHaveCount(4);
+          await employers.last().scrollIntoViewIfNeeded();
+          await expect.poll(() => employers.evaluateAll(images =>
+            images.every(img => img.complete && img.naturalWidth === 108 && img.alt === '' && img.getBoundingClientRect().width === 36)
+          )).toBe(true);
           const marks = page.locator('#credentials .credential-logo');
           await expect(marks).toHaveCount(3);
           await marks.first().scrollIntoViewIfNeeded();

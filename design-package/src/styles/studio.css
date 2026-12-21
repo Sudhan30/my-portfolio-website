@@ -365,6 +365,22 @@
     margin-top: var(--space-2);
   }
 
+  /* The mark sits outside the flow so the company name keeps the row baseline. */
+  .career-item h3 {
+    position: relative;
+    padding-left: 48px;
+  }
+
+  .employer-logo {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+    transform: translateY(-50%);
+  }
+
   .career-role {
     font-weight: 500;
     color: var(--ink-primary);
@@ -672,6 +688,10 @@
 
     .axis-row > :last-child {
       grid-column: auto;
+    }
+
+    .career-item {
+      row-gap: var(--space-4);
     }
   }
 

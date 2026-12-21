@@ -4,6 +4,10 @@ import gcp from '../assets/credentials/google-cloud.png';
 import utd from '../assets/credentials/ut-dallas.png';
 import anna from '../assets/credentials/anna-university.png';
 import Arrow from '../components/Arrow.astro';
+import walmart from '../assets/employers/walmart.png';
+import google from '../assets/employers/google.png';
+import ericsson from '../assets/employers/ericsson.png';
+import cognizant from '../assets/employers/cognizant.png';
 import StackStream from '../components/StackStream.astro';
 import FocusDiagram from '../components/FocusDiagram.astro';
 import { getCollection } from 'astro:content';
@@ -20,6 +24,7 @@ import {
 } from '../content/site';
 
 const credentialMarks = { gcp, utd, anna };
+const employerMarks = { walmart, google, ericsson, cognizant };
 const notes = (await getCollection('notes')).sort((a, b) => a.data.order - b.data.order);
 ---
 <Base>
@@ -94,7 +99,10 @@ const notes = (await getCollection('notes')).sort((a, b) => a.data.order - b.dat
     <ol class="rows">
       {careerHorizon.map((item) => (
         <li class="career-item axis-row">
-          <h3>{item.company}</h3>
+          <h3>
+            <Image class="employer-logo" src={employerMarks[item.id]} alt="" width={108} format="webp" quality={100} />
+            {item.company}
+          </h3>
           <div>
             <p class="career-role">{item.role}</p>
             <p>{item.domain}</p>
