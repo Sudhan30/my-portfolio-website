@@ -82,7 +82,7 @@
   .surface-agents legend { font-size: 19px; }
   .surface-agents .workbench-intro { font-size: 15px; }
   .surface-agents .play-again { min-height: 34px; padding: 4px; background: none; border: 0; color: var(--story-blue); }
-  .surface-agents .play-notes { padding: 0 0 0 18px; border-left: 3px solid var(--story-blue); border-radius: 0; background: transparent; }
+  .surface-agents .play-notes { padding: 18px 0 0; border-top: 1px solid var(--story-border); border-radius: 0; background: transparent; }
   .surface-agents .play-caption { text-align: center; }
   .surface-agents .tradeoff { margin-top: 6px; }
 }
@@ -92,6 +92,7 @@
     .play.surface-agents { grid-template-columns: minmax(0,1fr); grid-template-areas: 'intro' 'head' 'stage' 'notes' 'caption'; }
     .play-head { flex-wrap: wrap; gap: 10px; }
     .play-notes { padding: 18px; }
+    .surface-agents .play-notes { padding: 18px 0 0; }
   }
   @media (max-width: 600px) {
     .play.surface-agents { padding: 0; }

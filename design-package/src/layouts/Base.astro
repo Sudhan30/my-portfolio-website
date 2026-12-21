@@ -99,13 +99,12 @@ const structuredData = {
     <header class="site-header wrap">
       <div class="site-header-inner">
         <a class="wordmark" href="/" aria-label="Sudharsana Rajasekaran home">
-          <span class="wordmark-dot" aria-hidden="true">◆</span>
           <span>{site.fullName}</span>
         </a>
         <nav aria-label="Main navigation">
           <a href="/#work">Work</a>
           <a href="/#about">About</a>
-          <a href={site.blog}>Writing <span aria-hidden="true">↗</span></a>
+          <a href={site.blog}>Writing</a>
         </nav>
         <nav aria-label="Social profiles">
           <a href={site.linkedin} rel="me">LinkedIn</a>
@@ -128,8 +127,5 @@ const structuredData = {
         <a href={site.reddit} rel="me">Reddit</a>
       </div>
     </footer>
-    <script>
-      import '../scripts/motion-engine.ts';
-    </script>
   </body>
 </html>

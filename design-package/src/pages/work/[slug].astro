@@ -1,6 +1,7 @@
 ---
 import { getCollection, render, type CollectionEntry } from 'astro:content';
 import { site } from '../../content/site';
+import Arrow from '../../components/Arrow.astro';
 import Base from '../../layouts/Base.astro';
 import AskAccount from '../../components/figures/AskAccount.astro';
 import ResolveRecords from '../../components/figures/ResolveRecords.astro';
@@ -48,7 +49,7 @@ const scopeLabel = story.data.group === 'professional' ? 'Enterprise engineering
 ---
 <Base title={`${story.data.title} | ${site.fullName}`} description={story.data.subtitle}>
   <article class="story wrap">
-    <a class="story-back" href="/#work">← Selected work</a>
+    <a class="story-back" href="/#work"><Arrow direction="left" /> Selected work</a>
     {story.data.figure === 'ask-account' ? (
       <AskAccount>
         <header class="story-header">
@@ -72,7 +73,7 @@ const scopeLabel = story.data.group === 'professional' ? 'Enterprise engineering
     )}
 
     {story.data.metrics.length > 0 && (
-      <dl class="story-metrics glass-card">
+      <dl class="story-metrics">
         {story.data.metrics.map((metric) => (
           <div>
             <dt>{metric.label}</dt>
@@ -86,23 +87,23 @@ const scopeLabel = story.data.group === 'professional' ? 'Enterprise engineering
       <Content />
       {resource && (
         <a class="text-link story-resource" href={resource}>
-          {story.data.sourceLabel} {resource.startsWith('/') ? '→' : '↗'}
+          {story.data.sourceLabel} <Arrow direction={resource.startsWith('/') ? 'right' : 'up-right'} />
         </a>
       )}
     </div>
 
     <div class="story-end">
       <p>{story.data.closing}</p>
-      <a class="magnetic-cta secondary" href="/#work">Explore more work</a>
+      <a class="button button-secondary" href="/#work">Explore more work</a>
     </div>
 
     <nav class="story-nav" aria-label="Adjacent systems">
       <a class="story-nav-link" href={`/work/${prevStory.id}/`}>
-        <span class="small-note mono">← Previous story</span>
+        <span class="small-note mono"><Arrow direction="left" /> Previous story</span>
         <span class="bento-kicker">{prevStory.data.title}</span>
       </a>
       <a class="story-nav-link story-nav-link--next" href={`/work/${nextStory.id}/`}>
-        <span class="small-note mono">Next story →</span>
+        <span class="small-note mono">Next story <Arrow /></span>
         <span class="bento-kicker">{nextStory.data.title}</span>
       </a>
     </nav>

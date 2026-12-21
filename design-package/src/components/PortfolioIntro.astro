@@ -1,6 +1,7 @@
 ---
 import hearth from '../content/notes/hearth.json';
 import healthforce from '../content/notes/healthforce.json';
+import Arrow from './Arrow.astro';
 import ArchitectureModel from './ArchitectureModel.astro';
 import { projects, site } from '../content/site';
 ---
@@ -17,8 +18,8 @@ import { projects, site } from '../content/site';
         that use trusted data and business context to help teams make better decisions.
       </p>
       <div class="links">
-        <a class="work-link" href="#work">Explore my work <span aria-hidden="true">↓</span></a>
-        <a href={site.linkedin}>Connect on LinkedIn ↗</a>
+        <a class="button" href="#work">Explore my work</a>
+        <a href={site.linkedin}>Connect on LinkedIn</a>
       </div>
     </div>
     <ArchitectureModel />
@@ -28,35 +29,35 @@ import { projects, site } from '../content/site';
     <h2 id="work-title">Selected work</h2>
     <a class="lead-story" href="/work/gtm-agents/">
       <div>
-        <small>Enterprise AI</small>
         <h3>A buyer asked for a demo. Why was the call list empty?</h3>
+        <small>Enterprise AI</small>
       </div>
       <div>
         <p>“Who should I call this morning?” a seller asks. The agent replies, “Nothing to report.”</p>
         <p>The buyer had also checked pricing and placed a larger order.
           I linked the records, then asked the same question.</p>
-        <span>See who the agent missed →</span>
+        <span>See who the agent missed <Arrow /></span>
       </div>
     </a>
     <div class="cases">
       <a href={healthforce.url}>
+        <h3>HealthForce <Arrow direction="up-right" /></h3>
         <small>Anthropic × Snowflake · Winner</small>
-        <h3>HealthForce ↗</h3>
         <p>
           I built role-specific views of the same patient so a paramedic, an ER doctor and a nurse could each see what mattered to them.
         </p>
       </a>
       <a href={hearth.url}>
+        <h3>Hearth <Arrow direction="up-right" /></h3>
         <small>Google Cloud Agents for Impact</small>
-        <h3>Hearth ↗</h3>
         <p>
           A tenant says the radiators are cold. A city inspector describes the problem differently.
           I built the agent and search tool that help a paralegal connect the two accounts.
         </p>
       </a>
       <a href={projects[0].url}>
+        <h3>BabbleScribe <Arrow direction="up-right" /></h3>
         <small>Independent product</small>
-        <h3>BabbleScribe ↗</h3>
         <p>
           I built an open-source Android app so I could dictate long messages without sending my voice to a server.
         </p>
@@ -82,7 +83,7 @@ import { projects, site } from '../content/site';
         For Recall Storm, we asked Gemini to build a scheduling system. Our verifier caught
         it assigning people to overlapping shifts.
       </p>
-      <a href={site.blog}>Read my build notes ↗</a>
+      <a href={site.blog}>Read my build notes</a>
     </div>
   </section>
 </div>
@@ -107,7 +108,7 @@ import { projects, site } from '../content/site';
     text-decoration: none;
   }
 
-  a:hover, .accent, .role, small, #about a {
+  a:not(.button):hover, .accent, .role, #about a {
     color: var(--blue);
   }
 
@@ -117,7 +118,7 @@ import { projects, site } from '../content/site';
 
   h1, h2 {
     color: inherit;
-    letter-spacing: -0.055em;
+    letter-spacing: -0.04em;
   }
 
   h1 {
@@ -144,30 +145,24 @@ import { projects, site } from '../content/site';
     font-weight: 500;
   }
 
-  .work-link {
-    background: var(--navy);
-    color: white;
-    border-radius: 8px;
-    padding: 15px 20px;
-  }
-
-  .work-link:hover {
-    background: var(--blue);
-    color: white;
-  }
-
-  .work-link span {
-    margin-left: 16px;
-  }
-
   #work, #about {
-    padding: 34px 0 60px;
+    padding-top: 48px;
     border-top: 1px solid #c5cfde;
   }
 
+  #work {
+    padding-bottom: 48px;
+  }
+
   h2 {
-    font-size: 32px;
     margin-bottom: 32px;
+  }
+
+  small {
+    display: block;
+    margin: 0 0 10px;
+    font-size: 13px;
+    color: var(--ink-muted);
   }
 
   .lead-story {
@@ -224,8 +219,6 @@ import { projects, site } from '../content/site';
       gap: 14px;
       font-size: 14px;
     }
-    .work-link { padding: 12px; }
-    .work-link span { margin-left: 3px; }
   }
 
   @media (max-width: 800px) {
@@ -240,7 +233,8 @@ import { projects, site } from '../content/site';
     .links { margin-top: 22px; }
     .role { font-size: 14px; }
     .cases a { display: block; margin: 22px 0; }
-    #work, #about { padding: 24px 0; }
+    #work, #about { padding-top: 32px; }
+    #work { padding-bottom: 32px; }
     h2 { margin-bottom: 20px; }
   }
 
