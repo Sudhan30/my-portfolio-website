@@ -1,6 +1,7 @@
 ---
 // One list page: large rows, the drawing on the left and the words on the right.
 import Arrow from './Arrow.astro';
+import PageObject from './PageObject.astro';
 import ProjectDiagram from './ProjectDiagram.astro';
 import { entries, pages, type Entry, type PageId } from '../content/portfolio';
 import Base from '../layouts/Base.astro';
@@ -12,16 +13,20 @@ const { title, description, order } = pages[page];
 const list = order.map((id) => ({ id, ...(entries[id] as Entry) }));
 ---
 <Base title={`${title} | ${site.fullName}`} description={description}>
+  <script is:inline slot="head" src="/has-js.js"></script>
   <section class="wrap listing" aria-labelledby="page-title">
-    <header>
-      <h1 id="page-title">{title}</h1>
-      <p>{description}</p>
-    </header>
+    <div class="listing-head">
+      <header>
+        <h1 id="page-title">{title}</h1>
+        <p>{description}</p>
+      </header>
+      <PageObject page={page} />
+    </div>
     <ul>
       {list.map((item) => {
         const external = item.href.startsWith('http');
         return (
-          <li data-entry={item.id}>
+          <li data-entry={item.id} id={`row-${item.id}`}>
             <div class="listing-visual">
               <ProjectDiagram kind={item.visual} description={item.alt} />
             </div>
@@ -42,10 +47,13 @@ const list = order.map((id) => ({ id, ...(entries[id] as Entry) }));
 
 <style>
   .listing { padding-top: clamp(32px, 4vw, 60px); }
-  header { max-width: 60ch; margin-bottom: 36px; }
+  .listing-head { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 6%; align-items: center; margin-bottom: 36px; }
+  header { max-width: 60ch; }
+  /* A row chosen on the workbench. */
+  li:target h2 a { color: var(--accent-sapphire); }
   h1 { font-size: clamp(38px, 5vw, 64px); margin-bottom: 18px; }
   header p { font-size: clamp(16px, 1.4vw, 19px); }
-  ul { list-style: none; padding: 0; }
+  .listing > ul { list-style: none; padding: 0; }
   li {
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
@@ -63,6 +71,8 @@ const list = order.map((id) => ({ id, ...(entries[id] as Entry) }));
   li .listing-meta { margin: 12px 0 6px; font-size: 14px; color: var(--ink-muted); }
   li .text-link { min-height: 44px; }
   @media (max-width: 800px) {
+    .listing-head { display: block; margin-bottom: 28px; }
+    header { margin-bottom: 20px; }
     li { display: block; padding-block: 28px; }
     .listing-visual { margin-bottom: 20px; padding: var(--space-2); }
   }

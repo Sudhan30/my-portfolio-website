@@ -6,5 +6,6 @@ export default defineConfig({
   trailingSlash: 'always',
   devToolbar: { enabled: false },
   build: { inlineStylesheets: 'never' },
-  vite: { build: { assetsInlineLimit: 0 } },
+  // Safari 15.4 is the oldest to be served; the default target is newer.
+  vite: { build: { assetsInlineLimit: 0, target: ['chrome111', 'edge111', 'firefox114', 'safari15.4'] } },
 });

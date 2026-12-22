@@ -1,10 +1,9 @@
 // Mounts the hero: the card cast on a stage, the three states and their captions.
 import { createCards } from '../stage/cards.ts';
 import { frame } from '../stage/formation.ts';
+import { PAPER } from '../stage/paper.ts';
 import { createStage } from '../stage/stage.ts';
-import { faces, formations, makeCast, ORANGE, type HeroState, type Tone } from './formations.ts';
-
-const colour: Record<Tone, string> = { blue: '#204fc7', pale: '#b4c8f6', warm: '#f4eee2', mist: '#d3dcea', orange: '#f5873f' };
+import { faces, formations, makeCast, ORANGE, type HeroState } from './formations.ts';
 
 export async function mount(root: HTMLElement, resume: HeroState = 'records') {
   const host = root.querySelector<HTMLElement>('[data-stage]')!;
@@ -25,14 +24,18 @@ export async function mount(root: HTMLElement, resume: HeroState = 'records') {
 
   const views = { records: frame(poses.records), matched: frame(poses.matched), answer: frame(poses.answer) };
 
-  const canvas = document.createElement('canvas');
-  canvas.setAttribute('aria-hidden', 'true');
   let state: HeroState = resume;
   let auto: number | undefined;
   let autoDone = reduced || resume !== 'records';
   let drift = 0;
   let pointer: { x: number; y: number } | null = null;
   let cards: ReturnType<typeof createCards> | undefined;
+
+  /** The stage is named after what stands on it: the still's words, then each state's. */
+  const name = (at: HeroState) => {
+    const about = at === 'records' ? `${host.querySelector('img')!.alt}.` : words[at];
+    host.setAttribute('aria-label', `${about} Arrow keys turn the cards.`);
+  };
 
   const cancelAuto = () => { autoDone = true; clearTimeout(auto); };
 
@@ -45,11 +48,12 @@ export async function mount(root: HTMLElement, resume: HeroState = 'records') {
     pointer = null;
     cards?.hover(-1);
     cards?.arrange(poses[next], performance.now() / 1000);
+    name(next);
     stage.aimAt(views[next], reduced);
   };
 
   const stage = createStage({
-    canvas, host,
+    host,
     pixelRatio: compact ? 1.5 : 2,
     shadowSize: compact ? 512 : 1024,
     still: reduced,
@@ -81,41 +85,44 @@ export async function mount(root: HTMLElement, resume: HeroState = 'records') {
     },
     touched: cancelAuto,
     lost: () => stop(),
+    // Reveal once the first frame is on screen, over the still.
+    shown: () => root.classList.add('is-live'),
   });
-
-  cards = createCards(stage.group, faces, cast.map((card) => colour[card.tone]), poses[state], {
-    tile: compact ? 448 : 640,
-    anisotropy: stage.renderer.capabilities.getMaxAnisotropy(),
-    still: reduced,
-  });
-  host.dataset.cards = String(cards.count);
-  host.dataset.orange = String(ORANGE);
 
   const abort = new AbortController();
-  for (const button of buttons) {
-    button.addEventListener('click', () => { cancelAuto(); show(button.value as HeroState); }, { signal: abort.signal });
+  try {
+    cards = createCards(stage.group, faces, cast.map((card) => PAPER[card.tone]), poses[state], {
+      tile: compact ? 448 : 640,
+      anisotropy: stage.renderer.capabilities.getMaxAnisotropy(),
+      still: reduced,
+    });
+    host.dataset.cards = String(cards.count);
+    host.dataset.orange = String(ORANGE);
+
+    for (const button of buttons) {
+      button.addEventListener('click', () => { cancelAuto(); show(button.value as HeroState); }, { signal: abort.signal });
+    }
+
+    host.tabIndex = 0;
+    host.setAttribute('role', 'group');
+    name(state);
+    host.dataset.state = state;
+    for (const button of buttons) button.setAttribute('aria-pressed', String(button.value === state));
+    stage.aimAt(views[state], true);
+    controls.hidden = false;
+    caption.textContent = words[state] ?? '';
+    caption.hidden = false;
+    list.hidden = true;
+  } catch (error) {
+    // Nothing to show: give up the stage, and the still stays.
+    stop();
+    throw error;
   }
-
-  host.append(canvas);
-  host.tabIndex = 0;
-  host.setAttribute('role', 'group');
-  host.setAttribute('aria-label', 'Paper record cards. Arrow keys turn them.');
-  host.dataset.state = state;
-  for (const button of buttons) button.setAttribute('aria-pressed', String(button.value === state));
-  stage.aimAt(views[state], true);
-  controls.hidden = false;
-  caption.textContent = words[state] ?? '';
-  caption.hidden = false;
-  list.hidden = true;
-  // Reveal once the first frame is on screen, over the still.
-  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('is-live')));
-
   function stop() {
     cancelAuto();
     abort.abort();
     cards?.dispose();
     stage.dispose();
-    canvas.remove();
     root.classList.remove('is-live');
     for (const name of ['tabindex', 'role', 'aria-label']) host.removeAttribute(name);
     delete host.dataset.state;

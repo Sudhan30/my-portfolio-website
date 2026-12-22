@@ -1,0 +1,148 @@
+---
+// Engineering focus: a stage beside the six topics. Without scripting each topic
+// keeps its own picture and there is no stage.
+import answer from '../assets/focus/answer.webp';
+import stream from '../assets/focus/stream.webp';
+import signals from '../assets/focus/signals.webp';
+import records from '../assets/focus/records.webp';
+import path from '../assets/focus/path.webp';
+import phone from '../assets/focus/phone.webp';
+import answerNarrow from '../assets/focus/answer-compact.webp';
+import streamNarrow from '../assets/focus/stream-compact.webp';
+import signalsNarrow from '../assets/focus/signals-compact.webp';
+import recordsNarrow from '../assets/focus/records-compact.webp';
+import pathNarrow from '../assets/focus/path-compact.webp';
+import phoneNarrow from '../assets/focus/phone-compact.webp';
+import { focusObjects } from '../content/focus-objects';
+import { focusPillars } from '../content/site';
+
+const stills = {
+  answer: [answer, answerNarrow], stream: [stream, streamNarrow], signals: [signals, signalsNarrow],
+  records: [records, recordsNarrow], path: [path, pathNarrow], phone: [phone, phoneNarrow],
+} as const;
+---
+<div class="focus-board" data-focus-board>
+  <div class="focus-view" data-focus-view>
+    <div class="focus-stage" data-stage></div>
+    <div class="focus-controls">
+      <p data-caption></p>
+      <button type="button" data-replay hidden>Replay</button>
+      <span class="focus-announce" aria-live="polite" data-announce></span>
+    </div>
+  </div>
+  <div class="focus-grid">
+    {focusPillars.map((pillar, idx) => {
+      const object = focusObjects[idx]!;
+      return (
+        <article class="focus-entry" data-focus-panel={idx} data-object={object.id} data-done={object.caption}>
+          <div class="focus-figure">
+            <picture>
+              <source media="(max-width: 799px)" srcset={stills[object.id][1].src} />
+              <img src={stills[object.id][0].src} width={stills[object.id][0].width} height={stills[object.id][0].height} alt={object.alt} loading="lazy" decoding="async" />
+            </picture>
+          </div>
+          <h3>{pillar.title}</h3>
+          <p>{pillar.summary}</p>
+          <p class="focus-tags">{pillar.tags.join(', ')}</p>
+        </article>
+      );
+    })}
+  </div>
+</div>
+
+<script>
+  import { capable, whenNear } from '../scripts/stage/capable';
+  import { follow } from '../scripts/focus/follow';
+  import type { ObjectId } from '../content/focus-objects';
+
+  const board = document.querySelector<HTMLElement>('[data-focus-board]');
+  if (board && document.documentElement.classList.contains('has-js')) {
+    const view = board.querySelector<HTMLElement>('[data-focus-view]')!;
+    const host = view.querySelector<HTMLElement>('[data-stage]')!;
+    const entries = [...board.querySelectorAll<HTMLElement>('[data-focus-panel]')];
+    const figures = entries.map((entry) => entry.querySelector<HTMLElement>('.focus-figure')!);
+    const ids = entries.map((entry) => entry.dataset.object as ObjectId);
+    let selected = 0;
+    // The first object waits at rest until its topic is reached.
+    let reached = false;
+    let scene: Awaited<ReturnType<typeof import('../scripts/focus/board')['mount']>> | null = null;
+    let starting = false;
+
+    const topic = () => ({
+      id: ids[selected]!,
+      alt: figures[selected]!.querySelector('img')!.alt,
+      caption: entries[selected]!.dataset.done!,
+      next: [ids[selected + 1], ids[selected - 1]].filter((id) => id !== undefined),
+    });
+
+    /** Fetch the stills around a topic now, so one is here if its object's download fails. */
+    const near = (index: number) => {
+      for (const i of [index - 1, index, index + 1]) {
+        const image = figures[i]?.querySelector('img');
+        if (image) image.loading = 'eager';
+      }
+    };
+
+    const start = () => {
+      if (scene || starting) return;
+      starting = true;
+      delete view.dataset.failed;
+      near(selected);
+      void import('../scripts/focus/board')
+        .then(({ mount }) => mount(view, { lost: () => { scene = null; } }, ids[selected]!))
+        .then((made) => {
+          scene = made;
+          return made.show(topic(), { playing: reached, announce: false });
+        })
+        .catch(() => { view.dataset.failed = ''; })
+        .finally(() => { starting = false; });
+    };
+
+    const select = (index: number, chosen: boolean) => {
+      // A download that failed is tried again with the next choice.
+      const retry = view.dataset.failed !== undefined;
+      const again = index === selected;
+      if (again && reached) {
+        if (chosen) scene?.play(true);
+        if (retry) start();
+        return;
+      }
+      reached = true;
+      selected = index;
+      if (scene) near(index);
+      entries.forEach((entry, i) => {
+        entry.querySelector('button')!.setAttribute('aria-pressed', String(i === index));
+        figures[i]!.hidden = i !== index;
+      });
+      if (!again) host.dataset.topic = String(index);
+      if (again) scene?.play(chosen);
+      else void scene?.show(topic(), { playing: true, announce: chosen });
+      if (retry) start();
+    };
+
+    // The pictures move to the stage and each heading becomes the way to choose it.
+    entries.forEach((entry, i) => {
+      figures[i]!.hidden = i !== 0;
+      host.append(figures[i]!);
+      const heading = entry.querySelector('h3')!;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('aria-pressed', String(i === 0));
+      button.append(...heading.childNodes);
+      heading.append(button);
+    });
+    host.dataset.topic = '0';
+
+    const reader = follow(view, entries, (index) => select(index, false));
+    entries.forEach((entry, i) => entry.addEventListener('click', (event) => {
+      // Selecting words to copy is not choosing a topic; its button always is.
+      if (!(event.target as Element).closest('button') && getSelection()?.toString()) return;
+      select(i, true);
+      reader.bring(i);
+    }));
+    // With no list to follow, the first object plays as soon as it is seen.
+    if (!reader.following()) reached = true;
+
+    if (capable()) whenNear(board, start);
+  }
+</script>

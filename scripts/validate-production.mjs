@@ -39,15 +39,24 @@ for(const path of files.filter(path=>path.endsWith('.html'))) {
     const target=match[1].split(/[#?]/)[0];await readFile('build'+(target.endsWith('/')?target+'index.html':target));
   }
 }
-// The 3D hero is one lazy chunk, loaded after the page and outside the page budget.
-const lazy=files.filter(path=>/^_astro\/scene\.[\w-]+\.js$/.test(path));
-assert.equal(lazy.length,1);
-assert.ok(gzipSync(await readFile('build/'+lazy[0])).length<=160000);
-for(const path of files.filter(path=>path.endsWith('.html')))assert.ok(!(await readFile('build/'+path,'utf8')).includes(lazy[0]),path);
+// three.js and the stage are one shared chunk, and each paper object is its own.
+// All are fetched after the page and sit outside the page budget.
+const scripts=files.filter(path=>path.endsWith('.js'));
+const shared=[];for(const path of scripts)if((await readFile('build/'+path,'utf8')).includes('WebGLRenderer'))shared.push(path);
+assert.equal(shared.length,1,'one three.js chunk');
+assert.ok(gzipSync(await readFile('build/'+shared[0])).length<=160000);
+const objects=scripts.filter(path=>/^_astro\/(answer|stream|signals|records|path|phone|tower|notebook|bench)\.[\w-]+\.js$/.test(path));
+assert.equal(objects.length,15,'one chunk per paper object, and a spare for each focus object');
+for(const path of objects)assert.ok(gzipSync(await readFile('build/'+path)).length<=12000,path);
+const lazy=[...shared,...objects,...scripts.filter(path=>/^_astro\/(scene|board|mount|model|pointer)\.[\w-]+\.js$/.test(path))];
+for(const path of files.filter(path=>path.endsWith('.html'))) {
+  const html=await readFile('build/'+path,'utf8');
+  for(const chunk of lazy)assert.ok(!html.includes(chunk),`${path}: ${chunk}`);
+}
 for(const path of files.filter(path=>/\.(js|css)$/.test(path))) {
   const bytes=await readFile('build/'+path);
   assert.doesNotMatch(bytes.toString(),/cloudfunctions\.net|googletagmanager|google-analytics|localStorage|sessionStorage|document\.cookie/);
-  if(path===lazy[0])continue;
+  if(lazy.includes(path))continue;
   if(path.endsWith('.js'))js+=gzipSync(bytes).length;else css+=gzipSync(bytes).length;
 }
 assert.ok(js<=100000);assert.ok(css<=40000);

@@ -200,4 +200,8 @@ const rows = [
     .group { gap: 8px; }
     .tool { padding: 10px 13px; font-size: 14px; gap: 8px; }
   }
+  /* Safari before 16 has no clip, and would let the page scroll sideways. */
+  @supports not (overflow: clip) {
+    #stack .ribbons, .group[aria-hidden] { overflow: hidden; }
+  }
 </style>

@@ -32,13 +32,15 @@ function axes({ rx, ry, rz }: Pose): [Vec, Vec, Vec] {
 const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: Vec, b: Vec): Vec => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
-/** Separating axis test for two card slabs. */
-export function overlaps(p: Pose, q: Pose): boolean {
+export interface Size { width: number; height: number; depth: number }
+
+/** Separating axis test for two slabs, cards unless sizes are given. */
+export function overlaps(p: Pose, q: Pose, sp: Size = CARD, sq: Size = CARD): boolean {
   const between: Vec = [q.x - p.x, q.y - p.y, q.z - p.z];
-  const reach = (Math.hypot(CARD.width, CARD.height, CARD.depth) / 2) * (p.scale + q.scale);
+  const reach = (Math.hypot(sp.width, sp.height, sp.depth) * p.scale + Math.hypot(sq.width, sq.height, sq.depth) * q.scale) / 2;
   if (dot(between, between) > reach * reach) return false;
-  const half = (s: number): Vec => [(CARD.width * s) / 2, (CARD.height * s) / 2, (CARD.depth * s) / 2];
-  const a = axes(p), b = axes(q), ha = half(p.scale), hb = half(q.scale);
+  const half = (size: Size, s: number): Vec => [(size.width * s) / 2, (size.height * s) / 2, (size.depth * s) / 2];
+  const a = axes(p), b = axes(q), ha = half(sp, p.scale), hb = half(sq, q.scale);
   const candidates = [...a, ...b, ...a.flatMap((u) => b.map((v) => cross(u, v)))];
   return candidates.every((axis) => {
     if (dot(axis, axis) < 1e-8) return true;
@@ -76,9 +78,9 @@ export function mix(a: Pose, b: Pose, p: number): Pose {
   };
 }
 
-export function corners(pose: Pose): Vec[] {
+export function corners(pose: Pose, size: Size = CARD): Vec[] {
   const [right, up, out] = axes(pose);
-  const half = [CARD.width, CARD.height, CARD.depth].map((side) => (side * pose.scale) / 2);
+  const half = [size.width, size.height, size.depth].map((side) => (side * pose.scale) / 2);
   return [-1, 1].flatMap((i) => [-1, 1].flatMap((j) => [-1, 1].map((k): Vec => [0, 1, 2].map((n) =>
     [pose.x, pose.y, pose.z][n]! + i * half[0]! * right[n]! + j * half[1]! * up[n]! + k * half[2]! * out[n]!) as Vec)));
 }
@@ -107,12 +109,16 @@ export interface Framing { x: number; y: number; z: number; distance: number }
 
 /** The closest camera that holds every card, and its shadow on the ground, in a square frame. */
 export function frame(poses: readonly Pose[], margin = 1.12): Framing {
+  return framePoints(poses.flatMap((pose) => [...corners(pose), [pose.x, 0, pose.z] as Vec]), margin);
+}
+
+/** The same for any points; a wide frame only needs its height and width checked against `aspect`. */
+export function framePoints(points: readonly Vec[], margin = 1.12, aspect = 1): Framing {
   const [r, u, v] = basis();
-  const points = poses.flatMap((pose) => [...corners(pose), [pose.x, 0, pose.z] as Vec]);
   const seen = points.map((p) => [dot(p, r), dot(p, u), dot(p, v)] as Vec);
   const middle = [0, 1, 2].map((n) => (Math.min(...seen.map((p) => p[n]!)) + Math.max(...seen.map((p) => p[n]!))) / 2) as Vec;
   const spread = Math.tan((VIEW.fov * Math.PI) / 360);
-  const distance = Math.max(...seen.map((p) => (Math.max(Math.abs(p[0] - middle[0]), Math.abs(p[1] - middle[1])) * margin) / spread + p[2] - middle[2]));
+  const distance = Math.max(...seen.map((p) => (Math.max(Math.abs(p[0] - middle[0]) / aspect, Math.abs(p[1] - middle[1])) * margin) / spread + p[2] - middle[2]));
   const at = [0, 1, 2].map((n) => r[n]! * middle[0] + u[n]! * middle[1] + v[n]! * middle[2]);
   return { x: at[0]!, y: at[1]!, z: at[2]!, distance };
 }
