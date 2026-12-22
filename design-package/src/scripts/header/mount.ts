@@ -23,7 +23,7 @@ export async function mount(box: HTMLElement, id: HeaderId, { choose }: { choose
   // With reduced motion it is simply open.
   let hold = HOLD, acting = reduced ? model.seconds : 0;
   let playing = !reduced;
-  const pointer = pointing(() => ({ model, turn: object.turn }), () => stage);
+  const pointer = pointing(host, () => ({ model, turn: object.turn }), () => stage);
   const state = (action: 'rest' | 'playing' | 'done') => { host.dataset.action = action; };
 
   const stage = createStage({

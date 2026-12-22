@@ -370,12 +370,22 @@
     height: 100%;
   }
 
-  .has-js .focus-stage canvas {
-    transition: opacity 0.18s ease;
+  /* One object fades in over a copy of the last. */
+  .has-js .focus-stage canvas.focus-arriving {
+    animation: focus-arrive 0.2s ease-out;
   }
 
-  .has-js .focus-view[data-out] canvas {
-    opacity: 0;
+  .has-js .focus-stage canvas.focus-leaving {
+    pointer-events: none;
+    animation: focus-leave 0.2s ease-in forwards;
+  }
+
+  @keyframes focus-arrive {
+    from { opacity: 0; }
+  }
+
+  @keyframes focus-leave {
+    to { opacity: 0; }
   }
 
   .has-js .focus-stage .focus-figure {

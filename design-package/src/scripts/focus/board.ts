@@ -15,9 +15,10 @@ const load: Record<ObjectId, () => Promise<{ object: PaperObject }>> = {
   path: () => import('../objects/path.ts'),
   phone: () => import('../objects/phone.ts'),
 };
-const OUT = 0.18, IN = 0.3;
-/** How much smaller an object is as it leaves or arrives. */
-const SINK = 0.18;
+/** How long a new object takes to rise into place; the pictures cross fade inside this. */
+const IN = 0.25;
+/** How much smaller an object is as it arrives. */
+const SINK = 0.12;
 /** How long the problem is held in view before the action plays. */
 const HOLD = 0.35;
 
@@ -35,12 +36,11 @@ export function mount(view: HTMLElement, events: { lost(): void }) {
   let shown: ReturnType<typeof build> | null = null;
   let object: PaperObject | null = null;
   let next: { model: ReturnType<typeof build>; object: PaperObject; id: ObjectId } | null = null;
-  // `swap` counts down through the old object leaving, then the new one rising;
-  // `hold` through the pause before the action; `acting` is how far it has played.
+  // `swap` counts down while the new object rises; `hold` through the pause before the action; `acting` is how far it has played.
   let swap = 0, hold = 0, acting = -1, wanted = 0;
   // Whether the action is to be played, and whether its end is to be read out.
   let due = false, aloud = false, aimed = false;
-  const pointer = pointing(() => (shown && object ? { model: shown, turn: object.turn } : null), () => stage);
+  const pointer = pointing(host, () => (shown && object ? { model: shown, turn: object.turn } : null), () => stage);
 
   const aspect = () => host.clientWidth / host.clientHeight || 1;
   /** Frame the resting object, or what is left once it has acted. */
@@ -50,7 +50,7 @@ export function mount(view: HTMLElement, events: { lost(): void }) {
     if (host.dataset.action === 'rest' || !aimed) { stage.aimAt(rest, instant); return; }
     const end = framing(object, aspect(), shown.seconds);
     // One small move: the centre follows, the distance barely changes.
-    stage.aimAt({ ...end, distance: Math.max(rest.distance * 0.9, Math.min(rest.distance * 1.04, end.distance)) }, instant);
+    stage.aimAt({ ...end, distance: Math.max(rest.distance * 0.84, Math.min(rest.distance * 1.04, end.distance)) }, instant);
   };
 
   const finish = () => {
@@ -104,7 +104,7 @@ export function mount(view: HTMLElement, events: { lost(): void }) {
   const play = (announce: boolean) => {
     due = true;
     aloud = announce;
-    if (!next) reset(reduced ? 0 : 0.12);
+    reset(reduced ? 0 : 0.12);
   };
 
   const stage = createStage({
@@ -116,11 +116,7 @@ export function mount(view: HTMLElement, events: { lost(): void }) {
       let moving = false;
       if (swap > 0) {
         swap = Math.max(0, swap - dt);
-        if (next && swap <= IN) arrive();
-        // The old object fades as it sinks back, the new one fades up into place.
-        const away = swap > IN ? 1 - (swap - IN) / OUT : (swap / IN) ** 3;
-        shown?.group.scale.setScalar(1 - SINK * away);
-        view.toggleAttribute('data-out', swap > IN * 0.85);
+        shown?.group.scale.setScalar(1 - SINK * (swap / IN) ** 3);
         moving = true;
       } else if (hold > 0) {
         hold = Math.max(0, hold - dt);
@@ -174,22 +170,27 @@ export function mount(view: HTMLElement, events: { lost(): void }) {
     host.setAttribute('aria-label', 'Paper object. Arrow keys turn it.');
     const first = !shown;
     if (host.dataset.object === to.id) {
-      // Back before it had left.
       next = null;
-      swap = Math.min(swap, IN);
       reset(HOLD);
     } else {
       next = { model: build(wantedObject), object: wantedObject, id: to.id };
-      // The first object takes over from its still at full size; later ones
-      // rise. One already on its way out keeps going.
+      // The first object takes over from its still at full size. Later ones fade
+      // in over a copy of the last picture, so there is never an empty stage.
       const watched = !reduced && !first && view.classList.contains('is-live') && stage.seen();
-      if (first || reduced) swap = 0;
-      else if (swap <= IN) swap = watched ? IN + OUT * (1 - (swap / IN) ** 3) : IN;
-      if (swap <= IN) arrive();
-      if (swap > 0 && swap <= IN) {
+      const old = watched ? stage.snapshot() : null;
+      host.querySelectorAll('.focus-leaving').forEach((copy) => copy.remove());
+      arrive();
+      swap = watched ? IN : 0;
+      const canvas = stage.renderer.domElement;
+      canvas.classList.remove('focus-arriving');
+      if (old) {
         shown!.group.scale.setScalar(1 - SINK);
-        // Out of sight before the canvas is back, so that it can fade up.
-        view.setAttribute('data-out', '');
+        old.className = 'focus-leaving';
+        old.addEventListener('animationend', () => old.remove());
+        host.append(old);
+        // Read once, so that the fade starts again from the beginning.
+        void canvas.offsetWidth;
+        canvas.classList.add('focus-arriving');
       }
     }
     stage.invalidate();

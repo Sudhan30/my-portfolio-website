@@ -114,7 +114,7 @@ export function build(object: PaperObject) {
     const part = object.pieces[index]?.part;
     lifts.forEach((from, i) => {
       const piece = object.pieces[i]!;
-      const to = part ? (piece.part === part ? 0.18 : 0) : i === index && piece.light ? 0.09 : 0;
+      const to = part ? (piece.part === part ? 0.18 : 0) : i === index && piece.light ? 0.18 : 0;
       if (from === to) return;
       lifts[i] = Math.abs(to - from) < 0.002 ? to : from + (to - from) * (1 - Math.exp(-12 * dt));
       moving = true;
@@ -123,5 +123,7 @@ export function build(object: PaperObject) {
     return moving;
   };
   set(0);
-  return { group, meshes, set, lift, seconds: length(object), pieces: meshes.length };
+  /** The names of the pieces now raised. */
+  const raised = () => object.pieces.filter((_, i) => lifts[i]! > 0.01).map((piece) => piece.id);
+  return { group, meshes, set, lift, raised, seconds: length(object), pieces: meshes.length };
 }

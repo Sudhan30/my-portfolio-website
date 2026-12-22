@@ -6,7 +6,7 @@
 // still of their last frame.
 import {
   CustomBlending, DirectionalLight, Group, MaxEquation, OneFactor, HemisphereLight, Mesh, MeshBasicMaterial, OrthographicCamera, PCFShadowMap,
-  PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, SRGBColorSpace, Vector3, WebGLRenderer, WebGLRenderTarget,
+  PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from 'three';
 import { VIEW, type Framing } from './formation.ts';
 
@@ -193,7 +193,20 @@ export function createStage(options: StageOptions) {
   }
 
   function draw() {
+    renderer.getDrawingBufferSize(contact.seen);
     renderer.render(scene, camera);
+  }
+
+  /** A copy of the picture now on screen, to fade out over the next one. */
+  function snapshot() {
+    if (owner !== member || fresh) return null;
+    draw();
+    const copy = document.createElement('canvas');
+    copy.setAttribute('aria-hidden', 'true');
+    copy.width = canvas.width;
+    copy.height = canvas.height;
+    copy.getContext('2d')!.drawImage(canvas, 0, 0);
+    return copy;
   }
 
   const loop = (now: number) => {
@@ -201,7 +214,8 @@ export function createStage(options: StageOptions) {
     // Only unbroken motion is timed; a long gap is a hidden tab, not a slow device.
     const spent = last ? now - last : 0;
     if (spent > 0 && spent < 1000) judge(spent);
-    const dt = Math.min(0.05, last ? spent / 1000 : 1 / 60);
+    // Animation keeps to the clock: a slow device drops frames, it does not slow down.
+    const dt = last ? Math.min(0.25, spent / 1000) : 1 / 60;
     last = now;
     if (!dragging) {
       // Inertia after a drag, held inside the limits so it never shows a bad angle.
@@ -405,7 +419,7 @@ export function createStage(options: StageOptions) {
     stale = true;
     invalidate();
   };
-  return { renderer, scene, camera, group, invalidate, seen, aimAt, enable, dispose };
+  return { renderer, scene, camera, group, invalidate, seen, aimAt, snapshot, enable, dispose };
 }
 
 function forget(old: WebGLRenderer) {
@@ -477,10 +491,13 @@ function createTableShadow(renderer: WebGLRenderer, scene: Scene, light: Vector3
   const pad = new Scene();
   pad.add(quad);
   const material = new MeshBasicMaterial({ map: targets[0].texture, transparent: true, depthWrite: false, color: 0x1a2a4a, opacity: 0.45, side: 2 });
-  // The shadow dies away towards the edges, so the canvas never cuts it off.
+  // The shadow dies away towards the edges, so the canvas never cuts it off: far
+  // out on the table, and again close to the sides of the picture.
+  const seen = new Vector2();
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.uSeen = { value: seen };
     shader.vertexShader = `varying vec2 vTable;\n${shader.vertexShader}`.replace('#include <fog_vertex>', '#include <fog_vertex>\n  vTable = position.xy;');
-    shader.fragmentShader = `varying vec2 vTable;\n${shader.fragmentShader}`.replace('#include <fog_fragment>', '#include <fog_fragment>\n  gl_FragColor.a *= 1.0 - smoothstep(4.2, 7.0, length(vTable));');
+    shader.fragmentShader = `uniform vec2 uSeen;\nvarying vec2 vTable;\n${shader.fragmentShader}`.replace('#include <fog_fragment>', '#include <fog_fragment>\n  gl_FragColor.a *= 1.0 - smoothstep(4.2, 7.0, length(vTable));\n  vec2 inside = min(gl_FragCoord.xy, uSeen - gl_FragCoord.xy) / uSeen;\n  gl_FragColor.a *= smoothstep(0.004, 0.1, inside.x) * smoothstep(0.004, 0.1, inside.y);');
   };
   const floor = new Mesh(new PlaneGeometry(size, size), material);
   floor.rotation.x = -Math.PI / 2;
@@ -496,6 +513,7 @@ function createTableShadow(renderer: WebGLRenderer, scene: Scene, light: Vector3
   };
 
   return {
+    seen,
     render() {
       floor.visible = false;
       scene.overrideMaterial = flatten;

@@ -7,7 +7,7 @@ import type { build } from './model.ts';
 export type At = { x: number; y: number };
 type Model = ReturnType<typeof build>;
 
-export function pointing(current: () => { model: Model; turn: number } | null, stage: () => ReturnType<typeof createStage>) {
+export function pointing(host: HTMLElement, current: () => { model: Model; turn: number } | null, stage: () => ReturnType<typeof createStage>) {
   const ray = new Raycaster();
   const point = new Vector2();
   const tilt = { x: 0, y: 0, toX: 0, toY: 0 };
@@ -28,7 +28,7 @@ export function pointing(current: () => { model: Model; turn: number } | null, s
   return {
     under,
     move(at: At | null) {
-      tilt.toY = at ? at.x * 0.09 : 0;
+      tilt.toY = at ? at.x * 0.12 : 0;
       tilt.toX = at ? -at.y * 0.035 : 0;
       hovered = at ? under(at) : -1;
     },
@@ -52,6 +52,9 @@ export function pointing(current: () => { model: Model; turn: number } | null, s
       }
       now.model.group.rotation.set(tilt.x, now.turn + tilt.y, 0);
       if (now.model.lift(acting ? -1 : hovered, dt)) moving = true;
+      // Where the lean and the raised part have got to, for the tests.
+      host.dataset.tilt = tilt.y.toFixed(3);
+      host.dataset.raised = now.model.raised().join(' ');
       return moving;
     },
   };
