@@ -1,0 +1,135 @@
+---
+// Drawings for the list pages, in the line language of FocusDiagram. Where a
+// focus drawing already tells the same story, it is reused.
+import FocusDiagram from './FocusDiagram.astro';
+import type { Visual } from '../content/portfolio';
+
+interface Props { kind: Visual; description: string }
+const { kind, description } = Astro.props;
+const reused = { identity: 1, attribution: 4, voice: 5 } as const;
+const navy = '#18335c';
+const accent = '#204fc7';
+const orange = '#e07a3a';
+const soft = '#c4d9ff';
+const labels = {
+  sales: ['Signals', 'Account', 'Call list'],
+  patient: ['Patient', 'Agent', 'Roles'],
+  housing: ['Tenant', 'Address', 'Inspector'],
+  schedule: ['Shifts', 'Overlap', 'Verifier'],
+  signals: ['Signals', 'Rules', 'Note'],
+  backup: ['Backup', 'Restore', 'Compare'],
+};
+const rows = [78, 137, 196];
+const drawn = kind in reused ? undefined : (kind as keyof typeof labels);
+---
+{drawn === undefined ? (
+  <FocusDiagram index={reused[kind as keyof typeof reused]} description={description} />
+) : (
+  <svg viewBox="0 0 600 290" fill="none" stroke={navy} stroke-width="1.5"
+    stroke-linejoin="round" stroke-linecap="round" role="img" aria-label={description}>
+    {drawn === 'sales' && (
+      <g>
+        {rows.map((y) => (
+          <g>
+            <path d={`M136 ${y} C190 ${y} 180 137 236 137`} />
+            <rect x="46" y={y - 18} width="90" height="36" rx="5" fill="#fff" />
+            <path d={`M62 ${y - 4} h56 M62 ${y + 6} h34`} />
+          </g>
+        ))}
+        <rect x="236" y="89" width="128" height="96" rx="10" fill={soft} stroke={accent} />
+        <path d="M272 162 V118 H328 V162 M262 162 H338 M286 132 h8 M306 132 h8 M286 147 h8 M306 147 h8" stroke={accent} />
+        <path d="M364 137 H440 M430 129 L441 137 L430 145" stroke={accent} />
+        <rect x="452" y="60" width="108" height="154" rx="8" fill="#fff" />
+        <rect x="462" y="74" width="88" height="34" rx="5" fill={orange} fill-opacity=".22" stroke={orange} stroke-width="2" />
+        <path d="M474 91 h44" />
+        {[132, 160, 188].map((y) => <path d={`M474 ${y} h62`} stroke-opacity=".5" />)}
+      </g>
+    )}
+    {drawn === 'patient' && (
+      <g>
+        <rect x="46" y="78" width="96" height="118" rx="8" fill="#fff" />
+        <circle cx="94" cy="112" r="14" stroke={accent} />
+        <path d="M70 152 C70 126 118 126 118 152 M64 170 H124 M64 182 H106" />
+        <path d="M142 137 H244" stroke={accent} />
+        <rect x="244" y="81" width="112" height="112" rx="56" fill={soft} stroke={accent} />
+        <path d="M284 137 H316 M300 121 V153" stroke={orange} stroke-width="6" />
+        <path d="M356 137 H420 M420 137 V66 H462 M420 137 H462 M420 137 V208 H462" stroke={accent} />
+        {[66, 137, 208].map((y, i) => (
+          <g>
+            <rect x="462" y={y - 27} width="96" height="54" rx="7" fill="#fff" />
+            <path d={`M476 ${y - 11} h${[68, 44, 56][i]} M476 ${y + 1} h${[40, 68, 30][i]} M476 ${y + 13} h${[56, 30, 68][i]}`} />
+          </g>
+        ))}
+      </g>
+    )}
+    {drawn === 'housing' && (
+      <g>
+        <path d="M46 92 H156 V150 H104 L84 170 V150 H46 Z" fill="#fff" />
+        <path d="M62 110 H140 M62 122 H126 M62 134 H108" />
+        <path d="M156 121 C200 121 196 150 244 150" stroke={accent} />
+        <path d="M244 214 V118 L300 68 L356 118 V214 Z" fill="#fff" stroke={accent} />
+        <path d="M230 214 H370" />
+        {[132, 162].map((y) => [268, 312].map((x) => <rect x={x} y={y} width="20" height="18" fill={soft} stroke={accent} />))}
+        <rect x="288" y="188" width="24" height="26" fill={orange} fill-opacity=".22" stroke={orange} stroke-width="2" />
+        <path d="M444 121 C400 121 404 150 356 150" stroke={accent} />
+        <rect x="444" y="80" width="112" height="112" rx="6" fill="#fff" />
+        <path d="M468 80 V68 H532 V80 M460 106 H540 M460 126 H520 M460 146 H540 M460 166 H506" />
+      </g>
+    )}
+    {drawn === 'schedule' && (
+      <g>
+        <rect x="46" y="52" width="348" height="170" rx="8" fill="#fff" />
+        {[95, 137, 179].map((y) => <path d={`M46 ${y + 21} H394`} stroke-opacity=".25" />)}
+        <rect x="70" y="64" width="126" height="24" rx="5" fill={soft} stroke={accent} />
+        <rect x="236" y="106" width="118" height="24" rx="5" fill={soft} stroke={accent} />
+        <rect x="100" y="148" width="138" height="24" rx="5" fill={soft} stroke={accent} />
+        <rect x="190" y="160" width="132" height="24" rx="5" fill="#fff" stroke={accent} />
+        <rect x="190" y="160" width="48" height="12" fill={orange} fill-opacity=".35" stroke={orange} stroke-width="2" />
+        <rect x="70" y="190" width="96" height="22" rx="5" fill={soft} stroke={accent} />
+        <path d="M214 158 V34 H470 V92" stroke={orange} stroke-dasharray="4 6" />
+        <circle cx="488" cy="137" r="44" fill="#fff" stroke={accent} />
+        <path d="M474 123 L502 151 M502 123 L474 151" stroke={orange} stroke-width="4" />
+        <path d="M394 137 H444" stroke={accent} />
+      </g>
+    )}
+    {drawn === 'signals' && (
+      <g>
+        {rows.map((y) => (
+          <g>
+            <path d={`M46 ${y} h18 l6 -14 10 28 10 -22 6 8 h40`} />
+            <path d={`M136 ${y} C200 ${y} 196 137 250 137`} stroke={accent} />
+          </g>
+        ))}
+        <path d="M262 62 V212 M338 62 V212 M262 62 H338" />
+        {[92, 122, 152, 182].map((y) => <path d={`M276 ${y} h48`} stroke={accent} stroke-width="3" />)}
+        <path d="M250 137 H352 M338 137 H452 M442 129 L453 137 L442 145" stroke={accent} />
+        <circle cx="480" cy="137" r="24" fill={orange} fill-opacity=".22" stroke={orange} stroke-width="2" />
+        <path d="M338 92 C380 92 380 62 420 62" stroke-dasharray="3 6" />
+        <path d="M420 34 H538 L556 52 V96 H420 Z" fill="#fff" />
+        <path d="M538 34 V52 H556 M436 56 H522 M436 68 H540 M436 80 H506" />
+      </g>
+    )}
+    {drawn === 'backup' && (
+      <g>
+        {[{ x: 92, fill: soft }, { x: 300, fill: '#fff' }].map(({ x, fill }, i) => (
+          <g stroke-dasharray={i ? '5 5' : undefined}>
+            <path d={`M${x - 46} 96 V180 C${x - 46} 208 ${x + 46} 208 ${x + 46} 180 V96`} fill="#fff" />
+            <path d={`M${x - 46} 138 C${x - 46} 166 ${x + 46} 166 ${x + 46} 138`} />
+            <ellipse cx={x} cy="96" rx="46" ry="19" fill={fill} />
+          </g>
+        ))}
+        <path d="M140 137 H244 M234 129 L245 137 L234 145 M348 137 H450" stroke={accent} />
+        <rect x="450" y="78" width="106" height="118" rx="8" fill="#fff" />
+        {[108, 137, 166].map((y, i) => (
+          <g>
+            <path d={`M466 ${y} l6 6 12 -13`} stroke={i === 2 ? orange : accent} stroke-width="3" />
+            <path d={`M498 ${y} h40`} />
+          </g>
+        ))}
+      </g>
+    )}
+    <g class="diagram-labels" text-anchor="middle" fill={navy} stroke="none" font-size="27" font-weight="500">
+      {labels[drawn].map((label, i) => <text x={[92, 300, 500][i]} y="271">{label}</text>)}
+    </g>
+  </svg>
+)}

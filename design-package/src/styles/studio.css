@@ -189,6 +189,7 @@
   }
 
   .site-header nav a {
+    min-width: 0;
     font-size: 14px;
     font-weight: 500;
     color: var(--ink-secondary);
@@ -203,6 +204,13 @@
   .site-header nav a:hover,
   .site-header nav a[aria-current="page"] {
     color: var(--ink-primary);
+  }
+
+  .site-nav a[aria-current] {
+    text-decoration: underline;
+    text-decoration-color: var(--accent-sapphire);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 8px;
   }
 
   .arrow-icon {
@@ -695,36 +703,51 @@
     }
   }
 
-  @media (max-width: 940px) {
-    .site-header-inner, .site-header nav {
-      gap: 14px;
-    }
-    .site-header .wordmark {
-      font-size: 16px;
-    }
-    .site-header nav a {
-      font-size: 13px;
-    }
-  }
-
-  @media (max-width: 800px) {
+  /* Narrower screens: name, then the pages, then the profiles, each on its own row. */
+  @media (max-width: 960px) {
     .site-header {
-      padding-block: 12px;
+      padding-block: 10px;
     }
     .site-header-inner {
       flex-wrap: wrap;
-      gap: 4px 12px;
+      row-gap: 0;
     }
     .site-header .wordmark {
       width: 100%;
+      font-size: 16px;
+      min-height: 40px;
     }
     .site-header nav {
-      flex: 1;
-      gap: 8px;
-      justify-content: space-between;
+      width: 100%;
     }
     .site-header nav a {
-      font-size: clamp(11px, 3.15vw, 13px);
+      min-height: 44px;
+      min-width: 44px;
+      justify-content: center;
+    }
+    .site-header .site-nav {
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .site-header .site-social {
+      gap: var(--space-5);
+      border-top: 1px solid var(--border-subtle);
+    }
+    .site-header .site-social a {
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+    .site-footer-links a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 32px;
+    }
+  }
+
+  @media (min-width: 640px) and (max-width: 960px) {
+    .site-header .site-nav {
+      justify-content: flex-start;
+      gap: var(--space-6);
     }
   }
 

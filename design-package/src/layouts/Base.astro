@@ -8,6 +8,7 @@ import '@fontsource/geist/latin-600.css';
 import '@fontsource/geist-mono/latin-400.css';
 import '@fontsource/geist-mono/latin-500.css';
 import { site, projects } from '../content/site';
+import { homeOf, pages } from '../content/portfolio';
 
 interface Props {
   title?: string;
@@ -23,6 +24,18 @@ const production = process.env.SITE_BUILD_MODE === 'production';
 const canonical = new URL(Astro.url.pathname, 'https://sudharsana.dev').href;
 const personId = 'https://sudharsana.dev/#person';
 const pathname = Astro.url.pathname;
+
+// The page being read is marked; a case study marks the list it belongs to.
+const story = pathname.match(/^\/work\/([^/]+)\/$/)?.[1];
+const primary = [
+  ...Object.values(pages).map(({ path, nav }) => ({
+    href: path,
+    label: nav,
+    current: path === pathname ? 'page' as const : story && homeOf(story)?.path === path ? 'true' as const : undefined,
+  })),
+  { href: site.blog, label: 'Writing', current: undefined },
+  { href: '/#about', label: 'About', current: undefined },
+];
 
 const subjectOf = projects.map((project) => ({
   '@type': 'SoftwareApplication',
@@ -102,12 +115,10 @@ const structuredData = {
         <a class="wordmark" href="/" aria-label="Sudharsana Rajasekaran home">
           <span>{site.fullName}</span>
         </a>
-        <nav aria-label="Main navigation">
-          <a href="/#work">Work</a>
-          <a href="/#about">About</a>
-          <a href={site.blog}>Writing</a>
+        <nav class="site-nav" aria-label="Main navigation">
+          {primary.map(({ href, label, current }) => <a href={href} aria-current={current}>{label}</a>)}
         </nav>
-        <nav aria-label="Social profiles">
+        <nav class="site-social" aria-label="Social profiles">
           <a href={site.linkedin} rel="me">LinkedIn</a>
           <a href={site.github} rel="me">GitHub</a>
           <a href={site.reddit} rel="me">Reddit</a>
@@ -119,8 +130,8 @@ const structuredData = {
       <a class="wordmark" href="/">{site.fullName}</a>
       <p>Staff Data Engineer · Bay Area</p>
       <div class="site-footer-links">
+        {primary.map(({ href, label }) => <a href={href}>{label}</a>)}
         <a href="/#focus">Focus</a>
-        <a href="/#writing">Writing</a>
         <a href="/#background">Background</a>
         <a href="/#credentials">Credentials</a>
         <a href={site.github}>GitHub</a>

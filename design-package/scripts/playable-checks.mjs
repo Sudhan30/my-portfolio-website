@@ -20,7 +20,7 @@ async function waitSettled(page, route, label) {
 }
 
 export async function checkPlayables(browser, base, routes, { cspViolations = false } = {}) {
-  const stories = routes.filter((route) => route.startsWith('/work/'));
+  const stories = routes.filter((route) => route.startsWith('/work/') && route !== '/work/');
   const checked = [];
 
   const reduced = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1440, height: 1000 } });
