@@ -14,6 +14,7 @@ interface Props {
 const { id, kind, surface, legend, intro, caption, scenarios, panels = [], selected = scenarios[0]?.id } = Astro.props;
 ---
 <section class={`story-art play surface-${surface}`} data-playable={kind} data-default={selected} aria-labelledby={`${id}-legend`}>
+  <slot name="intro" />
   <div class="play-head">
     <fieldset class="play-controls">
       <legend id={`${id}-legend`}>{legend}</legend>

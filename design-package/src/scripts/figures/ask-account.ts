@@ -1,5 +1,5 @@
 import { playable, q, qa, setText } from './stage';
-import { scenarios, sources, threshold } from '../../content/figures/ask-account';
+import { barFill, scenarios, sources } from '../../content/figures/ask-account';
 
 const unit = 80;
 const sourceY = (index: number) => 104 + index * 62;
@@ -35,7 +35,7 @@ playable('ask-account', async (root, run) => {
     setText(q(row, '[data-label]'), bar?.name ?? '');
     const rect = bars[index]!;
     rect.setAttribute('width', String(Math.max(1, (bar?.value ?? 0) * unit)));
-    rect.setAttribute('fill', bar?.fragment ? '#F58B70' : (bar?.value ?? 0) >= threshold ? '#D6EB77' : '#F5F1E8');
+    rect.setAttribute('fill', barFill(bar));
     rect.dataset.zero = String(!bar?.value);
   });
 

@@ -18,7 +18,7 @@ for(const route of routes) {
   assert.doesNotMatch(html, /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i,`Private email in ${route}`);
   assert.doesNotMatch(html, /(?:\+1[\s.-]?)?\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}|\/home\/[^/]+\//,`Private phone or local path in ${route}`);
   for(const match of html.matchAll(/(?:src|href)="(\/[^"#]+)"/g)) {
-    const path = match[1].split('#')[0];
+    const path = match[1].split(/[#?]/)[0];
     await readFile(resolve(root,'.' + (path.endsWith('/') ? path+'index.html' : path)));
   }
   for(const match of html.matchAll(/(?:src|srcset)="(https?:[^" ]+)/g)) results.externalResources.push(match[1]);

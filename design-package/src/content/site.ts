@@ -4,7 +4,7 @@ export const site = {
   role: 'Staff Data Engineer',
   location: 'Bay Area',
   introduction:
-    'Staff Data Engineer and founding data architect building customer identity systems, data platforms, and AI agents for B2B teams.',
+    'Sudharsana Rajasekaran is a Staff Data Engineer building enterprise data platforms and AI agents. Explore BabbleScribe and his generative AI hackathon projects.',
   linkedin: 'https://www.linkedin.com/in/sudharsanarajasekaran/',
   github: 'https://github.com/Sudhan30',
   reddit: 'https://www.reddit.com/user/sudhan03/',
@@ -27,63 +27,72 @@ export const projects = [
 
 export const operatingPrinciples = [
   {
-    ordinal: '01',
-    title: 'When should two accounts merge?',
+    title: 'Keep the data where it belongs',
     summary:
-      'A duplicate is easy to spot. A bad merge can quietly mix two companies’ histories. I weighed both risks when I set the matching rules.',
-    href: '/work/customer-identity/',
-    action: 'Adjust the match threshold',
+      'Sales wanted raw customer data in the CRM. I asked what they needed to see and built a view that answered the question without copying the underlying records.',
   },
   {
-    ordinal: '02',
-    title: 'Which account needs a call?',
+    title: 'Agree on credit before writing the query',
     summary:
-      'A promising account can look quiet when its activity is split across records. I joined those signals before handing them to a sales agent.',
-    href: '/work/gtm-agents/',
-    action: 'Compare the agent’s answers',
-  },
-  {
-    ordinal: '03',
-    title: 'Which partner gets credit?',
-    summary:
-      'One order can follow several referrals. I worked with sales leadership to agree on the credit rule before I built it into reporting.',
+      'A buyer can follow several referrals before placing an order. I worked with sales leaders to decide which touchpoint earns credit before I built the reporting logic.',
     href: '/work/affiliate-pipeline/',
-    action: 'Change the attribution rule',
+    action: 'Compare attribution rules',
+  },
+  {
+    title: 'Own the fix and the follow-up',
+    summary:
+      'When a revenue pipeline breaks on my watch, I lead the incident response. Once the data is flowing again, I add the check that would have caught the failure.',
   },
 ] as const;
 
 export const focusPillars = [
   {
-    ordinal: '01',
-    title: 'Enterprise Data Platforms',
+    diagram: 2,
+    title: 'Agents in production',
     summary:
-      'I run batch and streaming workloads on shared data. Compute scales down after a job finishes, and freshness checks flag late feeds.',
-    tags: ['Ephemeral Compute', 'Cloud Lakehouse', 'Data Governance'],
-    alt: 'Three data streams feed a layered lakehouse and emerge as a chart.',
+      'Before an agent reaches a seller, it has to pass an evaluation suite. After launch, I trace each thumbs-down and turn it into a new test.',
+    tags: ['Human approval', 'Cost-aware routing', 'Tracing'],
+    alt: 'An agent checks a response against documents and database records.',
   },
   {
-    ordinal: '02',
-    title: 'Customer 360 & Entity Intelligence',
+    diagram: 0,
+    title: 'Reliable streaming',
     summary:
-      'I connect accounts to their parent companies and subsidiaries. When a record changes or gets deleted, the shared view has to change with it.',
-    tags: ['Entity Resolution', 'Org Hierarchy', 'Privacy & Retention'],
-    alt: 'Account records resolve into an organization hierarchy shared across teams.',
+      'Real-time syncs can miss events. Every night I compare what arrived with the source records and replay the missing changes.',
+    tags: ['Spark', 'Kafka', 'Reconciliation'],
+    alt: 'Incoming streams feed a shared data platform and a reporting view.',
   },
   {
-    ordinal: '03',
-    title: 'Grounded Multi-Agent AI',
+    diagram: 3,
+    title: 'Fraud and trust',
     summary:
-      'I limit what agents can retrieve, keep database access read-only, and test answers against the records behind them.',
-    tags: ['Multi-Agent Systems', 'Deterministic Gates', 'Evaluation Loops'],
-    alt: 'AI agents connect source documents and a database to a verified result.',
+      'When a business signs up, I combine signals that are weak on their own. A reviewer can see why a registration needs a closer look.',
+    tags: ['Business verification', 'Risk scoring'],
+    alt: 'Independent signals feed a shared verification step.',
   },
   {
-    ordinal: '04',
-    title: 'Attribution & Trust Architecture',
+    diagram: 1,
+    title: 'Connected systems',
     summary:
-      'I use hashed identifiers to match partner events without sharing raw customer details. Teams can trace how an order earned credit.',
-    tags: ['Privacy Hashing', 'Fraud & Trust', 'Attribution Systems'],
-    alt: 'Two partners match hashed keys to attribute an event without exchanging raw records.',
+      'Sales, marketing and finance each trust a different system. I keep customer records in sync across CRM, marketing, compensation and partner tools.',
+    tags: ['CRM integration', 'Account matching'],
+    alt: 'Separate accounts connect to an organization shared across teams.',
+  },
+  {
+    diagram: 4,
+    title: 'Revenue attribution',
+    summary:
+      'Partner clicks, visits and orders arrive on their own schedules. I connect them so sales can see which partners bring in new customers, and a late file gets flagged as late instead of showing up as a dip.',
+    tags: ['Partner data', 'Data freshness', 'Last touch credit'],
+    alt: 'Partner visits and orders join into one path that ends in agreed credit.',
+  },
+  {
+    diagram: 5,
+    title: 'Private, on-device AI',
+    summary:
+      'BabbleScribe can turn speech into text on the phone, so a message never has to leave it. I test how it handles spoken corrections in English and Tamil.',
+    tags: ['Android', 'Speech recognition', 'Local models'],
+    alt: 'A voice waveform enters a phone, is processed there and comes out as text.',
   },
 ] as const;
 
@@ -91,28 +100,40 @@ export const careerHorizon = [
   {
     id: 'walmart',
     company: 'Walmart Global Tech',
-    role: 'Staff Data Engineer',
-    domain: 'Enterprise Data Platforms & Applied AI',
+    role: 'Data Scientist → Senior Data Engineer → Staff Data Engineer',
+    domain: 'I grew from building the first pipelines to leading work on production AI agents.',
   },
   {
     id: 'google',
     company: 'Google (Contract)',
     role: 'Data Engineer',
-    domain: 'Global Infrastructure Pipelines',
+    domain: 'I standardized field reports before combining them so planners could compare construction progress across data centers.',
   },
   {
     id: 'ericsson',
     company: 'Ericsson',
-    role: 'Data & ML Analytics',
-    domain: '5G Network & Computer Vision',
+    role: 'Data Analyst Intern',
+    domain: 'I combined geospatial analysis with computer vision to help teams plan mobile network deployments.',
   },
   {
     id: 'cognizant',
     company: 'Cognizant',
-    role: 'BI & Data Consulting',
-    domain: 'Enterprise Reporting & ETL',
+    role: 'Business Intelligence Consultant',
+    domain: 'I led client teams from the first requirements meeting through support after launch, building data warehouses for large enterprises.',
   },
 ] as const;
+
+export const recognition = [
+  { label: 'Anthropic × Snowflake hackathon winner', href: 'https://blog.sudharsana.dev/post/healthforce-snowflake-anthropic-hackathon' },
+  { label: 'Ford Global ITO Recognition' },
+  { label: 'Associate of the Quarter' },
+  { label: 'Dean’s Excellence Scholarship' },
+];
+
+export const publications = [
+  { label: 'IEEE · Energy detection under uncertain noise', href: 'https://doi.org/10.1109/ICRTIT.2014.6996150' },
+  { label: 'Springer · Spectrum sensing in cognitive radios', href: 'https://doi.org/10.1007/978-81-322-2135-7_33' },
+];
 
 export const credentialsList = [
   {

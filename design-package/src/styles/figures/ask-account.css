@@ -1,10 +1,10 @@
 @layer components {
   .aa-source .aa-lamp { fill: var(--paper); }
-  .aa-source[data-on="on"] .aa-lamp { fill: var(--lime); }
-  .aa-source[data-on="off"] .aa-lamp { fill: var(--coral); }
+  .aa-source[data-on="on"] .aa-lamp { fill: #2358cc; }
+  .aa-source[data-on="off"] .aa-lamp { fill: #c45738; }
   .aa-source .aa-strike { opacity: 0; transition: opacity 280ms ease; }
   .aa-source[data-on="off"] .aa-strike { opacity: 1; }
-  .aa-source[data-on="off"] text, .aa-source[data-on="idle"] text { opacity: .55; }
+  .aa-source[data-on="off"] text, .aa-source[data-on="idle"] text { opacity: .78; }
   .aa-source text { transition: opacity 280ms ease; }
   .aa-wire { opacity: .2; }
   .aa-wire[data-on="on"] { opacity: 1; }
