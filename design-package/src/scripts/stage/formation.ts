@@ -1,14 +1,15 @@
 // A formation arranges one cast of cards. This module is pure (no three.js), so
 // every arrangement can be unit tested.
 
-export const CARD = { width: 2, height: 1.25, depth: 0.06 } as const;
+export const CARD = { width: 2, height: 1.25, depth: 0.14 } as const;
+
+/** The resting view: a three quarter look down on the table through a long lens. */
+export const VIEW = { azimuth: 0.47, elevation: 0.5, fov: 24 } as const;
 
 export interface Pose {
   x: number; y: number; z: number;
   rx: number; ry: number; rz: number;
   scale: number;
-  /** 0 is solid; towards 1 the card dissolves into the page colour. */
-  fade: number;
   /** Which printed face the card shows. */
   tile: number;
 }
@@ -18,13 +19,13 @@ export type Formation<Card> = (cast: readonly Card[]) => Pose[];
 
 type Vec = [number, number, number];
 
-/** Rotation columns for Euler order XYZ, the three.js default. */
+/** Rotation columns for Euler order YXZ: turn, then tilt, then spin in the card's own plane. */
 function axes({ rx, ry, rz }: Pose): [Vec, Vec, Vec] {
   const a = Math.cos(rx), b = Math.sin(rx), c = Math.cos(ry), d = Math.sin(ry), e = Math.cos(rz), f = Math.sin(rz);
   return [
-    [c * e, a * f + b * e * d, b * f - a * e * d],
-    [-c * f, a * e - b * f * d, b * e + a * f * d],
-    [d, -b * c, a * c],
+    [c * e + d * f * b, a * f, c * f * b - d * e],
+    [d * e * b - c * f, a * e, d * f + c * e * b],
+    [a * d, -b, a * c],
   ];
 }
 
@@ -70,7 +71,48 @@ export function mix(a: Pose, b: Pose, p: number): Pose {
   return {
     x: at(a.x, b.x), y: at(a.y, b.y), z: at(a.z, b.z),
     rx: at(a.rx, b.rx), ry: at(a.ry, b.ry), rz: at(a.rz, b.rz),
-    scale: at(a.scale, b.scale), fade: at(a.fade, b.fade),
+    scale: at(a.scale, b.scale),
     tile: p < 0.4 ? a.tile : b.tile,
   };
+}
+
+export function corners(pose: Pose): Vec[] {
+  const [right, up, out] = axes(pose);
+  const half = [CARD.width, CARD.height, CARD.depth].map((side) => (side * pose.scale) / 2);
+  return [-1, 1].flatMap((i) => [-1, 1].flatMap((j) => [-1, 1].map((k): Vec => [0, 1, 2].map((n) =>
+    [pose.x, pose.y, pose.z][n]! + i * half[0]! * right[n]! + j * half[1]! * up[n]! + k * half[2]! * out[n]!) as Vec)));
+}
+
+/** The camera's right, up and backward directions at the resting view. */
+function basis(): [Vec, Vec, Vec] {
+  const { azimuth: a, elevation: e } = VIEW;
+  return [
+    [Math.cos(a), 0, -Math.sin(a)],
+    [-Math.sin(a) * Math.sin(e), Math.cos(e), -Math.cos(a) * Math.sin(e)],
+    [Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)],
+  ];
+}
+
+export interface Box { left: number; right: number; bottom: number; top: number; near: number }
+
+/** Where a card falls on screen at the resting view, ignoring perspective. */
+export function screenBox(pose: Pose): Box {
+  const [r, u, v] = basis();
+  const points = corners(pose);
+  const across = points.map((p) => dot(p, r)), high = points.map((p) => dot(p, u));
+  return { left: Math.min(...across), right: Math.max(...across), bottom: Math.min(...high), top: Math.max(...high), near: dot([pose.x, pose.y, pose.z], v) };
+}
+
+export interface Framing { x: number; y: number; z: number; distance: number }
+
+/** The closest camera that holds every card, and its shadow on the ground, in a square frame. */
+export function frame(poses: readonly Pose[], margin = 1.12): Framing {
+  const [r, u, v] = basis();
+  const points = poses.flatMap((pose) => [...corners(pose), [pose.x, 0, pose.z] as Vec]);
+  const seen = points.map((p) => [dot(p, r), dot(p, u), dot(p, v)] as Vec);
+  const middle = [0, 1, 2].map((n) => (Math.min(...seen.map((p) => p[n]!)) + Math.max(...seen.map((p) => p[n]!))) / 2) as Vec;
+  const spread = Math.tan((VIEW.fov * Math.PI) / 360);
+  const distance = Math.max(...seen.map((p) => (Math.max(Math.abs(p[0] - middle[0]), Math.abs(p[1] - middle[1])) * margin) / spread + p[2] - middle[2]));
+  const at = [0, 1, 2].map((n) => r[n]! * middle[0] + u[n]! * middle[1] + v[n]! * middle[2]);
+  return { x: at[0]!, y: at[1]!, z: at[2]!, distance };
 }

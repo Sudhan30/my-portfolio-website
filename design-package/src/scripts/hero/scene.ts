@@ -1,11 +1,12 @@
 // Mounts the hero: the card cast on a stage, the three states and their captions.
 import { createCards } from '../stage/cards.ts';
+import { frame } from '../stage/formation.ts';
 import { createStage } from '../stage/stage.ts';
 import { faces, formations, makeCast, ORANGE, type HeroState, type Tone } from './formations.ts';
 
-const colour: Record<Tone, string> = { white: '#ffffff', pale: '#d5e2fb', blue: '#204fc7', orange: '#ee8140' };
+const colour: Record<Tone, string> = { blue: '#204fc7', pale: '#b4c8f6', warm: '#f4eee2', mist: '#d3dcea', orange: '#ff9350' };
 
-export async function mount(root: HTMLElement) {
+export async function mount(root: HTMLElement, resume: HeroState = 'records') {
   const host = root.querySelector<HTMLElement>('[data-stage]')!;
   const controls = root.querySelector<HTMLElement>('[data-controls]')!;
   const buttons = [...controls.querySelectorAll<HTMLButtonElement>('button')];
@@ -15,17 +16,20 @@ export async function mount(root: HTMLElement) {
 
   await Promise.all(['500', '600'].map((weight) => document.fonts.load(`${weight} 64px Geist`)));
 
-  const compact = matchMedia('(max-width: 799px)').matches;
+  const narrow = matchMedia('(max-width: 799px)');
+  const compact = narrow.matches;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const cast = makeCast(compact ? 90 : 96);
+  const cast = makeCast(compact);
   const arrange = formations(compact);
   const poses = { records: arrange.records(cast), matched: arrange.matched(cast), answer: arrange.answer(cast) };
 
+  const views = { records: frame(poses.records), matched: frame(poses.matched), answer: frame(poses.answer) };
+
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
-  let state: HeroState = 'records';
+  let state: HeroState = resume;
   let auto: number | undefined;
-  let autoDone = reduced;
+  let autoDone = reduced || resume !== 'records';
   let drift = 0;
   let pointer: { x: number; y: number } | null = null;
   let cards: ReturnType<typeof createCards> | undefined;
@@ -41,15 +45,16 @@ export async function mount(root: HTMLElement) {
     pointer = null;
     cards?.hover(-1);
     cards?.arrange(poses[next], performance.now() / 1000);
-    stage.invalidate();
+    stage.aimAt(views[next], reduced);
   };
 
   const stage = createStage({
     canvas, host,
     pixelRatio: compact ? 1.5 : 2,
+    shadowSize: compact ? 512 : 1024,
     still: reduced,
     update(now, dt) {
-      if (!cards) return { moving: false, low: 0 };
+      if (!cards) return false;
       const wantDrift = state === 'records' && !reduced ? 1 : 0;
       drift += (wantDrift - drift) * (1 - Math.exp(-3 * dt));
       if (Math.abs(wantDrift - drift) < 0.01) drift = wantDrift;
@@ -57,14 +62,14 @@ export async function mount(root: HTMLElement) {
         cards.hover(cards.pick(pointer, stage.camera));
         pointer = null;
       }
-      const { moving, low } = cards.update(now, dt, drift);
+      const moving = cards.update(now, dt, drift, state !== 'records', stage.camera);
       if (!autoDone && auto === undefined) auto = window.setTimeout(() => {
         // Nobody would see it: wait until the hero is back.
         if (!stage.seen()) { auto = undefined; return; }
         autoDone = true;
         show('matched');
       }, 1500);
-      return { moving: moving || drift > 0, low };
+      return moving || drift > 0;
     },
     pointer(at) {
       pointer = at;
@@ -78,7 +83,7 @@ export async function mount(root: HTMLElement) {
     lost: () => stop(),
   });
 
-  cards = createCards(stage.group, faces, cast.map((card) => colour[card.tone]), poses.records, {
+  cards = createCards(stage.group, faces, cast.map((card) => colour[card.tone]), poses[state], {
     tile: compact ? 448 : 640,
     anisotropy: stage.renderer.capabilities.getMaxAnisotropy(),
     still: reduced,
@@ -96,6 +101,8 @@ export async function mount(root: HTMLElement) {
   host.setAttribute('role', 'group');
   host.setAttribute('aria-label', 'Paper record cards. Arrow keys turn them.');
   host.dataset.state = state;
+  for (const button of buttons) button.setAttribute('aria-pressed', String(button.value === state));
+  stage.aimAt(views[state], true);
   controls.hidden = false;
   caption.textContent = words[state] ?? '';
   caption.hidden = false;
@@ -116,5 +123,10 @@ export async function mount(root: HTMLElement) {
     caption.hidden = true;
     list.hidden = false;
   }
+  // Phones have their own composition: build it again when the width crosses over.
+  narrow.addEventListener('change', () => {
+    stop();
+    void mount(root, state).catch(() => { root.dataset.failed = ''; });
+  }, { signal: abort.signal });
   window.addEventListener('pagehide', (event) => { if (!event.persisted) stop(); }, { signal: abort.signal });
 }

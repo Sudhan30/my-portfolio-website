@@ -1,13 +1,14 @@
 // Renderer, camera, lights, contact shadow, drag, visibility and disposal for one
 // canvas. It knows nothing about what is on the stage.
 import {
-  DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, OrthographicCamera,
-  PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, SRGBColorSpace, WebGLRenderer, WebGLRenderTarget,
+  DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, OrthographicCamera, PCFShadowMap,
+  PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, ShadowMaterial, SRGBColorSpace, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from 'three';
+import { VIEW, type Framing } from './formation.ts';
 
-const YAW = 0.42;
-const PITCH = 0.22;
-const FLOOR = -5.35;
+// How far a visitor can walk around the table from the resting view.
+const YAW = 0.38;
+const PITCH = 0.16;
 const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value));
 
 export interface StageOptions {
@@ -15,9 +16,10 @@ export interface StageOptions {
   /** The focusable element that receives keys and pointers. */
   host: HTMLElement;
   pixelRatio: number;
+  shadowSize: number;
   still: boolean;
   /** Advance the contents. */
-  update(now: number, dt: number): { moving: boolean; low: number };
+  update(now: number, dt: number): boolean;
   pointer(at: { x: number; y: number } | null): void;
   click(at: { x: number; y: number }): void;
   touched(): void;
@@ -31,25 +33,44 @@ export function createStage(options: StageOptions) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, options.pixelRatio));
   renderer.setClearColor(0x000000, 0);
 
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+  // Shadows are redrawn only when the cards move; orbiting the camera costs nothing.
+  renderer.shadowMap.autoUpdate = false;
+
   const scene = new Scene();
-  const camera = new PerspectiveCamera(26, 1, 1, 80);
-  camera.position.set(0, 1.7, 25);
-  camera.lookAt(0, 0, 0);
+  const camera = new PerspectiveCamera(VIEW.fov, 1, 1, 120);
   const group = new Group();
   scene.add(group);
-  scene.add(new HemisphereLight(0xffffff, 0xc2cade, 2.5));
-  const key = new DirectionalLight(0xfff6ea, 1.45);
-  key.position.set(-7, 9, 9);
+  scene.add(new HemisphereLight(0xffffff, 0xaeb5c6, 1.55));
+  const key = new DirectionalLight(0xfff3e2, 1.6);
+  key.position.set(-6, 16, 7);
+  key.castShadow = true;
+  key.shadow.mapSize.set(options.shadowSize, options.shadowSize);
+  Object.assign(key.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 6, far: 34 });
+  key.shadow.radius = 5;
+  key.shadow.bias = -0.0004;
+  key.shadow.normalBias = 0.025;
   scene.add(key);
-  const fill = new DirectionalLight(0xdfe8ff, 0.25);
-  fill.position.set(8, 1, 6);
+  const fill = new DirectionalLight(0xeef2ff, 0.8);
+  fill.position.set(6, 5, 9);
   scene.add(fill);
 
-  const shadow = createContactShadow(renderer, scene);
+  // An unseen table that only shows what falls on it.
+  const shade = new ShadowMaterial({ color: 0x1a2a4a, opacity: 0.13, depthWrite: false });
+  dieAway(shade);
+  const table = new Mesh(new PlaneGeometry(60, 60), shade);
+  table.rotation.x = -Math.PI / 2;
+  table.receiveShadow = true;
+  scene.add(table);
+  const contact = createContactShadow(renderer, scene, table);
 
+  const view = { x: 0, y: 1, z: 0, distance: 24 };
+  let goal: Framing = { ...view };
+  const aim = new Vector3();
   let yaw = 0, pitch = 0, spinY = 0, spinX = 0, wantY = 0, wantX = 0;
   let dragging: { x: number; y: number; far: number; id: number } | null = null;
-  let frame = 0, last = 0, visible = false, disposed = false;
+  let frame = 0, last = 0, visible = false, disposed = false, stale = true;
 
   const loop = (now: number) => {
     frame = 0;
@@ -66,12 +87,27 @@ export function createStage(options: StageOptions) {
     const ease = options.still ? 1 : 1 - Math.exp(-14 * dt);
     yaw += (wantY - yaw) * ease;
     pitch += (wantX - pitch) * ease;
-    group.rotation.set(pitch, yaw, 0);
-    const turning = Math.abs(wantY - yaw) + Math.abs(wantX - pitch) > 0.0005 || Math.abs(spinY) + Math.abs(spinX) > 0.01;
-    const { moving, low } = options.update(now / 1000, dt);
-    // The floor follows the group, so the shadow always sits just beneath it.
-    shadow.rest(Math.max(FLOOR, low - 0.55));
-    shadow.render();
+    let framing = 0;
+    const follow = options.still ? 1 : 1 - Math.exp(-5 * dt);
+    for (const part of ['x', 'y', 'z', 'distance'] as const) {
+      view[part] += (goal[part] - view[part]) * follow;
+      framing += Math.abs(goal[part] - view[part]);
+    }
+    // Dragging walks the camera round the table.
+    const azimuth = VIEW.azimuth - yaw, elevation = VIEW.elevation + pitch;
+    camera.position.set(
+      view.x + Math.sin(azimuth) * Math.cos(elevation) * view.distance,
+      view.y + Math.sin(elevation) * view.distance,
+      view.z + Math.cos(azimuth) * Math.cos(elevation) * view.distance,
+    );
+    camera.lookAt(aim.set(view.x, view.y, view.z));
+    const turning = framing > 0.003 || Math.abs(wantY - yaw) + Math.abs(wantX - pitch) > 0.0005 || Math.abs(spinY) + Math.abs(spinX) > 0.01;
+    const moving = options.update(now / 1000, dt);
+    if (moving || stale) {
+      contact.render();
+      renderer.shadowMap.needsUpdate = true;
+      stale = false;
+    }
     renderer.render(scene, camera);
     host.dataset.yaw = yaw.toFixed(2);
     host.dataset.frames = String(Number(host.dataset.frames ?? 0) + 1);
@@ -167,20 +203,39 @@ export function createStage(options: StageOptions) {
     abort.abort();
     resize.disconnect();
     watch.disconnect();
-    shadow.dispose();
+    contact.dispose();
+    table.geometry.dispose();
+    table.material.dispose();
+    key.shadow.dispose();
     renderer.dispose();
+    renderer.forceContextLoss();
   }
 
   const seen = () => visible && !document.hidden;
-  return { renderer, scene, camera, group, invalidate, seen, dispose };
+  /** Move the camera so that an arrangement fills the frame. */
+  const aimAt = (next: Framing, instant = false) => {
+    goal = next;
+    if (instant) Object.assign(view, next);
+    stale = true;
+    invalidate();
+  };
+  return { renderer, scene, camera, group, invalidate, seen, aimAt, dispose };
 }
 
-/** Darkness under the group: seen from the floor, then blurred. */
-function createContactShadow(renderer: WebGLRenderer, scene: Scene) {
-  const size = { x: 17, z: 12, high: 7.5 };
+/** Shadows die away towards the edges, so the canvas never cuts one off. */
+function dieAway(material: ShadowMaterial | MeshBasicMaterial) {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = `varying vec2 vTable;\n${shader.vertexShader}`.replace('#include <fog_vertex>', '#include <fog_vertex>\n  vTable = position.xy;');
+    shader.fragmentShader = `varying vec2 vTable;\n${shader.fragmentShader}`.replace('#include <fog_fragment>', '#include <fog_fragment>\n  gl_FragColor.a *= 1.0 - smoothstep(3.2, 6.0, length(vTable));');
+  };
+}
+
+/** The soft darkening where cards rest on the table: seen from below, then blurred. */
+function createContactShadow(renderer: WebGLRenderer, scene: Scene, table: Mesh) {
+  const size = { x: 18, z: 18, high: 1.6 };
   const targets = [new WebGLRenderTarget(256, 256), new WebGLRenderTarget(256, 256)] as const;
   const eye = new OrthographicCamera(-size.x / 2, size.x / 2, size.z / 2, -size.z / 2, 0, size.high);
-  eye.position.y = FLOOR;
+  eye.position.y = -0.01;
   eye.rotation.x = Math.PI / 2;
   eye.updateMatrixWorld();
   const height = new ShaderMaterial({
@@ -196,7 +251,7 @@ function createContactShadow(renderer: WebGLRenderer, scene: Scene) {
       }`,
     fragmentShader: `
       varying float vNear;
-      void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, 0.07 + 0.5 * vNear * vNear * vNear); }`,
+      void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, 0.75 * vNear * vNear); }`,
   });
   const blur = new ShaderMaterial({
     uniforms: { map: { value: null }, step: { value: [0, 0] } },
@@ -219,11 +274,12 @@ function createContactShadow(renderer: WebGLRenderer, scene: Scene) {
   quad.frustumCulled = false;
   const flat = new Scene();
   flat.add(quad);
-  const material = new MeshBasicMaterial({ map: targets[0].texture, transparent: true, depthWrite: false, color: 0x1a2a4a, opacity: 0.75 });
+  const material = new MeshBasicMaterial({ map: targets[0].texture, transparent: true, depthWrite: false, color: 0x1a2a4a, opacity: 0.42 });
+  dieAway(material);
   const floor = new Mesh(new PlaneGeometry(size.x, size.z), material);
   floor.rotation.x = -Math.PI / 2;
   floor.scale.y = -1;
-  floor.position.y = FLOOR;
+  floor.position.y = 0.004;
   material.side = 2;
   scene.add(floor);
 
@@ -235,23 +291,19 @@ function createContactShadow(renderer: WebGLRenderer, scene: Scene) {
   };
 
   return {
-    rest(y: number) {
-      floor.position.y = eye.position.y = y;
-      eye.updateMatrixWorld();
-    },
     render() {
-      floor.visible = false;
+      floor.visible = table.visible = false;
       scene.overrideMaterial = height;
       renderer.setRenderTarget(targets[0]);
       renderer.clear();
       renderer.render(scene, eye);
       scene.overrideMaterial = null;
-      for (const spread of [3, 1.8, 0.9]) {
+      for (const spread of [1.6, 0.8]) {
         pass(0, 1, spread, 0);
         pass(1, 0, 0, spread);
       }
       renderer.setRenderTarget(null);
-      floor.visible = true;
+      floor.visible = table.visible = true;
     },
     dispose() {
       targets.forEach((target) => target.dispose());
