@@ -340,175 +340,187 @@
   }
 
   /* With scripting there is one large stage beside the list. */
-  @media (scripting: enabled) {
-    .focus-board {
-      display: grid;
-      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-      gap: var(--space-10);
-      align-items: start;
-    }
-
-    .focus-view {
-      display: block;
-      position: sticky;
-      top: var(--space-6);
-    }
-
-    .focus-stage {
-      position: relative;
-      aspect-ratio: 5 / 4;
-      touch-action: pan-y;
-      border-radius: 16px;
-      background: #edf3fc;
-      overflow: hidden;
-    }
-
-    .focus-stage canvas {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-    }
-
-    .focus-stage .focus-figure {
-      position: absolute;
-      inset: 0;
-      display: grid;
-      grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-      align-content: center;
-      padding: 0;
-      background: none;
-    }
-
-    .focus-stage .focus-figure[hidden] {
-      display: none;
-    }
-
-    .focus-stage .focus-figure:has(svg) {
-      padding: var(--space-6);
-    }
-
-    .focus-stage .focus-figure picture,
-    .focus-stage .focus-figure img {
-      width: 100%;
-      height: 100%;
-      min-height: 0;
-      object-fit: contain;
-    }
-
-    .focus-stage .focus-figure[data-arriving] {
-      animation: focus-arrive 0.3s ease;
-    }
-
-    .focus-view.is-live .focus-stage {
-      cursor: grab;
-    }
-
-    .focus-view.is-live .focus-figure {
-      visibility: hidden;
-    }
-
-    .focus-stage[data-dragging] {
-      cursor: grabbing;
-    }
-
-    .focus-controls {
-      display: flex;
-      gap: var(--space-3);
-      align-items: center;
-      min-height: 60px;
-      padding-top: var(--space-3);
-    }
-
-    .focus-controls button {
-      flex: none;
-      min-height: 44px;
-      padding: 8px 18px;
-      border: 0;
-      border-radius: var(--radius-sm);
-      background: #18335c;
-      color: #fff;
-      font: 500 14px/1.2 var(--font-sans);
-      cursor: pointer;
-    }
-
-    .focus-controls p {
-      flex: 1;
-      min-width: 0;
-      margin: 0;
-      font-size: 14px;
-      line-height: 1.35;
-      color: var(--ink-muted);
-    }
-
-    .focus-board .focus-grid {
-      gap: 0;
-    }
-
-    .focus-entry {
-      padding: var(--space-5) 0 var(--space-5) var(--space-4);
-      border-left: 2px solid var(--border-strong);
-      cursor: pointer;
-    }
-
-    .focus-entry:has(button[aria-pressed='true']) {
-      border-left-color: var(--accent-sapphire);
-    }
-
-    .focus-entry h3 {
-      margin-top: 0;
-    }
-
-    .focus-entry h3 button {
-      padding: 0;
-      border: 0;
-      background: none;
-      color: inherit;
-      font: inherit;
-      letter-spacing: inherit;
-      text-align: left;
-      cursor: pointer;
-    }
-
-    .focus-entry h3 button[aria-pressed='true'] {
-      color: var(--accent-sapphire);
-    }
-
-    .focus-entry > .focus-figure {
-      display: none;
-    }
+  .has-js .focus-board {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: var(--space-10);
+    align-items: start;
   }
 
-  @media (scripting: enabled) and (max-width: 799px) {
-    .focus-board {
+  .has-js .focus-view {
+    display: block;
+    position: sticky;
+    top: var(--space-6);
+  }
+
+  .has-js .focus-stage {
+    position: relative;
+    aspect-ratio: 5 / 4;
+    touch-action: pan-y;
+    border-radius: 16px;
+    background: #edf3fc;
+    overflow: hidden;
+  }
+
+  .has-js .focus-stage canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .has-js .focus-stage canvas {
+    transition: opacity 0.18s ease;
+  }
+
+  .has-js .focus-view[data-out] canvas {
+    opacity: 0;
+  }
+
+  .has-js .focus-stage .focus-figure {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    align-content: center;
+    padding: 0;
+    background: none;
+  }
+
+  .has-js .focus-stage .focus-figure[hidden] {
+    display: none;
+  }
+
+  .has-js .focus-stage .focus-figure:has(svg) {
+    display: grid;
+    align-content: center;
+    padding: var(--space-6);
+  }
+
+  .has-js .focus-stage .focus-figure picture,
+  .has-js .focus-stage .focus-figure img {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: contain;
+  }
+
+  .has-js .focus-view:not(.is-live) .focus-figure[data-arriving]:has(svg) {
+    animation: focus-arrive 0.3s ease;
+  }
+
+  .has-js .focus-view.is-live .focus-stage {
+    cursor: grab;
+  }
+
+  .has-js .focus-view.is-live .focus-figure {
+    visibility: hidden;
+  }
+
+  .has-js .focus-stage[data-dragging] {
+    cursor: grabbing;
+  }
+
+  .has-js .focus-controls {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+    min-height: 60px;
+    padding-top: var(--space-3);
+  }
+
+  .has-js .focus-controls button {
+    flex: none;
+    min-height: 44px;
+    padding: 8px 18px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: #18335c;
+    color: #fff;
+    font: 500 14px/1.2 var(--font-sans);
+    cursor: pointer;
+  }
+
+  .has-js .focus-controls p {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.35;
+    color: var(--ink-muted);
+  }
+
+  .has-js .focus-board .focus-grid {
+    gap: 0;
+  }
+
+  .has-js .focus-entry {
+    padding: var(--space-5) 0 var(--space-5) var(--space-4);
+    border-left: 2px solid var(--border-strong);
+    cursor: pointer;
+  }
+
+  .has-js .focus-entry:has(button[aria-pressed='true']) {
+    border-left-color: var(--accent-sapphire);
+  }
+
+  .has-js .focus-entry h3 {
+    margin-top: 0;
+  }
+
+  .has-js .focus-entry h3 button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .has-js .focus-entry h3 button[aria-pressed='true'] {
+    color: var(--accent-sapphire);
+  }
+
+  .has-js .focus-entry > .focus-figure {
+    display: none;
+  }
+
+  @media (max-width: 799px) {
+    .has-js .focus-board {
       display: block;
     }
 
-    .focus-view {
+    .has-js .focus-view {
       top: 0;
       z-index: 2;
       padding-top: var(--space-2);
       background: var(--bg-canvas);
     }
 
-    .focus-stage {
-      aspect-ratio: 4 / 3;
+    /* Stage and button together stay near two fifths of the screen. */
+    .has-js .focus-stage {
+      aspect-ratio: auto;
+      height: min(calc((100vw - 32px) * 0.75), calc(40vh - 72px));
+      height: min(calc((100vw - 32px) * 0.75), calc(40svh - 72px));
     }
 
-    .focus-stage .focus-figure:has(svg) {
+    .has-js .focus-stage .focus-figure:has(svg) {
       padding: var(--space-2);
     }
   }
 
-  @media (scripting: enabled) and (max-width: 420px) {
-    .focus-controls {
-      min-height: 92px;
+  /* At the narrowest widths the caption takes three lines. */
+  @media (max-width: 420px) {
+    .has-js .focus-controls {
+      min-height: 72px;
     }
   }
 
   /* On a short screen a fixed stage would leave no room to read. */
-  @media (scripting: enabled) and (max-height: 639px) {
-    .focus-view {
+  @media (max-height: 639px) {
+    .has-js .focus-view {
       position: static;
     }
   }
@@ -1008,8 +1020,6 @@
 }
 
 /* One list beside the stage. Outside the layers so it wins at every width. */
-@media (scripting: enabled) {
-  .focus-board .focus-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.has-js .focus-board .focus-grid {
+  grid-template-columns: minmax(0, 1fr);
 }

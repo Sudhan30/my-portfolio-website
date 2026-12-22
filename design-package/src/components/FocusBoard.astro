@@ -48,7 +48,7 @@ const stills = { answer: [answer, answerNarrow], stream: [stream, streamNarrow],
   import type { ObjectId } from '../content/focus-objects';
 
   const board = document.querySelector<HTMLElement>('[data-focus-board]');
-  if (board && matchMedia('(scripting: enabled)').matches) {
+  if (board && document.documentElement.classList.contains('has-js')) {
     const view = board.querySelector<HTMLElement>('[data-focus-view]')!;
     const host = view.querySelector<HTMLElement>('[data-stage]')!;
     const entries = [...board.querySelectorAll<HTMLElement>('[data-focus-panel]')];

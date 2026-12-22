@@ -53,6 +53,8 @@ let owner: Member | null = null;
 let preferred: Member | null = null;
 let level = 0;
 let reversals = 0;
+let slow = SLOW;
+let probed = 0;
 
 function share() {
   if (renderer) return renderer;
@@ -118,7 +120,7 @@ export function createStage(options: StageOptions) {
   let dragging: { x: number; y: number; far: number; id: number } | null = null;
   let frame = 0, last = 0, disposed = false, stale = true, fresh = true;
   let ghost: HTMLCanvasElement | null = null;
-  let average = 16, timed = 0, spentTotal = 0, fast = 0, slow = SLOW, probing = 0;
+  let average = 16, timed = 0, spentTotal = 0, fast = 0, probing = 0;
 
   /** Pixel ratio and shadow map size after `steps` steps down, and how many there are. */
   function quality(steps: number) {
@@ -165,6 +167,7 @@ export function createStage(options: StageOptions) {
       probing = 0;
       const gaps = times.slice(1).map((time, i) => time - times[i]!).sort((a, b) => a - b);
       slow = gaps[1]! >= 30 && gaps[1]! <= 36 ? SLOW_CAPPED : SLOW;
+      probed = performance.now();
       invalidate();
     };
     probing = requestAnimationFrame(watch);
@@ -263,7 +266,9 @@ export function createStage(options: StageOptions) {
       size();
       stale = fresh = true;
       last = 0;
-      probe();
+      // Not on every handover: the wait would show.
+      if (probed && performance.now() - probed < 30000) invalidate();
+      else probe();
     },
     release() {
       cancelAnimationFrame(frame);
@@ -357,7 +362,7 @@ export function createStage(options: StageOptions) {
     options.touched();
     invalidate();
   });
-  document.addEventListener('visibilitychange', () => { last = 0; invalidate(); }, { signal });
+  document.addEventListener('visibilitychange', () => { last = 0; probed = 0; invalidate(); }, { signal });
 
   function dispose() {
     if (disposed) return;

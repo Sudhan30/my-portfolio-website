@@ -3,7 +3,7 @@ import { Raycaster, Vector2 } from 'three';
 import type { ObjectId } from '../../content/focus-objects.ts';
 import type { PaperObject } from '../objects/types.ts';
 import { createStage } from '../stage/stage.ts';
-import { build, framing, type Moment } from './model.ts';
+import { build, framing } from './model.ts';
 
 // One chunk each, fetched when its topic is first looked at.
 const load: Record<ObjectId, () => Promise<{ object: PaperObject }>> = {
@@ -11,7 +11,9 @@ const load: Record<ObjectId, () => Promise<{ object: PaperObject }>> = {
   stream: () => import('../objects/stream.ts'),
   phone: () => import('../objects/phone.ts'),
 };
-const OUT = 0.16, IN = 0.3;
+const OUT = 0.18, IN = 0.3;
+/** How much smaller an object is as it leaves or arrives. */
+const SINK = 0.18;
 
 export interface Topic { id: ObjectId; action: string; caption: string }
 
@@ -26,15 +28,13 @@ export function mount(view: HTMLElement, events: { lost(): void }) {
   let shown: ReturnType<typeof build> | null = null;
   let object: PaperObject | null = null;
   let next: { model: ReturnType<typeof build>; object: PaperObject; id: ObjectId } | null = null;
-  let swap = 0, acting = -1, wanted = 0;
+  // `swap` counts down through the old object leaving, then the new one rising.
+  // `acting` is how far the action has played, in the direction of `way`.
+  let swap = 0, leaving = false, acting = -1, way = 1, wanted = 0;
   const ray = new Raycaster();
   const point = new Vector2();
 
-  const aim = (instant = true) => {
-    if (!object) return;
-    const moment = (host.dataset.action ?? 'rest') as Moment;
-    stage.aimAt(framing(object, host.clientWidth / host.clientHeight || 1, moment), instant);
-  };
+  const aim = () => { if (object) stage.aimAt(framing(object, host.clientWidth / host.clientHeight || 1), true); };
 
   const arrive = () => {
     if (!next) return;
@@ -48,13 +48,32 @@ export function mount(view: HTMLElement, events: { lost(): void }) {
     aim();
   };
 
+  /** The action has reached an end: say so and offer the way back. */
+  const finish = () => {
+    acting = -1;
+    host.dataset.action = way > 0 ? 'done' : 'rest';
+    button.textContent = way > 0 ? 'Reset' : topic?.action ?? '';
+    caption.textContent = way > 0 ? topic?.caption ?? '' : '';
+  };
+
   const act = () => {
-    if (!shown || !topic || next) return;
+    const at = host.dataset.action;
+    if (!shown || !topic || next || (at !== 'rest' && at !== 'done')) return;
+    way = at === 'rest' ? 1 : -1;
     caption.textContent = '';
-    acting = reduced ? shown.seconds : 0;
-    host.dataset.action = 'playing';
+    host.dataset.action = way > 0 ? 'playing' : 'returning';
+    acting = way > 0 ? 0 : shown.seconds;
+    if (reduced) acting = way > 0 ? shown.seconds : 0;
     shown.set(acting);
-    aim(reduced);
+    stage.aimAt(framing(object!, host.clientWidth / host.clientHeight || 1));
+  };
+
+  /** Put the stage away, leaving the topic's drawing. */
+  const rest = () => {
+    leaving = false;
+    view.classList.remove('is-live');
+    view.removeAttribute('data-out');
+    stage.enable(false);
   };
 
   const stage = createStage({
@@ -64,24 +83,22 @@ export function mount(view: HTMLElement, events: { lost(): void }) {
     still: reduced,
     update(_now, dt) {
       let moving = false;
-      if (swap > 0 && shown) {
+      if (swap > 0) {
         swap = Math.max(0, swap - dt);
         if (next && swap <= IN) arrive();
-        // The old object sinks away, the new one rises.
-        const size = swap > IN ? (swap - IN) / OUT : 1 - (swap / IN) ** 3;
-        shown!.group.scale.setScalar(Math.max(0.001, size));
+        // The old object fades as it sinks back, the new one fades up into place.
+        const out = leaving || swap > IN;
+        const away = leaving ? 1 - swap / OUT : swap > IN ? 1 - (swap - IN) / OUT : (swap / IN) ** 3;
+        shown?.group.scale.setScalar(1 - SINK * away);
+        view.toggleAttribute('data-out', out || swap > IN * 0.85);
         moving = true;
+        if (leaving && swap === 0) queueMicrotask(() => { if (leaving) rest(); });
       }
       if (acting >= 0 && shown) {
-        acting = Math.min(shown.seconds, acting + dt);
+        acting = Math.max(0, Math.min(shown.seconds, acting + way * dt));
         shown.set(acting);
         moving = true;
-        if (acting === shown.seconds) {
-          acting = -1;
-          host.dataset.action = 'done';
-          caption.textContent = topic?.caption ?? '';
-          aim(reduced);
-        }
+        if (acting === (way > 0 ? shown.seconds : 0)) finish();
       }
       return moving;
     },
@@ -89,7 +106,7 @@ export function mount(view: HTMLElement, events: { lost(): void }) {
     click(at) {
       if (!shown) return;
       ray.setFromCamera(point.set(at.x, at.y), stage.camera);
-      if (ray.intersectObject(shown.group, true).length) act();
+      if (ray.intersectObject(shown.group, true).some(({ object: hit }) => hit.visible && hit.parent?.visible)) act();
     },
     touched() {},
     lost: () => { dispose(); events.lost(); },
@@ -108,31 +125,38 @@ export function mount(view: HTMLElement, events: { lost(): void }) {
     caption.textContent = '';
     button.textContent = to?.action ?? '';
     button.hidden = !to;
+    // Only an object that is on screen can leave it with any ceremony.
+    const watched = () => !reduced && !!shown && view.classList.contains('is-live') && stage.seen();
     if (!to) {
-      view.classList.remove('is-live');
-      stage.enable(false);
+      next = null;
       host.removeAttribute('tabindex');
+      if (watched()) { leaving = true; swap = OUT; stage.invalidate(); }
+      else rest();
       return;
     }
     const { object: wantedObject } = await load[to.id]();
     if (ticket !== wanted) return;
-    const resting = host.dataset.object !== to.id;
     host.tabIndex = 0;
     host.setAttribute('role', 'group');
     host.setAttribute('aria-label', 'Paper object. Arrow keys turn it.');
-    const live = view.classList.contains('is-live');
-    if (resting) {
-      next = { model: build(wantedObject), object: wantedObject, id: to.id };
-      // Only an object that is on screen can leave it.
-      if (!shown || reduced || !live) { swap = 0; arrive(); shown!.group.scale.setScalar(1); }
-      else swap = OUT + IN;
-    } else {
+    const first = !shown;
+    const live = view.classList.contains('is-live') && !leaving;
+    const sinking = watched() && !leaving && host.dataset.object !== to.id;
+    leaving = false;
+    if (host.dataset.object === to.id && !next) {
       shown!.set(0);
       host.dataset.action = 'rest';
-    }
+    } else next = { model: build(wantedObject), object: wantedObject, id: to.id };
+    // The first object takes over from its still at full size; later ones rise.
+    swap = first || reduced ? 0 : sinking ? OUT + IN : IN;
+    if (swap <= IN) arrive();
+    shown!.group.scale.setScalar(swap > IN || !swap ? 1 : 1 - SINK);
+    // Out of sight before the canvas is back, so that it can fade up.
+    view.toggleAttribute('data-out', swap > 0 && swap <= IN);
     stage.enable(true);
-    if (!live && host.dataset.live !== undefined) view.classList.add('is-live');
-    aim();
+    // Coming from a drawing, clear the stage for the object to rise into.
+    if (!live && !first && host.dataset.live !== undefined) view.classList.add('is-live');
+    stage.invalidate();
   }
 
   function dispose() {

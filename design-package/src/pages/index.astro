@@ -27,6 +27,7 @@ const employerMarks = { walmart, google, ericsson, cognizant };
 const notes = (await getCollection('notes')).sort((a, b) => a.data.order - b.data.order);
 ---
 <Base>
+  <script is:inline slot="head" src="/has-js.js"></script>
   <PortfolioIntro />
 
   <section id="focus" class="wrap section-space" aria-labelledby="focus-title">

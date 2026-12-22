@@ -12,20 +12,36 @@ const shapes = new Map<string, BufferGeometry>();
 const inks = new Map<Ink, ReturnType<typeof paper>>();
 const stock = (ink: Ink) => inks.get(ink) ?? inks.set(ink, paper({ colour: PAPER[ink] })).get(ink)!;
 
-function outline(w: number, h: number, radius: Piece['radius'], wedge: boolean) {
+function outline(w: number, h: number, radius: Piece['radius'], wedge: boolean, tail?: Piece['tail']) {
   const x = w / 2, y = h / 2;
   if (wedge) return new Shape().moveTo(-x, y).lineTo(x, y).lineTo(-x * 0.8, -y).closePath();
   const most = Math.min(x, y);
   const [tl, tr, br, bl] = (Array.isArray(radius) ? radius : Array(4).fill(radius ?? 0.06)).map((r: number) => Math.min(r, most));
-  return new Shape()
-    .moveTo(-x + bl!, -y).lineTo(x - br!, -y).quadraticCurveTo(x, -y, x, -y + br!)
+  const shape = new Shape().moveTo(-x + bl!, -y);
+  if (tail) {
+    const [at, wide, drop] = tail;
+    shape.lineTo(at - wide / 2, -y).lineTo(at - wide * 0.4, -y - drop).lineTo(at + wide / 2, -y);
+  }
+  return shape.lineTo(x - br!, -y).quadraticCurveTo(x, -y, x, -y + br!)
     .lineTo(x, y - tr!).quadraticCurveTo(x, y, x - tr!, y)
     .lineTo(-x + tl!, y).quadraticCurveTo(-x, y, -x, y - tl!)
     .lineTo(-x, -y + bl!).quadraticCurveTo(-x, -y, -x + bl!, -y);
 }
 
-function geometry(size: Vec, radius: Piece['radius'], shape: Piece['shape'] = 'slab') {
-  const key = `${shape} ${size} ${radius}`;
+/** A hand with its thumb down: the cuff and the hand. */
+function thumb(w: number, h: number) {
+  const at = (u: number, v: number) => [u * w, -v * h] as const;
+  const cuff = new Shape().moveTo(...at(-0.5, -0.45)).lineTo(...at(-0.3, -0.45)).lineTo(...at(-0.3, 0.08)).lineTo(...at(-0.5, 0.08)).closePath();
+  const hand = new Shape().moveTo(...at(-0.21, -0.45)).lineTo(...at(0.3, -0.45))
+    .quadraticCurveTo(...at(0.43, -0.45), ...at(0.44, -0.3)).lineTo(...at(0.5, 0))
+    .quadraticCurveTo(...at(0.53, 0.11), ...at(0.37, 0.11)).lineTo(...at(0.12, 0.11)).lineTo(...at(0.18, 0.36))
+    .quadraticCurveTo(...at(0.19, 0.53), ...at(0.03, 0.5)).quadraticCurveTo(...at(-0.05, 0.48), ...at(-0.08, 0.34))
+    .lineTo(...at(-0.21, 0.07)).closePath();
+  return [cuff, hand];
+}
+
+function geometry(size: Vec, radius: Piece['radius'], shape: Piece['shape'] | Mark['shape'] = 'slab', tail?: Piece['tail']) {
+  const key = `${shape} ${size} ${radius} ${tail}`;
   const known = shapes.get(key);
   if (known) return known;
   const [w, h, d] = size;
@@ -33,7 +49,7 @@ function geometry(size: Vec, radius: Piece['radius'], shape: Piece['shape'] = 's
   if (shape === 'drum') made = new CylinderGeometry(w / 2, w / 2, d, 28).rotateX(Math.PI / 2);
   else {
     const bevel = Math.min(0.035, Math.min(w, h, d) * 0.3);
-    made = new ExtrudeGeometry(outline(w, h, radius, shape === 'wedge'), {
+    made = new ExtrudeGeometry(shape === 'thumb' ? thumb(w, h) : outline(w, h, radius, shape === 'wedge', tail), {
       depth: d - bevel * 2, bevelEnabled: true, bevelSize: bevel, bevelOffset: -bevel,
       bevelThickness: bevel, bevelSegments: 2, curveSegments: 10,
     }).translate(0, 0, -(d - bevel * 2) / 2);
@@ -43,30 +59,38 @@ function geometry(size: Vec, radius: Piece['radius'], shape: Piece['shape'] = 's
 }
 
 function glued(piece: Piece, mark: Mark) {
-  const mesh = new Mesh(geometry([mark.w, mark.h, MARK], mark.radius ?? (mark.round ? Math.min(mark.w, mark.h) : Math.min(mark.w, mark.h) * 0.35)), stock(mark.ink));
+  const mesh = new Mesh(geometry([mark.w, mark.h, MARK], mark.radius ?? (mark.round ? Math.min(mark.w, mark.h) : Math.min(mark.w, mark.h) * 0.35), mark.shape), stock(mark.ink));
   mesh.position.set(mark.x, mark.y, (mark.back ? -1 : 1) * (piece.size[2] / 2 + MARK / 2 - 0.004));
   mesh.rotation.z = mark.rz ?? 0;
   mesh.receiveShadow = true;
   return mesh;
 }
 
-/** Which poses the camera has to hold: before the action, after it, or all the way through. */
-export type Moment = 'rest' | 'done' | 'playing';
+/** Room left around an object, so that it and its shadow stay clear of the edge. */
+const MARGIN = 1.2;
+const SHADOW = 0.7;
 
-export function framing(object: PaperObject, aspect: number, moment: Moment) {
+/**
+ * The camera for a frame of the given shape. It holds the resting object and
+ * stays put while the action plays.
+ */
+export function framing(object: PaperObject, aspect: number) {
   const c = Math.cos(object.turn), s = Math.sin(object.turn);
-  const keys = (piece: Piece) => moment === 'rest' ? [piece.keys[0]!] : moment === 'done' ? [piece.keys.at(-1)!] : piece.keys;
-  const points = object.pieces.flatMap((piece) => keys(piece).flatMap((key) =>
-    [...corners(poseOf(key), sizeOf(piece)), [key.x, 0, key.z] as Vec]))
-    .map(([x, y, z]): Vec => [x * c + z * s, y, z * c - x * s]);
-  return framePoints(points, 1.06, aspect);
+  const turned = ([x, y, z]: Vec): Vec => [x * c + z * s, y, z * c - x * s];
+  const points = object.pieces.flatMap((piece) => {
+    const at = piece.keys[0]!;
+    const [x, , z] = turned([at.x, 0, at.z]);
+    // The shadow spreads to the right of what casts it.
+    return [...corners(poseOf(at), sizeOf(piece)).map(turned), [x + SHADOW, 0, z] as Vec];
+  });
+  return framePoints(points, object.margin ?? MARGIN, aspect);
 }
 
 export function build(object: PaperObject) {
   const group = new Group();
   group.rotation.y = object.turn;
   const meshes = object.pieces.map((piece) => {
-    const mesh = new Mesh(geometry(piece.size, piece.radius, piece.shape), stock(piece.ink));
+    const mesh = new Mesh(geometry(piece.size, piece.radius, piece.shape, piece.tail), stock(piece.ink));
     mesh.name = piece.id;
     mesh.rotation.order = 'YXZ';
     mesh.castShadow = mesh.receiveShadow = true;
@@ -76,6 +100,7 @@ export function build(object: PaperObject) {
   });
   const set = (seconds: number) => object.pieces.forEach((piece, i) => {
     const pose = poseAt(object, piece, seconds);
+    meshes[i]!.visible = piece.when === 'rest' ? seconds <= 0 : piece.when === 'moving' ? seconds > 0 : true;
     meshes[i]!.position.set(pose.x, pose.y, pose.z);
     meshes[i]!.rotation.set(pose.rx, pose.ry, pose.rz);
   });

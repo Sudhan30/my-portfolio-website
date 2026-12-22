@@ -7,7 +7,7 @@ export type Ink = 'blue' | 'pale' | 'warm' | 'mist' | 'orange';
 export interface At { x: number; y: number; z: number; rx?: number; ry?: number; rz?: number }
 
 /** A thin cut out glued to the front (or back) face of a piece, in the piece's own plane. */
-export interface Mark { x: number; y: number; w: number; h: number; ink: Ink; back?: boolean; round?: boolean; rz?: number; radius?: number }
+export interface Mark { x: number; y: number; w: number; h: number; ink: Ink; back?: boolean; round?: boolean; rz?: number; radius?: number; shape?: 'thumb' }
 
 export interface Piece {
   id: string;
@@ -17,7 +17,11 @@ export interface Piece {
   /** The resting pose first and the pose after the action last. */
   keys: At[];
   /** A drum lies along its depth; a wedge is the tail of a speech bubble. */
-  shape?: 'slab' | 'drum' | 'wedge';
+  shape?: 'slab' | 'drum' | 'wedge' | 'speech';
+  /** A speech outline's tail: where it sits along the bottom, how wide, how far down. */
+  tail?: [number, number, number];
+  /** Shown only before the action starts, or only once it has. */
+  when?: 'rest' | 'moving';
   /** Corner radius, or one each: top left, top right, bottom right, bottom left. */
   radius?: number | [number, number, number, number];
   marks?: Mark[];
@@ -26,6 +30,8 @@ export interface Piece {
 }
 
 export interface PaperObject {
+  /** Room around it in its frame, where the usual would leave it small. */
+  margin?: number;
   /** How far the object is turned on the table. */
   turn: number;
   /** Seconds each piece takes once it sets off. */
