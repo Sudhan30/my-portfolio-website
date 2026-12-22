@@ -304,17 +304,6 @@
     border-radius: 16px;
   }
 
-  .focus-figure svg {
-    width: 100%;
-    max-width: 480px;
-    margin-inline: auto;
-    height: auto;
-  }
-
-  .diagram-labels {
-    font-family: var(--font-sans);
-  }
-
   .focus-entry h3 {
     margin: var(--space-5) 0 var(--space-2);
   }

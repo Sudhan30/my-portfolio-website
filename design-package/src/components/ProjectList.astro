@@ -1,16 +1,26 @@
 ---
-// One list page: large rows, the drawing on the left and the words on the right.
+// One list page: large rows, the picture on the left and the words on the right.
+// The pictures are rendered by scripts/stills; `npm run stills` makes them again.
 import Arrow from './Arrow.astro';
 import PageObject from './PageObject.astro';
-import ProjectDiagram from './ProjectDiagram.astro';
 import { entries, pages, type Entry, type PageId } from '../content/portfolio';
 import Base from '../layouts/Base.astro';
 import { site } from '../content/site';
+import attribution from '../assets/list/attribution.webp';
+import backup from '../assets/list/backup.webp';
+import housing from '../assets/list/housing.webp';
+import identity from '../assets/list/identity.webp';
+import patient from '../assets/list/patient.webp';
+import sales from '../assets/list/sales.webp';
+import schedule from '../assets/list/schedule.webp';
+import signals from '../assets/list/signals.webp';
+import voice from '../assets/list/voice.webp';
 
 interface Props { page: PageId }
 const { page } = Astro.props;
 const { title, description, order } = pages[page];
 const list = order.map((id) => ({ id, ...(entries[id] as Entry) }));
+const pictures = { attribution, backup, housing, identity, patient, sales, schedule, signals, voice };
 ---
 <Base title={`${title} | ${site.fullName}`} description={description}>
   <script is:inline slot="head" src="/has-js.js"></script>
@@ -23,12 +33,13 @@ const list = order.map((id) => ({ id, ...(entries[id] as Entry) }));
       <PageObject page={page} />
     </div>
     <ul>
-      {list.map((item) => {
+      {list.map((item, index) => {
         const external = item.href.startsWith('http');
+        const picture = pictures[item.visual];
         return (
           <li data-entry={item.id} id={`row-${item.id}`}>
             <div class="listing-visual">
-              <ProjectDiagram kind={item.visual} description={item.alt} />
+              <img src={picture.src} width={picture.width} height={picture.height} alt={item.alt} loading={index ? 'lazy' : 'eager'} decoding="async" />
             </div>
             <div>
               <h2><a href={item.href}>{item.name}</a></h2>
@@ -63,7 +74,7 @@ const list = order.map((id) => ({ id, ...(entries[id] as Entry) }));
     border-top: 1px solid var(--border-strong);
   }
   .listing-visual { padding: var(--space-4); background: #edf3fc; border-radius: 16px; }
-  .listing-visual :global(svg) { width: 100%; height: auto; max-width: 520px; margin-inline: auto; }
+  .listing-visual img { display: block; width: 100%; height: auto; max-width: 520px; margin-inline: auto; }
   h2 { font-size: clamp(24px, 2.6vw, 34px); line-height: 1.15; margin-bottom: 14px; }
   h2 a { text-decoration: none; }
   h2 a:hover { text-decoration: underline; }

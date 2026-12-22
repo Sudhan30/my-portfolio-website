@@ -43,7 +43,14 @@ async function checkList(page, route) {
   const hrefs = await page.locator('[data-entry] h2 a').evaluateAll((links) => links.map((link) => link.getAttribute('href')));
   assert.equal(hrefs.length, lists[route].length, route);
   lists[route].forEach((part, i) => assert.ok(hrefs[i].includes(part), `${route}: ${hrefs[i]}`));
-  assert.equal(await page.locator('[data-entry] svg[role=img][aria-label]').count(), hrefs.length, `${route}: a drawing per entry`);
+  const pictures = page.locator('[data-entry] .listing-visual img');
+  assert.equal(await pictures.count(), hrefs.length, `${route}: a picture per entry`);
+  for (const picture of await pictures.all()) {
+    assert.ok((await picture.getAttribute('alt')).trim(), `${route}: the picture is named`);
+    await picture.scrollIntoViewIfNeeded();
+    await expect.poll(() => picture.evaluate((img) => img.complete && img.naturalWidth === 960)).toBe(true);
+  }
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
 }
 
 function trackCspViolations() {
