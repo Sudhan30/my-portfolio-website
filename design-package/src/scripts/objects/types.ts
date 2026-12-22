@@ -7,7 +7,7 @@ export type Ink = 'blue' | 'pale' | 'warm' | 'mist' | 'orange';
 export interface At { x: number; y: number; z: number; rx?: number; ry?: number; rz?: number }
 
 /** A thin cut out glued to the front (or back) face of a piece, in the piece's own plane. */
-export interface Mark { x: number; y: number; w: number; h: number; ink: Ink; back?: boolean; round?: boolean; rz?: number; radius?: number; shape?: 'thumb' }
+export interface Mark { x: number; y: number; w: number; h: number; ink: Ink; back?: boolean; over?: boolean; round?: boolean; rz?: number; radius?: number; shape?: 'thumb' }
 
 export interface Piece {
   id: string;
@@ -25,6 +25,8 @@ export interface Piece {
   until?: number;
   /** A light part: it lands a little past its place and lifts under a pointer. */
   light?: boolean;
+  /** Pieces of one part are raised and chosen together. */
+  part?: string;
   /** Seconds this piece takes, where it differs from the object's. */
   seconds?: number;
   /** Corner radius, or one each: top left, top right, bottom right, bottom left. */

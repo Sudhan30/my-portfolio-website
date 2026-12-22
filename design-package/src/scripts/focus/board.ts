@@ -1,10 +1,10 @@
 // The Engineering focus stage: one paper object at a time, which unfolds by
 // itself when its topic is chosen or reached.
-import { Raycaster, Vector2 } from 'three';
 import type { ObjectId } from '../../content/focus-objects.ts';
 import type { PaperObject } from '../objects/types.ts';
 import { createStage } from '../stage/stage.ts';
 import { build, framing } from './model.ts';
+import { pointing } from './pointer.ts';
 
 // One chunk each.
 const load: Record<ObjectId, () => Promise<{ object: PaperObject }>> = {
@@ -40,10 +40,7 @@ export function mount(view: HTMLElement, events: { lost(): void }) {
   let swap = 0, hold = 0, acting = -1, wanted = 0;
   // Whether the action is to be played, and whether its end is to be read out.
   let due = false, aloud = false, aimed = false;
-  const ray = new Raycaster();
-  const point = new Vector2();
-  const tilt = { x: 0, y: 0, toX: 0, toY: 0 };
-  let hovered = -1;
+  const pointer = pointing(() => (shown && object ? { model: shown, turn: object.turn } : null), () => stage);
 
   const aspect = () => host.clientWidth / host.clientHeight || 1;
   /** Frame the resting object, or what is left once it has acted. */
@@ -98,8 +95,7 @@ export function mount(view: HTMLElement, events: { lost(): void }) {
     host.dataset.pieces = String(shown.pieces);
     stage.group.add(shown.group);
     next = null;
-    tilt.x = tilt.y = tilt.toX = tilt.toY = 0;
-    hovered = -1;
+    pointer.reset();
     reset(HOLD);
     aim(true);
   };
@@ -142,44 +138,19 @@ export function mount(view: HTMLElement, events: { lost(): void }) {
         moving = true;
         if (acting === shown.seconds) finish();
       }
-      if (shown && object) {
-        // The object leans a few degrees towards the pointer, and eases back.
-        const ease = 1 - Math.exp(-8 * dt);
-        for (const axis of ['x', 'y'] as const) {
-          const to = axis === 'x' ? tilt.toX : tilt.toY;
-          if (tilt[axis] === to) continue;
-          tilt[axis] = Math.abs(to - tilt[axis]) < 0.001 ? to : tilt[axis] + (to - tilt[axis]) * ease;
-          moving = true;
-        }
-        shown.group.rotation.set(tilt.x, object.turn + tilt.y, 0);
-        if (shown.lift(acting < 0 ? hovered : -1, dt)) moving = true;
-      }
+      if (pointer.update(dt, acting >= 0)) moving = true;
       return moving;
     },
     pointer(at) {
-      if (reduced || !shown) return;
-      tilt.toY = at ? at.x * 0.09 : 0;
-      tilt.toX = at ? -at.y * 0.035 : 0;
-      hovered = at ? under(at) : -1;
+      if (!reduced) pointer.move(at);
     },
     click(at) {
-      if (shown && !next && under(at) >= 0) play(true);
+      if (shown && !next && pointer.under(at) >= 0) play(true);
     },
     touched() {},
     lost: () => { dispose(); events.lost(); },
     shown: () => { view.classList.add('is-live'); button.hidden = false; },
   });
-
-  /** Which piece is under a point of the stage, or -1. */
-  function under(at: { x: number; y: number }) {
-    if (!shown) return -1;
-    ray.setFromCamera(point.set(at.x, at.y), stage.camera);
-    for (const { object: hit } of ray.intersectObject(shown.group, true)) {
-      const mesh = hit.parent === shown.group ? hit : hit.parent!;
-      if (mesh.visible) return shown.meshes.indexOf(mesh as (typeof shown.meshes)[number]);
-    }
-    return -1;
-  }
 
   button.addEventListener('click', () => play(true), { signal: abort.signal });
   const resize = new ResizeObserver(() => aim(true));

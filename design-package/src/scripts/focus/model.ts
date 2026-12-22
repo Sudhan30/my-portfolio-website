@@ -61,7 +61,7 @@ function geometry(size: Vec, radius: Piece['radius'], shape: Piece['shape'] | Ma
 
 function glued(piece: Piece, mark: Mark) {
   const mesh = new Mesh(geometry([mark.w, mark.h, MARK], mark.radius ?? (mark.round ? Math.min(mark.w, mark.h) : Math.min(mark.w, mark.h) * 0.35), mark.shape), stock(mark.ink));
-  mesh.position.set(mark.x, mark.y, (mark.back ? -1 : 1) * (piece.size[2] / 2 + MARK / 2 - 0.004));
+  mesh.position.set(mark.x, mark.y, (mark.back ? -1 : 1) * (piece.size[2] / 2 + MARK / 2 - 0.004 + (mark.over ? MARK : 0)));
   mesh.rotation.z = mark.rz ?? 0;
   mesh.receiveShadow = true;
   return mesh;
@@ -71,16 +71,16 @@ function glued(piece: Piece, mark: Mark) {
 const MARGIN = 1.2;
 const SHADOW = 0.45;
 
-/** The camera that holds what the object shows at `seconds`, in a frame of the given shape. */
-export function framing(object: PaperObject, aspect: number, seconds: number) {
+/** The camera that holds what the object shows at each of these seconds, in a frame of the given shape. */
+export function framing(object: PaperObject, aspect: number, ...seconds: number[]) {
   const c = Math.cos(object.turn), s = Math.sin(object.turn);
   const turned = ([x, y, z]: Vec): Vec => [x * c + z * s, y, z * c - x * s];
-  const points = object.pieces.filter((piece) => visible(piece, seconds)).flatMap((piece) => {
-    const pose = poseAt(object, piece, seconds);
+  const points = seconds.flatMap((at) => object.pieces.filter((piece) => visible(piece, at)).flatMap((piece) => {
+    const pose = poseAt(object, piece, at);
     const [x, , z] = turned([pose.x, 0, pose.z]);
     // Room for the shadow, on both sides so that the object stays centred.
     return [...corners(pose, sizeOf(piece)).map(turned), [x - SHADOW, 0, z] as Vec, [x + SHADOW, 0, z] as Vec];
-  });
+  }));
   return framePoints(points, object.margin ?? MARGIN, aspect);
 }
 
@@ -108,11 +108,13 @@ export function build(object: PaperObject) {
       meshes[i]!.rotation.set(pose.rx, pose.ry, pose.rz);
     });
   };
-  /** Ease the part at `index` up and every other one down. True while any is moving. */
+  /** Ease what is under the pointer up, and the rest down. True while any is moving. */
   const lift = (index: number, dt: number) => {
     let moving = false;
+    const part = object.pieces[index]?.part;
     lifts.forEach((from, i) => {
-      const to = i === index && object.pieces[i]!.light ? 0.09 : 0;
+      const piece = object.pieces[i]!;
+      const to = part ? (piece.part === part ? 0.18 : 0) : i === index && piece.light ? 0.09 : 0;
       if (from === to) return;
       lifts[i] = Math.abs(to - from) < 0.002 ? to : from + (to - from) * (1 - Math.exp(-12 * dt));
       moving = true;
