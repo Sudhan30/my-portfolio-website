@@ -51,14 +51,34 @@ for(const path of files.filter(path=>/\.(js|css)$/.test(path))) {
   if(path.endsWith('.js'))js+=gzipSync(bytes).length;else css+=gzipSync(bytes).length;
 }
 assert.ok(js<=100000);assert.ok(css<=40000);
+const sitemap=await readFile('build/sitemap.xml','utf8');
+// The three list pages: own head, sitemap entry, one heading, and no link to the
+// two stories the owner keeps off them.
+const heads=new Set();
+for(const route of ['work','ai','projects']) {
+  const html=await readFile(`build/${route}/index.html`,'utf8');
+  assert.equal(html.match(/<h1\b/g).length,1,route);
+  assert.ok(sitemap.includes(`<loc>https://sudharsana.dev/${route}/</loc>`),route);
+  assert.match(html,new RegExp(`rel="canonical" href="https://sudharsana\\.dev/${route}/"`));
+  heads.add(html.match(/<title>[^<]*<\/title>/)[0]).add(html.match(/name="description" content="[^"]*"/)[0]);
+  assert.doesNotMatch(html.slice(html.indexOf('<main'),html.indexOf('</main>')),/\/work\/(freshprobe|ai-chat)\//,route);
+}
+assert.equal(heads.size,6);
+// Every internal link, including its fragment, leads somewhere.
+for(const path of files.filter(path=>path.endsWith('.html'))) {
+  const html=await readFile('build/'+path,'utf8');
+  for(const [,target,fragment] of html.matchAll(/href="(\/[^"#?]*)#([^"]+)"/g)) {
+    const page=await readFile('build'+(target.endsWith('/')?target+'index.html':target),'utf8');
+    assert.ok(page.includes(`id="${fragment}"`),`${path}: ${target}#${fragment}`);
+  }
+}
 const social=await readFile('build/social.png');assert.equal(social.subarray(1,4).toString(),'PNG');
 assert.equal(social.readUInt32BE(16),1200);assert.equal(social.readUInt32BE(20),630);
-assert.equal(files.filter(path=>path.endsWith('.html')).length,9);
-const sitemap=await readFile('build/sitemap.xml','utf8');
-assert.equal(sitemap.match(/<loc>/g).length,8);assert.equal(sitemap.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g).length,8);
+assert.equal(files.filter(path=>path.endsWith('.html')).length,12);
+assert.equal(sitemap.match(/<loc>/g).length,11);assert.equal(sitemap.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g).length,11);
 assert.equal((await readFile('build/index.html','utf8')).match(/data-focus-panel=/g)?.length,6);
 assert.deepEqual(config.hosting.redirects,[{source:'/work/text-to-sql',destination:'/work/ai-chat/',type:301},{source:'/work/text-to-sql/',destination:'/work/ai-chat/',type:301}]);
 for(const line of (await readFile('release-artifact/files.sha256','utf8')).trim().split('\n')) {
   const [hash,path]=line.split('  ');assert.equal(createHash('sha256').update(await readFile(path)).digest('hex'),hash);
 }
-console.log(`Production checks passed: 8 public pages + 404; gzip JS ${js}B, CSS ${css}B; exact artifact verified.`);
+console.log(`Production checks passed: 11 public pages + 404; gzip JS ${js}B, CSS ${css}B; exact artifact verified.`);

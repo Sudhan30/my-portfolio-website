@@ -1,9 +1,10 @@
 ---
-import hearth from '../content/notes/hearth.json';
-import healthforce from '../content/notes/healthforce.json';
 import Arrow from './Arrow.astro';
 import HeroCards from './HeroCards.astro';
-import { projects, site } from '../content/site';
+import { site } from '../content/site';
+import { entries, pages } from '../content/portfolio';
+
+const { healthforce, hearth, babblescribe } = entries;
 ---
 
 <div class="portfolio-intro wrap">
@@ -40,29 +41,25 @@ import { projects, site } from '../content/site';
       </div>
     </a>
     <div class="cases">
-      <a href={healthforce.url}>
+      <a href={healthforce.href}>
         <h3>HealthForce <Arrow direction="up-right" /></h3>
-        <small>Anthropic × Snowflake · Winner</small>
-        <p>
-          I built role-specific views of the same patient so a paramedic, an ER doctor and a nurse could each see what mattered to them.
-        </p>
+        <small>{healthforce.pages.ai.meta}</small>
+        <p>{healthforce.pages.ai.text}</p>
       </a>
-      <a href={hearth.url}>
+      <a href={hearth.href}>
         <h3>Hearth <Arrow direction="up-right" /></h3>
-        <small>Google Cloud Agents for Impact</small>
-        <p>
-          A tenant says the radiators are cold. A city inspector describes the problem differently.
-          I built the agent and search tool that help a paralegal connect the two accounts.
-        </p>
+        <small>{hearth.pages.ai.meta}</small>
+        <p>{hearth.pages.ai.text}</p>
       </a>
-      <a href={projects[0].url}>
+      <a href={babblescribe.href}>
         <h3>BabbleScribe <Arrow direction="up-right" /></h3>
-        <small>Independent product</small>
-        <p>
-          I built an open-source Android app so I could dictate long messages without sending my voice to a server.
-        </p>
+        <small>{babblescribe.pages.ai.meta}</small>
+        <p>{babblescribe.pages.ai.text}</p>
       </a>
     </div>
+    <p class="more-work">
+      {Object.values(pages).map(({ path, title }) => <a href={path}>{title} <Arrow /></a>)}
+    </p>
   </section>
 
   <section id="about" aria-labelledby="about-title">
@@ -194,6 +191,23 @@ import { projects, site } from '../content/site';
   .cases a {
     padding-top: 18px;
     border-top: 1px solid #d5dce8;
+  }
+
+  .more-work {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 28px;
+    max-width: none;
+    margin-top: 20px;
+    font-size: 15px;
+    font-weight: 500;
+  }
+
+  .more-work a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--blue);
   }
 
   h3 {

@@ -1,6 +1,7 @@
 ---
 import { getCollection, render, type CollectionEntry } from 'astro:content';
 import { site } from '../../content/site';
+import { homeOf } from '../../content/portfolio';
 import Arrow from '../../components/Arrow.astro';
 import Base from '../../layouts/Base.astro';
 import AskAccount from '../../components/figures/AskAccount.astro';
@@ -45,11 +46,13 @@ const figures = {
 
 const Figure = story.data.figure && story.data.figure !== 'ask-account' ? figures[story.data.figure] : undefined;
 const resource = story.data.figure === 'ask-account' ? '/work/customer-identity/' : story.data.source;
+const home = homeOf(story.id);
+const back = home ? { href: home.path, label: home.title } : { href: '/#work', label: 'Selected work' };
 const scopeLabel = story.data.group === 'professional' ? 'Enterprise engineering' : 'Independent build';
 ---
 <Base title={`${story.data.title} | ${site.fullName}`} description={story.data.subtitle}>
   <article class="story wrap">
-    <a class="story-back" href="/#work"><Arrow direction="left" /> Selected work</a>
+    <a class="story-back" href={back.href}><Arrow direction="left" /> {back.label}</a>
     {story.data.figure === 'ask-account' ? (
       <AskAccount>
         <header class="story-header">
@@ -94,7 +97,7 @@ const scopeLabel = story.data.group === 'professional' ? 'Enterprise engineering
 
     <div class="story-end">
       <p>{story.data.closing}</p>
-      <a class="button button-secondary" href="/#work">Explore more work</a>
+      <a class="button button-secondary" href={back.href}>Explore more work</a>
     </div>
 
     <nav class="story-nav" aria-label="Adjacent systems">

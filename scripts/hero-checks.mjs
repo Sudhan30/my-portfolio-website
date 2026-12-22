@@ -69,6 +69,7 @@ export async function checkHero(browser, name, base, trackCspViolations) {
   await reduced.page.waitForTimeout(2500);
   await expect(reduced.stage).toHaveAttribute('data-state', 'records');
   await expect(reduced.stage).toHaveAttribute('data-idle', 'true');
+  await expect(reduced.stage).toHaveAttribute('data-quality', '0');
   for (const [state, label] of [['matched', 'Matched'], ['answer', 'Answer'], ['records', 'Records']]) {
     await reduced.hero.getByRole('button', { name: label }).click();
     await expect(reduced.stage).toHaveAttribute('data-state', state);
@@ -114,6 +115,25 @@ export async function checkHero(browser, name, base, trackCspViolations) {
   }
   await resized.done();
 
+  // A device that cannot keep up gets fewer pixels, then smaller shadows.
+  const slow = await open({ deviceScaleFactor: 2 }, () => {
+    const real = window.requestAnimationFrame;
+    window.requestAnimationFrame = (callback) => real.call(window, (time) => {
+      const until = performance.now() + 40;
+      while (performance.now() < until);
+      callback(time);
+    });
+  });
+  await expect(slow.hero).toHaveClass(/is-live/, { timeout: 60000 });
+  // Keep the cards drifting: taking control cancels the step to Matched.
+  await slow.stage.focus();
+  await slow.page.keyboard.press('ArrowLeft');
+  await expect(slow.stage).toHaveAttribute('data-quality', '4', { timeout: 60000 });
+  await expect(slow.stage).toHaveAttribute('data-ratio', '1');
+  const drawn = await slow.stage.locator('canvas').evaluate((canvas) => [canvas.width, canvas.clientWidth]);
+  assert.ok(Math.abs(drawn[0] - drawn[1]) <= 1, `one device pixel per CSS pixel, got ${drawn}`);
+  await slow.done();
+
   const taken = await open();
   await expect(taken.hero).toHaveClass(/is-live/, { timeout: 30000 });
   await taken.stage.focus();
@@ -138,5 +158,5 @@ export async function checkHero(browser, name, base, trackCspViolations) {
     await expect.poll(() => phone.page.evaluate(() => scrollY)).toBeGreaterThan(before + 100);
     await phone.done();
   }
-  return 'hero states, keyboard, drag, resize, motion settings, touch and fallbacks';
+  return 'hero states, keyboard, drag, resize, motion settings, quality step down, touch and fallbacks';
 }

@@ -43,7 +43,7 @@ export function makeCast(compact: boolean): Card[] {
     { company: 'fabrikam', tone: 'mist', tile: 8, answerTile: 8 },
   ];
   // Deck sizes, counting the named cards. Northwind is the tallest.
-  const sizes = compact ? { northwind: 16, contoso: 7, fabrikam: 7 } : { northwind: 18, contoso: 13, fabrikam: 13 };
+  const sizes = compact ? { northwind: 14, contoso: 8, fabrikam: 8 } : { northwind: 18, contoso: 13, fabrikam: 13 };
   const next = random(11);
   const rest = (company: Company, count: number) => Array.from({ length: count }, (_, i): Card => {
     const tone: Tone = company === 'northwind' ? (i % 2 ? 'blue' : 'pale') : company === 'contoso' ? (i % 4 === 2 ? 'mist' : 'warm') : (i % 4 === 2 ? 'warm' : 'mist');
@@ -119,7 +119,7 @@ export function formations(compact: boolean): Record<HeroState, Formation<Card>>
   };
 
   const spots = compact
-    ? { northwind: [0, -0.6], contoso: [-2.4, -2.5], fabrikam: [2.4, -2.5] } as const
+    ? { northwind: [0, -0.4], contoso: [-2.5, -3.9], fabrikam: [2.5, -3.9] } as const
     : { northwind: [0, -0.7], contoso: [-3.2, -1.6], fabrikam: [3.2, -1.6] } as const;
   const turn = { northwind: AZ * 0.5, contoso: AZ * 0.15, fabrikam: AZ * 0.8 };
   const sizes = { northwind: 1.3, contoso: compact ? 1 : 1.1, fabrikam: compact ? 1 : 1.1 };
@@ -137,6 +137,25 @@ export function formations(compact: boolean): Record<HeroState, Formation<Card>>
     });
   }
 
+  /** On a phone the other companies' names stand up on their decks, where they can be read. */
+  function sign(result: Pose[], cast: readonly Card[], index: number, deckOf: number, at: readonly [number, number], company: Company) {
+    const top = deckOf * (CARD.depth * sizes[company] + 0.004);
+    result[index] = pose(at[0], top + standing(-0.3, 0, 1.1), at[1], cast[index]!.tile, { rx: -0.3, ry: AZ - 0.2, scale: 1.1 });
+  }
+
+  /** The two companies that are not being called. */
+  function others(result: Pose[], cast: readonly Card[], contoso: readonly [number, number], fabrikam: readonly [number, number]) {
+    for (const [company, named, at] of [['contoso', 4, contoso], ['fabrikam', 5, fabrikam]] as const) {
+      const pile = members(cast, company);
+      deck(result, cast, company, compact ? pile : [...pile, named], at);
+      if (compact) sign(result, cast, named, pile.length, at, company);
+    }
+  }
+
+  // Where the three Northwind cards are propped: across, towards. The parallel
+  // tilt keeps each name above the card in front; on a phone none overlaps.
+  const rack: [number, number][] = compact ? [[-1.4, 1.7], [1.4, 1.7], [0, 5.2]] : [[-1.3, 1.1], [0, 2.7], [1.3, 4.3]];
+
   const members = (cast: readonly Card[], company: Company) => cast.flatMap((card, i) => (i >= NAMED && card.company === company ? [i] : []));
 
   // Matched: three decks, Northwind the tallest and in front. Its three names
@@ -144,14 +163,11 @@ export function formations(compact: boolean): Record<HeroState, Formation<Card>>
   const matched: Formation<Card> = (cast) => {
     const result: Pose[] = [];
     deck(result, cast, 'northwind', [...members(cast, 'northwind'), ORANGE], spots.northwind);
-    deck(result, cast, 'contoso', [...members(cast, 'contoso'), 4], spots.contoso);
-    deck(result, cast, 'fabrikam', [...members(cast, 'fabrikam'), 5], spots.fabrikam);
-    // across, towards: the parallel tilt keeps each name above the card in front.
-    const rack: [number, number][] = compact ? [[-0.55, 1.15], [0, 2.75], [0.55, 4.35]] : [[-1.3, 1.1], [0, 2.7], [1.3, 4.3]];
+    others(result, cast, spots.contoso, spots.fabrikam);
     EVIDENCE.forEach((index, n) => {
       const [across, towards] = rack[n]!;
-      const rx = -0.95, scale = 1.3;
-      result[index] = pose(across, standing(rx, 0, scale), towards, cast[index]!.tile, { rx, ry: turn.northwind, scale });
+      const rx = -0.95, scale = compact ? 1.15 : 1.3;
+      result[index] = pose(across, standing(rx, 0, scale), towards, cast[index]!.tile, { rx, ry: compact ? AZ - 0.1 : turn.northwind, scale });
     });
     return result;
   };
@@ -163,18 +179,17 @@ export function formations(compact: boolean): Record<HeroState, Formation<Card>>
     const home: [number, number] = [0, compact ? -1.1 : -0.9];
     const pile = members(cast, 'northwind');
     deck(result, cast, 'northwind', pile, home);
-    deck(result, cast, 'contoso', [...members(cast, 'contoso'), 4], compact ? [-2.2, -3.8] : [-3.9, -3]);
-    deck(result, cast, 'fabrikam', [...members(cast, 'fabrikam'), 5], compact ? [2.2, -3.8] : [3.9, -3]);
+    others(result, cast, compact ? [-2.7, -4.6] : [-3.9, -3], compact ? [2.7, -4.6] : [3.9, -3]);
     const top = pile.length * (CARD.depth * sizes.northwind + 0.004);
     const tall = compact ? 1.5 : 1.55;
     result[ORANGE] = pose(home[0], top + standing(0, 0, tall), home[1], cast[ORANGE]!.answerTile, { ry: AZ - 0.16, scale: tall });
     // across, towards, turn, lean, size
     const fan: [number, number, number, number, number][] = compact
-      ? [[-0.6, 1.15, 0.12, -0.95, 1.3], [0, 2.75, 0.08, -0.95, 1.3], [0.6, 4.35, 0.04, -0.95, 1.3]]
-      : [[-2.45, 1.75, 0.3, -0.62, 1.15], [0, 2.3, 0.02, -0.62, 1.15], [2.45, 1.75, -0.26, -0.62, 1.15]];
+      ? rack.map(([across, towards]) => [across, towards, 0, -0.95, 1.15])
+      : [[-2.45, 1.75, 0.22, -0.62, 1.15], [0, 2.3, -0.06, -0.62, 1.15], [2.45, 1.75, -0.34, -0.62, 1.15]];
     EVIDENCE.forEach((index, n) => {
-      const [across, towards, ry, rx, scale] = fan[n]!;
-      result[index] = pose(across, standing(rx, 0, scale), towards, cast[index]!.answerTile, { rx, ry: AZ + ry - 0.08, scale });
+      const [across, towards, turned, rx, scale] = fan[n]!;
+      result[index] = pose(across, standing(rx, 0, scale), towards, cast[index]!.answerTile, { rx, ry: AZ + turned - (compact ? 0.1 : 0), scale });
     });
     return result;
   };
