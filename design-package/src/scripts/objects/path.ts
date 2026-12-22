@@ -37,7 +37,7 @@ const seal: Piece = {
 };
 
 // The file that was late: it slides in from the side, its flag standing.
-const FILE = { u: -1.8, w: 1.6 };
+const FILE = { u: -2.3, w: 1.6 };
 const late = (id: string, ink: Piece['ink'], size: Piece['size'], du: number, dw: number, y: number, more: Partial<Piece> = {}): Piece => ({
   id, ink, size, from: 1.2, delay: 1.2, seconds: 0.55, light: true,
   keys: [at(FILE.u + du - 1.6, FILE.w + dw + 0.3, y, { rx: more.radius === 0.08 ? FLAT : 0 }), at(FILE.u + du, FILE.w + dw, y, { rx: more.radius === 0.08 ? FLAT : 0 })],
@@ -70,6 +70,6 @@ export const object: PaperObject = {
       radius: 0.08, marks: [{ x: -0.1, y: 0.14, w: 0.72, h: 0.13, ink: 'blue' }, { x: -0.22, y: -0.16, w: 0.48, h: 0.13, ink: 'pale' }],
     }),
     late('pole', 'blue', [0.12, 1.15, 0.12], 0.4, -0.15, 0.681),
-    late('flag', 'blue', [0.7, 0.46, 0.08], 0.812, -0.15, 1.02, { radius: 0.03 }),
+    late('flag', 'blue', [0.7, 0.46, 0.08], -0.012, -0.15, 1.02, { radius: 0.03 }),
   ],
 };

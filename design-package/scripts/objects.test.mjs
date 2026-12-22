@@ -1,6 +1,8 @@
 import { test } from 'node:test';
+import { PerspectiveCamera, Raycaster, Vector2, Vector3 } from 'three';
 import assert from 'node:assert/strict';
-import { corners, overlaps } from '../src/scripts/stage/formation.ts';
+import { corners, overlaps, VIEW } from '../src/scripts/stage/formation.ts';
+import { build, framing } from '../src/scripts/focus/model.ts';
 import { length, poseAt, poseOf, sizeOf, visible } from '../src/scripts/objects/types.ts';
 import { focusObjects } from '../src/content/focus-objects.ts';
 import { pageObjects } from '../src/content/page-objects.ts';
@@ -48,3 +50,42 @@ for (const { id } of [...focusObjects, ...Object.values(pageObjects)]) {
     assert.ok(object.pieces.some((piece) => JSON.stringify(piece.keys[0]) !== JSON.stringify(piece.keys.at(-1))), 'something moves');
   });
 }
+
+// Seen from the resting camera, the late file, its pole and flag stand beside the
+// path and in front of neither the shop nor the parcel.
+test('path: the late file covers nothing it arrives beside', async () => {
+  const { object } = await import('../src/scripts/objects/path.ts');
+  const model = build(object);
+  model.set(length(object));
+  model.group.updateMatrixWorld(true);
+  const late = new Set(['late', 'pole', 'flag']);
+  const beside = model.meshes.filter((mesh) => /^(fold-\d|store|awning|parcel|seal)$/.test(mesh.name));
+  assert.equal(beside.length, 8);
+  const ray = new Raycaster();
+  const { azimuth: a, elevation: e } = VIEW;
+  // The stage's shapes, wide screens to narrow, framed at rest and after the action.
+  for (const aspect of [1.25, 1.35, 1.75]) {
+    for (const at of [0, length(object)]) {
+      const view = framing(object, aspect, at);
+      const camera = new PerspectiveCamera(VIEW.fov, aspect, 1, 120);
+      camera.position.set(view.x + Math.sin(a) * Math.cos(e) * view.distance, view.y + Math.sin(e) * view.distance, view.z + Math.cos(a) * Math.cos(e) * view.distance);
+      camera.lookAt(view.x, view.y, view.z);
+      camera.updateMatrixWorld();
+      const covered = new Set();
+      for (const mesh of beside) {
+        const [w, h, d] = object.pieces.find((piece) => piece.id === mesh.name).size;
+        // Points over the face that looks up or towards the viewer.
+        for (let i = 0; i <= 20; i++) {
+          for (let j = 0; j <= 10; j++) {
+            const point = mesh.localToWorld(new Vector3((i / 20 - 0.5) * w * 0.96, (j / 10 - 0.5) * h * 0.96, d / 2)).project(camera);
+            ray.setFromCamera(new Vector2(point.x, point.y), camera);
+            const first = ray.intersectObject(model.group, true)[0]?.object;
+            const piece = first && (first.parent === model.group ? first : first.parent);
+            if (piece && late.has(piece.name)) covered.add(`${piece.name} covers ${mesh.name}`);
+          }
+        }
+      }
+      assert.deepEqual([...covered], [], `aspect ${aspect} at ${at} s`);
+    }
+  }
+});
