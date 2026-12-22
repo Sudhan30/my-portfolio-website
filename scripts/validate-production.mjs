@@ -39,9 +39,15 @@ for(const path of files.filter(path=>path.endsWith('.html'))) {
     const target=match[1].split(/[#?]/)[0];await readFile('build'+(target.endsWith('/')?target+'index.html':target));
   }
 }
+// The 3D hero is one lazy chunk, loaded after the page and outside the page budget.
+const lazy=files.filter(path=>/^_astro\/scene\.[\w-]+\.js$/.test(path));
+assert.equal(lazy.length,1);
+assert.ok(gzipSync(await readFile('build/'+lazy[0])).length<=160000);
+for(const path of files.filter(path=>path.endsWith('.html')))assert.ok(!(await readFile('build/'+path,'utf8')).includes(lazy[0]),path);
 for(const path of files.filter(path=>/\.(js|css)$/.test(path))) {
   const bytes=await readFile('build/'+path);
   assert.doesNotMatch(bytes.toString(),/cloudfunctions\.net|googletagmanager|google-analytics|localStorage|sessionStorage|document\.cookie/);
+  if(path===lazy[0])continue;
   if(path.endsWith('.js'))js+=gzipSync(bytes).length;else css+=gzipSync(bytes).length;
 }
 assert.ok(js<=100000);assert.ok(css<=40000);
