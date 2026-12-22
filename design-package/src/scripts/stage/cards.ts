@@ -1,9 +1,10 @@
 // The cast: one instanced paper card per record, eased between formations.
 import {
-  CanvasTexture, Color, ExtrudeGeometry, InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial,
+  CanvasTexture, Color, ExtrudeGeometry, InstancedBufferAttribute, InstancedMesh,
   Object3D, Quaternion, Raycaster, Shape, Vector2, type Camera, type Group,
 } from 'three';
 import { CARD, mix, settle, random, type Pose } from './formation.ts';
+import { paper } from './paper.ts';
 
 export interface Face { title?: string; source?: string; lines?: number; call?: boolean }
 
@@ -88,47 +89,8 @@ export function createCards(group: Group, faces: readonly Face[], colours: reado
   const texture = atlas(faces, options.tile);
   texture.anisotropy = options.anisotropy;
 
-  const paper = (printed: boolean) => {
-    // The edge of the stock is a shade darker than its faces.
-    const material = new MeshStandardMaterial({ roughness: 0.82, metalness: 0, map: printed ? texture : null, color: printed ? 0xffffff : 0xc9cbd3 });
-    material.onBeforeCompile = (shader) => {
-      shader.vertexShader = `attribute float tile;\nvarying vec3 vStock;\nvarying float vTone;\nvarying float vUpright;\n${shader.vertexShader}`
-        .replace('#include <uv_vertex>', `#include <uv_vertex>
-        vStock = position;
-        vTone = fract(sin(float(gl_InstanceID) * 12.9898) * 43758.5453);
-        vUpright = 1.0 - abs(normalize(mat3(modelMatrix * instanceMatrix) * vec3(0.0, 0.0, 1.0)).y);
-        #ifdef USE_MAP
-          vMapUv = (vMapUv + vec2(mod(tile, ${COLS}.0), ${ROWS - 1}.0 - floor(tile / ${COLS}.0))) / vec2(${COLS}.0, ${ROWS}.0);
-          if (normal.z < 0.5) vMapUv = vec2(0.001);
-        #endif`);
-      // Paper grain and a slightly different tone per sheet go under the ink,
-      // so the lettering stays crisp. White ink on dark stock, navy elsewhere.
-      shader.fragmentShader = `varying vec3 vStock;\nvarying float vTone;\nvarying float vUpright;
-        float speck(vec2 at) { return fract(sin(dot(at, vec2(127.1, 311.7))) * 43758.5453); }
-        float grain(vec2 at) {
-          vec2 cell = floor(at), part = fract(at);
-          part = part * part * (3.0 - 2.0 * part);
-          return mix(mix(speck(cell), speck(cell + vec2(1.0, 0.0)), part.x), mix(speck(cell + vec2(0.0, 1.0)), speck(cell + 1.0), part.x), part.y);
-        }
-        ${shader.fragmentShader}`
-        .replace('#include <map_fragment>', '')
-        .replace('#include <color_fragment>', `#include <color_fragment>
-        vec2 across = vStock.xy + vStock.z * 7.0;
-        float tooth = grain(across * 34.0) * 0.6 + grain(across * 85.0) * 0.4;
-        diffuseColor.rgb *= 1.0 + (tooth - 0.5) * 0.16 + (vTone - 0.5) * 0.1;
-        #ifdef USE_MAP
-          vec3 ink = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) < 0.2 ? vec3(0.95) : vec3(0.005, 0.012, 0.04);
-          diffuseColor.rgb = mix(diffuseColor.rgb, ink, texture2D(map, vMapUv).r);
-        #endif`)
-        // Orange stays the site's orange when it stands up, away from the key light.
-        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        if (vColor.r > 0.6 && vColor.b < 0.12) totalEmissiveRadiance += diffuseColor.rgb * 0.3 * vUpright;`);
-    };
-    material.customProgramCacheKey = () => (printed ? 'face' : 'edge');
-    return material;
-  };
-
-  const materials = [paper(true), paper(false)];
+  // The edge of the stock is a shade darker than its faces.
+  const materials = [paper({ atlas: { map: texture, cols: COLS, rows: ROWS } }), paper({ colour: 0xc9cbd3 })];
   const mesh = new InstancedMesh(geometry, materials, count);
   mesh.frustumCulled = false;
   mesh.castShadow = mesh.receiveShadow = true;

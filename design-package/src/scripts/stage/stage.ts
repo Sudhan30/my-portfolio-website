@@ -1,5 +1,9 @@
-// Renderer, camera, lights, table shadow, adaptive quality, drag, visibility and disposal for one
-// canvas. It knows nothing about what is on the stage.
+// Camera, lights, table shadow, adaptive quality, drag, visibility and disposal
+// for a stage. It knows nothing about what is on the stage.
+//
+// A page may have several stages but only ever one WebGL context: they share a
+// renderer, and its canvas moves to the stage being looked at. The others keep a
+// still of their last frame.
 import {
   CustomBlending, DirectionalLight, Group, MaxEquation, OneFactor, HemisphereLight, Mesh, MeshBasicMaterial, OrthographicCamera, PCFShadowMap,
   PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, SRGBColorSpace, Vector3, WebGLRenderer, WebGLRenderTarget,
@@ -11,11 +15,14 @@ const YAW = 0.38;
 const PITCH = 0.16;
 /** Average frame time, in milliseconds, above which quality steps down. */
 const SLOW = 24;
+/** The same on a display that only offers thirty frames a second. */
+const SLOW_CAPPED = 43;
+/** Unbroken fast frames needed before quality steps back up. */
+const RECOVER = 180;
 const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value));
 
 export interface StageOptions {
-  canvas: HTMLCanvasElement;
-  /** The focusable element that receives keys and pointers. */
+  /** The focusable element that holds the canvas and receives keys and pointers. */
   host: HTMLElement;
   pixelRatio: number;
   shadowSize: number;
@@ -26,20 +33,63 @@ export interface StageOptions {
   click(at: { x: number; y: number }): void;
   touched(): void;
   lost(): void;
+  /** The first live frame is on screen. */
+  shown(): void;
+}
+
+interface Member {
+  host: HTMLElement;
+  ratio: number;
+  enabled: boolean;
+  take(): void;
+  release(): void;
+  lost(): void;
+}
+
+// The one renderer and what is known about this device.
+let renderer: WebGLRenderer | null = null;
+const members = new Set<Member>();
+let owner: Member | null = null;
+let preferred: Member | null = null;
+let level = 0;
+let reversals = 0;
+
+function share() {
+  if (renderer) return renderer;
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('aria-hidden', 'true');
+  const made = new WebGLRenderer({ canvas, alpha: true, antialias: true });
+  made.outputColorSpace = SRGBColorSpace;
+  made.setClearColor(0x000000, 0);
+  made.shadowMap.enabled = true;
+  made.shadowMap.type = PCFShadowMap;
+  // Shadows are redrawn only when things move; orbiting the camera costs nothing.
+  made.shadowMap.autoUpdate = false;
+  canvas.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault();
+    if (renderer !== made) return;
+    for (const member of [...members]) member.lost();
+  });
+  renderer = made;
+  return made;
+}
+
+/** Give the canvas to the stage that is being looked at. */
+function elect() {
+  const seen = [...members].filter((member) => member.enabled && member.ratio >= 0.15);
+  let next = seen.sort((a, b) => b.ratio - a.ratio)[0] ?? null;
+  if (preferred && seen.includes(preferred)) next = preferred;
+  else if (owner && seen.includes(owner) && next!.ratio < owner.ratio + 0.25) next = owner;
+  if (!next || next === owner) return;
+  owner?.release();
+  owner = next;
+  next.take();
 }
 
 export function createStage(options: StageOptions) {
-  const { canvas, host } = options;
-  const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
-  renderer.outputColorSpace = SRGBColorSpace;
-  let ratio = Math.min(window.devicePixelRatio, options.pixelRatio);
-  renderer.setPixelRatio(ratio);
-  renderer.setClearColor(0x000000, 0);
-
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFShadowMap;
-  // Shadows are redrawn only when the cards move; orbiting the camera costs nothing.
-  renderer.shadowMap.autoUpdate = false;
+  const { host } = options;
+  const renderer = share();
+  const canvas = renderer.domElement;
 
   const scene = new Scene();
   const camera = new PerspectiveCamera(VIEW.fov, 1, 1, 120);
@@ -66,43 +116,89 @@ export function createStage(options: StageOptions) {
   const aim = new Vector3();
   let yaw = 0, pitch = 0, spinY = 0, spinX = 0, wantY = 0, wantX = 0;
   let dragging: { x: number; y: number; far: number; id: number } | null = null;
-  let frame = 0, last = 0, visible = false, disposed = false, stale = true;
+  let frame = 0, last = 0, disposed = false, stale = true, fresh = true;
+  let ghost: HTMLCanvasElement | null = null;
+  let average = 16, timed = 0, spentTotal = 0, fast = 0, slow = SLOW, probing = 0;
 
-  let average = 16, timed = 0, spentTotal = 0, level = 0;
-  host.dataset.quality = '0';
-  host.dataset.ratio = String(ratio);
+  /** Pixel ratio and shadow map size after `steps` steps down, and how many there are. */
+  function quality(steps: number) {
+    let ratio = Math.min(window.devicePixelRatio, options.pixelRatio), shadow = options.shadowSize, taken = 0;
+    while (taken < steps) {
+      // Fewer pixels first, then a smaller shadow map.
+      if (ratio > 1) ratio = Math.max(1, ratio - 0.5);
+      else if (shadow > 256) shadow /= 2;
+      else break;
+      taken++;
+    }
+    return { ratio, shadow, taken };
+  }
 
-  /** One step cheaper: fewer pixels first, then a smaller shadow map. */
-  function easeOff() {
-    if (ratio > 1) {
-      ratio = Math.max(1, ratio - 0.5);
-      renderer.setPixelRatio(ratio);
-      renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
-    } else if (key.shadow.mapSize.x > 256) {
-      key.shadow.mapSize.multiplyScalar(0.5);
+  function size() {
+    const width = host.clientWidth, height = host.clientHeight;
+    if (!width || !height) return;
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    if (owner !== member) return;
+    renderer.setSize(width, height, false);
+    invalidate();
+  }
+
+  function applyQuality() {
+    const { ratio, shadow } = quality(level);
+    if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
+    if (key.shadow.mapSize.x !== shadow) {
+      key.shadow.mapSize.set(shadow, shadow);
       key.shadow.map?.dispose();
       key.shadow.map = null;
       stale = true;
-    } else return;
-    host.dataset.quality = String(++level);
+    }
+    host.dataset.quality = String(level);
     host.dataset.ratio = String(ratio);
+  }
+
+  /** Watch a few empty frames to learn how often this display offers one. */
+  function probe() {
+    const times: number[] = [];
+    const watch = (now: number) => {
+      times.push(now);
+      if (times.length < 8) { probing = requestAnimationFrame(watch); return; }
+      probing = 0;
+      const gaps = times.slice(1).map((time, i) => time - times[i]!).sort((a, b) => a - b);
+      slow = gaps[1]! >= 30 && gaps[1]! <= 36 ? SLOW_CAPPED : SLOW;
+      invalidate();
+    };
+    probing = requestAnimationFrame(watch);
+  }
+
+  function judge(spent: number) {
+    average += (spent - average) * 0.1;
+    spentTotal += spent;
+    timed++;
+    fast = average < slow * 0.8 ? fast + 1 : 0;
+    // Judge after some twenty frames, or sooner when each one is very slow.
+    const down = (timed > 20 || (timed >= 5 && spentTotal > 1200)) && average > slow && quality(level + 1).taken > level;
+    // Stepping back up asks for longer each time it has had to be undone.
+    const up = !down && level > 0 && fast > RECOVER * (1 + reversals);
+    if (!down && !up) return;
+    if (down && host.dataset.recovered !== undefined) reversals++;
+    if (up) host.dataset.recovered = '';
+    level += down ? 1 : -1;
+    average = 16;
+    timed = spentTotal = fast = 0;
+    applyQuality();
+    renderer.setSize(host.clientWidth, host.clientHeight, false);
+  }
+
+  function draw() {
+    renderer.render(scene, camera);
   }
 
   const loop = (now: number) => {
     frame = 0;
     // Only unbroken motion is timed; a long gap is a hidden tab, not a slow device.
     const spent = last ? now - last : 0;
-    if (spent > 0 && spent < 1000) {
-      average += (spent - average) * 0.1;
-      spentTotal += spent;
-      // Judge after some twenty frames, or sooner when each one is very slow.
-      if ((++timed > 20 || (timed >= 5 && spentTotal > 1200)) && average > SLOW) {
-        easeOff();
-        average = 16;
-        timed = spentTotal = 0;
-      }
-    }
-    const dt = Math.min(0.05, last ? (now - last) / 1000 : 1 / 60);
+    if (spent > 0 && spent < 1000) judge(spent);
+    const dt = Math.min(0.05, last ? spent / 1000 : 1 / 60);
     last = now;
     if (!dragging) {
       // Inertia after a drag, held inside the limits so it never shows a bad angle.
@@ -121,6 +217,7 @@ export function createStage(options: StageOptions) {
       view[part] += (goal[part] - view[part]) * follow;
       framing += Math.abs(goal[part] - view[part]);
     }
+    const moving = options.update(performance.now() / 1000, dt);
     // Dragging walks the camera round the table.
     const azimuth = VIEW.azimuth - yaw, elevation = VIEW.elevation + pitch;
     camera.position.set(
@@ -130,13 +227,18 @@ export function createStage(options: StageOptions) {
     );
     camera.lookAt(aim.set(view.x, view.y, view.z));
     const turning = framing > 0.003 || Math.abs(wantY - yaw) + Math.abs(wantX - pitch) > 0.0005 || Math.abs(spinY) + Math.abs(spinX) > 0.01;
-    const moving = options.update(now / 1000, dt);
     if (moving || stale) {
       contact.render();
       renderer.shadowMap.needsUpdate = true;
       stale = false;
     }
-    renderer.render(scene, camera);
+    draw();
+    if (fresh) {
+      fresh = false;
+      ghost?.remove();
+      ghost = null;
+      options.shown();
+    }
     host.dataset.yaw = yaw.toFixed(2);
     host.dataset.frames = String(Number(host.dataset.frames ?? 0) + 1);
     if (moving || turning) invalidate();
@@ -144,37 +246,71 @@ export function createStage(options: StageOptions) {
   };
 
   function invalidate() {
-    if (disposed || frame || !visible || document.hidden) return;
+    if (disposed || frame || probing || owner !== member || member.ratio < 0.15 || document.hidden) return;
     delete host.dataset.idle;
     frame = requestAnimationFrame(loop);
   }
 
-  const resize = new ResizeObserver(() => {
-    const { clientWidth: width, clientHeight: height } = canvas;
-    if (!width || !height) return;
-    renderer.setSize(width, height, false);
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
-    invalidate();
-  });
-  resize.observe(canvas);
+  const member: Member = {
+    host,
+    ratio: 0,
+    enabled: true,
+    take() {
+      host.append(canvas);
+      host.dataset.live = '';
+      delete host.dataset.idle;
+      applyQuality();
+      size();
+      stale = fresh = true;
+      last = 0;
+      probe();
+    },
+    release() {
+      cancelAnimationFrame(frame);
+      cancelAnimationFrame(probing);
+      frame = probing = 0;
+      delete host.dataset.live;
+      // Keep the last frame where it was, copied in the same task it is drawn.
+      if (!fresh && member.enabled) {
+        draw();
+        ghost ??= document.createElement('canvas');
+        ghost.setAttribute('aria-hidden', 'true');
+        ghost.width = canvas.width;
+        ghost.height = canvas.height;
+        ghost.getContext('2d')!.drawImage(canvas, 0, 0);
+        host.append(ghost);
+      }
+      canvas.remove();
+    },
+    lost: () => options.lost(),
+  };
+  members.add(member);
+
+  const resize = new ResizeObserver(size);
+  resize.observe(host);
   const watch = new IntersectionObserver(([entry]) => {
-    visible = !!entry?.isIntersecting;
+    member.ratio = entry?.isIntersecting ? entry.intersectionRatio : 0;
+    if (member.ratio < 0.15 && preferred === member) preferred = null;
     last = 0;
+    elect();
     invalidate();
-  }, { threshold: 0.15 });
+  }, { threshold: [0, 0.15, 0.4, 0.65, 0.9] });
   watch.observe(host);
 
   const abort = new AbortController();
   const signal = abort.signal;
   const at = (event: PointerEvent) => {
-    const box = canvas.getBoundingClientRect();
+    const box = host.getBoundingClientRect();
     return { x: ((event.clientX - box.left) / box.width) * 2 - 1, y: 1 - ((event.clientY - box.top) / box.height) * 2 };
   };
   const on = <K extends keyof HTMLElementEventMap>(type: K, listen: (event: HTMLElementEventMap[K]) => void) =>
-    host.addEventListener(type, listen, { signal });
+    host.addEventListener(type, (event) => { if (member.enabled) listen(event); }, { signal });
+  const claim = () => { preferred = member; elect(); };
+  on('focusin', claim);
+  on('pointerenter', claim);
 
   on('pointerdown', (event) => {
+    claim();
     if (event.button) return;
     dragging = { x: event.clientX, y: event.clientY, far: 0, id: event.pointerId };
     spinY = spinX = 0;
@@ -186,7 +322,7 @@ export function createStage(options: StageOptions) {
   on('pointermove', (event) => {
     if (dragging?.id === event.pointerId) {
       const dx = event.clientX - dragging.x, dy = event.clientY - dragging.y;
-      const span = Math.max(1, canvas.clientWidth);
+      const span = Math.max(1, host.clientWidth);
       const turnY = (dx / span) * 2.2, turnX = event.pointerType === 'touch' ? 0 : (dy / span) * 1.2;
       wantY = clamp(wantY + turnY, YAW);
       wantX = clamp(wantX + turnX, PITCH);
@@ -222,22 +358,41 @@ export function createStage(options: StageOptions) {
     invalidate();
   });
   document.addEventListener('visibilitychange', () => { last = 0; invalidate(); }, { signal });
-  canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); options.lost(); }, { signal });
 
   function dispose() {
     if (disposed) return;
     disposed = true;
-    cancelAnimationFrame(frame);
+    member.enabled = false;
+    if (owner === member) { member.release(); owner = null; }
+    if (preferred === member) preferred = null;
+    members.delete(member);
+    ghost?.remove();
     abort.abort();
     resize.disconnect();
     watch.disconnect();
     contact.dispose();
     key.shadow.dispose();
-    renderer.dispose();
-    renderer.forceContextLoss();
+    if (members.size) elect();
+    else {
+      renderer.dispose();
+      renderer.forceContextLoss();
+      forget(renderer);
+    }
   }
 
-  const seen = () => visible && !document.hidden;
+  /** A stage that has nothing to show hands the canvas back. */
+  function enable(on: boolean) {
+    if (member.enabled === on) return;
+    member.enabled = on;
+    if (!on) {
+      if (owner === member) { member.release(); owner = null; }
+      ghost?.remove();
+      ghost = null;
+    }
+    elect();
+  }
+
+  const seen = () => owner === member && member.ratio >= 0.15 && !document.hidden;
   /** Move the camera so that an arrangement fills the frame. */
   const aimAt = (next: Framing, instant = false) => {
     goal = next;
@@ -245,7 +400,11 @@ export function createStage(options: StageOptions) {
     stale = true;
     invalidate();
   };
-  return { renderer, scene, camera, group, invalidate, seen, aimAt, dispose };
+  return { renderer, scene, camera, group, invalidate, seen, aimAt, enable, dispose };
+}
+
+function forget(old: WebGLRenderer) {
+  if (renderer === old) renderer = null;
 }
 
 /**
@@ -275,7 +434,11 @@ function createTableShadow(renderer: WebGLRenderer, scene: Scene, light: Vector3
       varying float vNear;
       varying float vHigh;
       void main() {
-        vec4 at = modelMatrix * instanceMatrix * vec4(position, 1.0);
+        #ifdef USE_INSTANCING
+          vec4 at = modelMatrix * instanceMatrix * vec4(position, 1.0);
+        #else
+          vec4 at = modelMatrix * vec4(position, 1.0);
+        #endif
         vNear = clamp(1.0 - at.y / 1.6, 0.0, 1.0);
         vHigh = clamp(1.0 - at.y / 11.0, 0.0, 1.0);
         at.xz -= slant * at.y;

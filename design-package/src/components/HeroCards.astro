@@ -27,22 +27,12 @@ const captions = [
 </div>
 
 <script>
+  import { capable, whenNear } from '../scripts/stage/capable';
   const root = document.querySelector<HTMLElement>('[data-hero-cards]');
-  const saving = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
   // Checked here so that a device without WebGL never downloads the 3D code.
-  const capable = () => !!document.createElement('canvas').getContext('webgl2');
-  if (root && !saving && capable()) {
-    const load = () => {
-      const near = new IntersectionObserver((entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        near.disconnect();
-        // Any failure, such as no WebGL, leaves the still in place.
-        import('../scripts/hero/scene').then(({ mount }) => mount(root)).catch(() => { root.dataset.failed = ''; });
-      }, { rootMargin: '200px' });
-      near.observe(root);
-    };
-    if (document.readyState === 'complete') load();
-    else window.addEventListener('load', load, { once: true });
+  if (root && capable()) {
+    // Any failure, such as no WebGL, leaves the still in place.
+    whenNear(root, () => import('../scripts/hero/scene').then(({ mount }) => mount(root)).catch(() => { root.dataset.failed = ''; }));
   }
 </script>
 
