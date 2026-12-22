@@ -21,6 +21,8 @@ const {
 } = Astro.props;
 
 const production = process.env.SITE_BUILD_MODE === 'production';
+// What public/social-cards.png shows.
+const shareAlt = 'Sudharsana Rajasekaran: I build data platforms and the AI systems that run on top of them. Paper record cards are matched into one customer and become an answer.';
 const canonical = new URL(Astro.url.pathname, 'https://sudharsana.dev').href;
 const personId = 'https://sudharsana.dev/#person';
 const pathname = Astro.url.pathname;
@@ -87,17 +89,15 @@ const structuredData = {
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
         <meta property="og:url" content={canonical} />
-        <meta property="og:image" content="https://sudharsana.dev/social.png" />
+        <meta property="og:image" content="https://sudharsana.dev/social-cards.png" />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
-        <meta
-          property="og:image:alt"
-          content="Sudharsana Rajasekaran, Staff Data Engineer. Enterprise data platforms, entity intelligence, and production AI systems."
-        />
+        <meta property="og:image:alt" content={shareAlt} />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={title} />
         <meta name="twitter:description" content={description} />
-        <meta name="twitter:image" content="https://sudharsana.dev/social.png" />
+        <meta name="twitter:image" content="https://sudharsana.dev/social-cards.png" />
+        <meta name="twitter:image:alt" content={shareAlt} />
         <script
           type="application/ld+json"
           is:inline

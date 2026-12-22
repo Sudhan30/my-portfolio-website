@@ -22,7 +22,8 @@ for(const path of files.filter(path=>path.endsWith('.html'))) {
     assert.ok(!html.includes('story-metrics'), path);
   }
   assert.match(html,/rel="canonical" href="https:\/\/sudharsana\.dev\//);
-  assert.match(html,/property="og:image" content="https:\/\/sudharsana\.dev\/social\.png"/);
+  for(const name of ['property="og:image"','name="twitter:image"'])assert.ok(html.includes(`${name} content="https://sudharsana.dev/social-cards.png"`),path);
+  for(const name of ['property="og:image:alt"','name="twitter:image:alt"'])assert.match(html,new RegExp(`${name} content="[^"]+"`),path);
   if(path!=='404.html')assert.match(html,/name="robots" content="index, follow"/);
   for(const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
     if(!match[2].trim())continue;
@@ -81,8 +82,10 @@ for(const path of files.filter(path=>path.endsWith('.html'))) {
     assert.ok(page.includes(`id="${fragment}"`),`${path}: ${target}#${fragment}`);
   }
 }
-const social=await readFile('build/social.png');assert.equal(social.subarray(1,4).toString(),'PNG');
+// The versioned share image, and the old address serving the same picture.
+const social=await readFile('build/social-cards.png');assert.equal(social.subarray(1,4).toString(),'PNG');
 assert.equal(social.readUInt32BE(16),1200);assert.equal(social.readUInt32BE(20),630);
+assert.ok(social.length<=300*1024);assert.ok(social.equals(await readFile('build/social.png')));
 assert.equal(files.filter(path=>path.endsWith('.html')).length,12);
 assert.equal(sitemap.match(/<loc>/g).length,11);assert.equal(sitemap.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g).length,11);
 assert.equal((await readFile('build/index.html','utf8')).match(/data-focus-panel=/g)?.length,6);
