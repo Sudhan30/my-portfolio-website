@@ -1,15 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { corners, overlaps } from '../src/scripts/stage/formation.ts';
-import { length, poseAt, poseOf, sizeOf } from '../src/scripts/objects/types.ts';
+import { length, poseAt, poseOf, sizeOf, visible } from '../src/scripts/objects/types.ts';
 import { focusObjects } from '../src/content/focus-objects.ts';
 
-for (const { id } of focusObjects.filter(Boolean)) {
+for (const { id } of focusObjects) {
   const { object } = await import(`../src/scripts/objects/${id}.ts`);
   // What can be seen before the action, and after it.
   const states = [
-    ['start', object.pieces.filter((piece) => piece.when !== 'moving'), (piece) => piece.keys[0]],
-    ['end', object.pieces.filter((piece) => piece.when !== 'rest'), (piece) => piece.keys.at(-1)],
+    ['start', object.pieces.filter((piece) => visible(piece, 0)), (piece) => piece.keys[0]],
+    ['end', object.pieces.filter((piece) => visible(piece, length(object))), (piece) => piece.keys.at(-1)],
   ];
 
   test(`${id}: every pose is finite and every piece has a way to travel`, () => {
@@ -33,6 +33,10 @@ for (const { id } of focusObjects.filter(Boolean)) {
       assert.deepEqual(problems, []);
     });
   }
+
+  test(`${id}: the action unfolds in about two seconds`, () => {
+    assert.ok(length(object) >= 1.4 && length(object) <= 2, `${length(object)} s`);
+  });
 
   test(`${id}: the action starts at the first pose and ends at the last`, () => {
     for (const piece of object.pieces) {

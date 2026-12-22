@@ -64,11 +64,10 @@ async function checkFocusLayout(page, width, scripted = true) {
     const pictures = section.querySelectorAll('.focus-figure');
     if (pictures.length !== 6) problems.push('Expected six pictures');
     if (section.querySelectorAll('.focus-stage .focus-figure').length !== (scripted ? 6 : 0)) problems.push('Pictures are in the wrong place');
-    if (section.querySelectorAll('.diagram-labels text').length !== 9) problems.push('Expected three labelled drawings');
     entries.forEach((entry, index) => {
       const box = bounds[index];
       const name = entry.querySelector('h3').textContent.trim();
-      const parts = [...entry.querySelectorAll('h3, p, svg, img, .diagram-labels text')];
+      const parts = [...entry.querySelectorAll('h3, p, img')];
       if (entry.querySelectorAll('h3, p').length !== 3) problems.push(`${name}: missing text`);
       for (const part of parts) {
         const style = getComputedStyle(part);
@@ -82,15 +81,6 @@ async function checkFocusLayout(page, width, scripted = true) {
         if (getComputedStyle(node).opacity !== '1') problems.push(`${name}: faded`);
       }
     });
-    // Whatever drawing is on show keeps readable labels.
-    for (const svg of [...section.querySelectorAll('.focus-figure svg')].filter((drawing) => drawing.getClientRects().length)) {
-      const scale = svg.getScreenCTM().a;
-      for (const label of svg.querySelectorAll('.diagram-labels text')) {
-        const size = parseFloat(getComputedStyle(label).fontSize) * scale;
-        if (size < 12) problems.push(`Diagram label renders at ${size.toFixed(1)}px`);
-        if (/mono/i.test(getComputedStyle(label).fontFamily)) problems.push('Monospace diagram label');
-      }
-    }
     return problems;
   }, { width, scripted });
   assert.deepEqual(problems, [], `${width}px homepage focus entries`);
@@ -106,11 +96,11 @@ async function checkStillPage(page, moves) {
   const state = await page.evaluate(() => {
     // The stack pause control is a transparent native checkbox laid over its visible label.
     const faded = [...document.querySelectorAll('body, body *')]
-      .filter((el) => !el.matches('#stack .toggle input, [data-hero-cards] .stage img, [data-hero-cards] .stage canvas') && Number(getComputedStyle(el).opacity) < 1)
+      .filter((el) => !el.matches('#stack .toggle input, [data-hero-cards] .stage img, [data-hero-cards] .stage canvas, [data-focus-view] canvas') && Number(getComputedStyle(el).opacity) < 1)
       .map((el) => `${el.tagName.toLowerCase()}.${el.getAttribute('class') ?? ''}`);
     const moving = document.getAnimations()
-      // The hero crossfades from its still to the live scene once.
-      .filter((animation) => animation.playState === 'running' && !animation.effect.target.closest('[data-hero-cards]'))
+      // The stages fade between pictures once.
+      .filter((animation) => animation.playState === 'running' && !animation.effect.target.closest('[data-hero-cards], [data-focus-view]'))
       .map((animation) => {
         const target = animation.effect.target;
         if (animation.animationName === 'drift' && target.matches('#stack .track')) return 'drift';
