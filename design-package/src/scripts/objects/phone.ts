@@ -19,7 +19,7 @@ const phone: Piece = {
 };
 
 const strip = (long: number, n: number): Piece => ({
-  id: `strip-${n}`, ink: n === 4 ? 'orange' : n % 2 ? 'pale' : 'blue', size: [THIN, long, THIN], radius: THIN / 2, delay: n * 0.07,
+  id: `strip-${n}`, ink: n === 4 ? 'orange' : n % 2 ? 'pale' : 'blue', size: [THIN, long, THIN], radius: THIN / 2, delay: n * 0.08, light: true,
   keys: [
     { x: -0.81 + n * 0.27, y: GLASS + long / 2 + 0.003, z: 0 },
     { x: (-0.81 + n * 0.27 - 0.9 + long / 2) / 2, y: GLASS + long / 2 + 0.5, z: (-1.25 + n * 0.41) / 2, rz: Math.PI / 4 },
@@ -27,4 +27,4 @@ const strip = (long: number, n: number): Piece => ({
   ],
 });
 
-export const object: PaperObject = { turn: 0.3, seconds: 0.95, pieces: [phone, ...WAVE.map(strip)] };
+export const object: PaperObject = { turn: 0.3, seconds: 1.1, pieces: [phone, ...WAVE.map(strip)] };

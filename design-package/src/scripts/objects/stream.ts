@@ -17,11 +17,11 @@ const fixed = (id: string, ink: Piece['ink'], size: Piece['size'], at: Piece['ke
   ({ id, ink, size, keys: [at, at], ...more });
 
 const tile = (n: number, ink: Piece['ink']): Piece =>
-  fixed(`event-${n}`, ink, [TILE, TILE, THICK], { x: slot(n), y: LIE, z: 0, rx: FLAT }, { radius: 0.12, marks: lines(ink === 'blue' ? 'warm' : 'blue') });
+  fixed(`event-${n}`, ink, [TILE, TILE, THICK], { x: slot(n), y: LIE, z: 0, rx: FLAT }, { radius: 0.12, light: true, marks: lines(ink === 'blue' ? 'warm' : 'blue') });
 
 // Each missing event waits, upright, on the box, straight behind its gap.
 const replay = (n: number, delay: number): Piece => ({
-  id: `replay-${n}`, ink: 'orange', size: [TILE, TILE, THICK], radius: 0.12, delay,
+  id: `replay-${n}`, ink: 'orange', size: [TILE, TILE, THICK], radius: 0.12, delay, light: true,
   keys: [
     { x: slot(n), y: BOX.high + TILE / 2 + 0.002, z: BOX.z },
     { x: slot(n), y: 2.3, z: BOX.z / 2, rx: FLAT / 2 },
@@ -57,6 +57,6 @@ export const object: PaperObject = {
       marks: [{ x: -0.78, y: 0.36, w: 1.1, h: 0.18, ink: 'blue' }, { x: 0.78, y: 0.36, w: 1.1, h: 0.18, ink: 'blue' }],
     }),
     tile(0, 'blue'), tile(1, 'pale'), tile(3, 'blue'), tile(5, 'pale'),
-    replay(2, 0), replay(4, 0.35),
+    replay(2, 0), replay(4, 0.4),
   ],
 };

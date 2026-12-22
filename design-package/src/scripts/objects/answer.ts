@@ -1,6 +1,6 @@
 // Agents in production: an answer in a speech bubble and a tray of test cards.
 // Marked as wrong, the bubble folds into a card and is filed with the tests.
-import type { At, PaperObject, Piece } from './types.ts';
+import { START, type At, type PaperObject, type Piece } from './types.ts';
 
 const W = 2.2, HALF = 0.75, D = 0.1;
 const BACK = -0.7, TAIL = 0.62, SEAM = TAIL + HALF;
@@ -16,7 +16,7 @@ const THUMB = { w: 0.38, h: 0.38, ink: 'orange', shape: 'thumb' } as const;
 
 // One sheet until it is folded, so no crease shows.
 const whole: Piece = {
-  id: 'bubble', ink: 'blue', size: [W, HALF * 2, D], radius: 0.3, shape: 'speech', tail: [-0.55, 0.62, 0.58], when: 'rest',
+  id: 'bubble', ink: 'blue', size: [W, HALF * 2, D], radius: 0.3, shape: 'speech', tail: [-0.55, 0.62, 0.58], until: START, light: true,
   keys: [{ x: -1.45, y: SEAM, z: BACK }, { x: -1.45, y: SEAM, z: BACK }],
   marks: [
     { x: -0.15, y: HALF / 2 + 0.02, w: 1.55, h: 0.13, ink: 'warm' }, { x: -0.45, y: HALF / 2 - 0.24, w: 0.95, h: 0.13, ink: 'warm' },
@@ -25,7 +25,7 @@ const whole: Piece = {
 };
 
 const lower: Piece = {
-  id: 'lower', ink: 'blue', size: [W, HALF, D], radius: [0, 0, 0.3, 0.3], when: 'moving',
+  id: 'lower', ink: 'blue', size: [W, HALF, D], radius: [0, 0, 0.3, 0.3], from: START,
   keys: [
     { x: -1.45, y: TAIL + HALF / 2, z: BACK }, { x: -1.45, y: TAIL + HALF / 2, z: BACK }, { x: -1.45, y: TAIL + HALF / 2, z: BACK },
     over(OVER, SLOT), over(settled, SLOT),
@@ -36,7 +36,7 @@ const lower: Piece = {
 // The top half hinges forward over the front of the lower half.
 const hinge = BACK + D / 2 + 0.003;
 const upper: Piece = {
-  id: 'upper', ink: 'blue', size: [W, HALF, D], radius: [0.3, 0.3, 0, 0], when: 'moving',
+  id: 'upper', ink: 'blue', size: [W, HALF, D], radius: [0.3, 0.3, 0, 0], from: START,
   keys: [
     { x: -1.45, y: SEAM + HALF / 2 + 0.002, z: BACK },
     { x: -1.45, y: SEAM, z: hinge + HALF / 2, rx: Math.PI / 2 },
@@ -53,7 +53,7 @@ const upper: Piece = {
 
 // The tail swings up behind, so the folded card can stand in the tray.
 const tail: Piece = {
-  id: 'tail', ink: 'blue', shape: 'wedge', when: 'moving', size: [0.62, 0.58, D],
+  id: 'tail', ink: 'blue', shape: 'wedge', from: START, size: [0.62, 0.58, D],
   keys: [
     { x: -2, y: TAIL - 0.292, z: BACK }, { x: -2, y: TAIL - 0.292, z: BACK },
     { x: -2, y: TAIL + 0.292, z: BACK - D - 0.006, rx: Math.PI },
@@ -69,7 +69,7 @@ const tray = (id: string, size: Piece['size'], x: number, y: number, z: number):
 const test = (n: number, z: number, ink: Piece['ink'], tall: number, x: number): Piece => {
   const y = tall / 2 - 0.13;
   return {
-    id: `test-${n}`, ink, size: [W, tall, 0.08], radius: 0.1,
+    id: `test-${n}`, ink, size: [W, tall, 0.08], radius: 0.1, light: true,
     keys: [{ x: 1, y: FLOOR + tall / 2 + 0.002, z }, { x: 1 + SHIFT, y: FLOOR + tall / 2 + 0.002, z }],
     marks: [
       { x: x - 0.09, y: y - 0.02, w: 0.17, h: 0.08, ink: 'blue', rz: -Math.PI / 4 },

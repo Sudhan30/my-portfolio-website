@@ -2,7 +2,7 @@
 import { CylinderGeometry, ExtrudeGeometry, Group, Mesh, Shape, type BufferGeometry } from 'three';
 import { corners, framePoints } from '../stage/formation.ts';
 import { PAPER, paper } from '../stage/paper.ts';
-import { length, poseAt, poseOf, sizeOf, type Ink, type Mark, type PaperObject, type Piece } from '../objects/types.ts';
+import { length, poseAt, sizeOf, visible, type Ink, type Mark, type PaperObject, type Piece } from '../objects/types.ts';
 
 type Vec = [number, number, number];
 const MARK = 0.028;
@@ -12,9 +12,10 @@ const shapes = new Map<string, BufferGeometry>();
 const inks = new Map<Ink, ReturnType<typeof paper>>();
 const stock = (ink: Ink) => inks.get(ink) ?? inks.set(ink, paper({ colour: PAPER[ink] })).get(ink)!;
 
-function outline(w: number, h: number, radius: Piece['radius'], wedge: boolean, tail?: Piece['tail']) {
+function outline(w: number, h: number, radius: Piece['radius'], shaped: Piece['shape'] | Mark['shape'], tail?: Piece['tail']) {
   const x = w / 2, y = h / 2;
-  if (wedge) return new Shape().moveTo(-x, y).lineTo(x, y).lineTo(-x * 0.8, -y).closePath();
+  if (shaped === 'roof') return new Shape().moveTo(-x, -y).lineTo(x, -y).lineTo(0, y).closePath();
+  if (shaped === 'wedge') return new Shape().moveTo(-x, y).lineTo(x, y).lineTo(-x * 0.8, -y).closePath();
   const most = Math.min(x, y);
   const [tl, tr, br, bl] = (Array.isArray(radius) ? radius : Array(4).fill(radius ?? 0.06)).map((r: number) => Math.min(r, most));
   const shape = new Shape().moveTo(-x + bl!, -y);
@@ -49,7 +50,7 @@ function geometry(size: Vec, radius: Piece['radius'], shape: Piece['shape'] | Ma
   if (shape === 'drum') made = new CylinderGeometry(w / 2, w / 2, d, 28).rotateX(Math.PI / 2);
   else {
     const bevel = Math.min(0.035, Math.min(w, h, d) * 0.3);
-    made = new ExtrudeGeometry(shape === 'thumb' ? thumb(w, h) : outline(w, h, radius, shape === 'wedge', tail), {
+    made = new ExtrudeGeometry(shape === 'thumb' ? thumb(w, h) : outline(w, h, radius, shape, tail), {
       depth: d - bevel * 2, bevelEnabled: true, bevelSize: bevel, bevelOffset: -bevel,
       bevelThickness: bevel, bevelSegments: 2, curveSegments: 10,
     }).translate(0, 0, -(d - bevel * 2) / 2);
@@ -68,20 +69,17 @@ function glued(piece: Piece, mark: Mark) {
 
 /** Room left around an object, so that it and its shadow stay clear of the edge. */
 const MARGIN = 1.2;
-const SHADOW = 0.7;
+const SHADOW = 0.45;
 
-/**
- * The camera for a frame of the given shape. It holds the resting object and
- * stays put while the action plays.
- */
-export function framing(object: PaperObject, aspect: number) {
+/** The camera that holds what the object shows at `seconds`, in a frame of the given shape. */
+export function framing(object: PaperObject, aspect: number, seconds: number) {
   const c = Math.cos(object.turn), s = Math.sin(object.turn);
   const turned = ([x, y, z]: Vec): Vec => [x * c + z * s, y, z * c - x * s];
-  const points = object.pieces.flatMap((piece) => {
-    const at = piece.keys[0]!;
-    const [x, , z] = turned([at.x, 0, at.z]);
-    // The shadow spreads to the right of what casts it.
-    return [...corners(poseOf(at), sizeOf(piece)).map(turned), [x + SHADOW, 0, z] as Vec];
+  const points = object.pieces.filter((piece) => visible(piece, seconds)).flatMap((piece) => {
+    const pose = poseAt(object, piece, seconds);
+    const [x, , z] = turned([pose.x, 0, pose.z]);
+    // Room for the shadow, on both sides so that the object stays centred.
+    return [...corners(pose, sizeOf(piece)).map(turned), [x - SHADOW, 0, z] as Vec, [x + SHADOW, 0, z] as Vec];
   });
   return framePoints(points, object.margin ?? MARGIN, aspect);
 }
@@ -98,12 +96,30 @@ export function build(object: PaperObject) {
     group.add(mesh);
     return mesh;
   });
-  const set = (seconds: number) => object.pieces.forEach((piece, i) => {
-    const pose = poseAt(object, piece, seconds);
-    meshes[i]!.visible = piece.when === 'rest' ? seconds <= 0 : piece.when === 'moving' ? seconds > 0 : true;
-    meshes[i]!.position.set(pose.x, pose.y, pose.z);
-    meshes[i]!.rotation.set(pose.rx, pose.ry, pose.rz);
-  });
+  // How far each light part is raised off its place, under a pointer.
+  const lifts = object.pieces.map(() => 0);
+  let now = 0;
+  const set = (seconds: number) => {
+    now = seconds;
+    object.pieces.forEach((piece, i) => {
+      const pose = poseAt(object, piece, seconds);
+      meshes[i]!.visible = visible(piece, seconds);
+      meshes[i]!.position.set(pose.x, pose.y + lifts[i]!, pose.z);
+      meshes[i]!.rotation.set(pose.rx, pose.ry, pose.rz);
+    });
+  };
+  /** Ease the part at `index` up and every other one down. True while any is moving. */
+  const lift = (index: number, dt: number) => {
+    let moving = false;
+    lifts.forEach((from, i) => {
+      const to = i === index && object.pieces[i]!.light ? 0.09 : 0;
+      if (from === to) return;
+      lifts[i] = Math.abs(to - from) < 0.002 ? to : from + (to - from) * (1 - Math.exp(-12 * dt));
+      moving = true;
+    });
+    if (moving) set(now);
+    return moving;
+  };
   set(0);
-  return { group, set, seconds: length(object), pieces: meshes.length };
+  return { group, meshes, set, lift, seconds: length(object), pieces: meshes.length };
 }
