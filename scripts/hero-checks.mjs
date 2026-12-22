@@ -101,6 +101,19 @@ export async function checkHero(browser, name, base, trackCspViolations) {
   await expect(playing.stage).toHaveAttribute('data-idle', 'true', { timeout: 15000 });
   await playing.done();
 
+  // Crossing the phone width rebuilds the other composition and keeps the state.
+  const resized = await open({ reducedMotion: 'reduce' });
+  await expect(resized.hero).toHaveClass(/is-live/, { timeout: 30000 });
+  await expect(resized.stage).toHaveAttribute('data-cards', '44');
+  await resized.hero.getByRole('button', { name: 'Matched' }).click();
+  for (const [width, cards] of [[390, '30'], [1440, '44']]) {
+    await resized.page.setViewportSize({ width, height: 900 });
+    await expect(resized.stage).toHaveAttribute('data-cards', cards, { timeout: 30000 });
+    await expect(resized.stage).toHaveAttribute('data-state', 'matched');
+    await expect(resized.stage.locator('canvas')).toHaveCount(1);
+  }
+  await resized.done();
+
   const taken = await open();
   await expect(taken.hero).toHaveClass(/is-live/, { timeout: 30000 });
   await taken.stage.focus();
@@ -125,5 +138,5 @@ export async function checkHero(browser, name, base, trackCspViolations) {
     await expect.poll(() => phone.page.evaluate(() => scrollY)).toBeGreaterThan(before + 100);
     await phone.done();
   }
-  return 'hero states, keyboard, drag, motion settings, touch and fallbacks';
+  return 'hero states, keyboard, drag, resize, motion settings, touch and fallbacks';
 }
