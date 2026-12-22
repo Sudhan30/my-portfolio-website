@@ -1,3 +1,4 @@
+import { checkHero } from './hero-checks.mjs';
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { chromium, firefox, webkit, expect } from '../design-package/node_modules/@playwright/test/index.mjs';
@@ -60,10 +61,11 @@ async function checkStillPage(page, moves) {
   const state = await page.evaluate(() => {
     // The stack pause control is a transparent native checkbox laid over its visible label.
     const faded = [...document.querySelectorAll('body, body *')]
-      .filter((el) => !el.matches('#stack .toggle input') && Number(getComputedStyle(el).opacity) < 1)
+      .filter((el) => !el.matches('#stack .toggle input, [data-hero-cards] .stage img, [data-hero-cards] .stage canvas') && Number(getComputedStyle(el).opacity) < 1)
       .map((el) => `${el.tagName.toLowerCase()}.${el.getAttribute('class') ?? ''}`);
     const moving = document.getAnimations()
-      .filter((animation) => animation.playState === 'running')
+      // The hero crossfades from its still to the live scene once.
+      .filter((animation) => animation.playState === 'running' && !animation.effect.target.closest('[data-hero-cards]'))
       .map((animation) => {
         const target = animation.effect.target;
         if (animation.animationName === 'drift' && target.matches('#stack .track')) return 'drift';
@@ -116,12 +118,11 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
           }), `Reddit must be visible and clickable at ${width}px`);
           assert.equal(await page.locator('h1').innerText(), 'I build data platforms and the AI systems that run on top of them.');
           assert.doesNotMatch(await page.locator('#person').innerText(), /Walmart/i);
-          assert.match(await page.locator('#person p').innerText(), /distributed data systems and applied AI/);
+          assert.match(await page.locator('#person p').first().innerText(), /distributed data systems and applied AI/);
           assert.deepEqual(await page.locator('#work a').evaluateAll(links => links.map(a => a.getAttribute('href'))),
             ['/work/gtm-agents/', 'https://blog.sudharsana.dev/post/healthforce-snowflake-anthropic-hackathon',
              'https://blog.sudharsana.dev/post/hearth-housing-navigator-hackathon', 'https://babblescribe.com/']);
-          assert.equal(await page.locator('.model input').count(), 4);
-          assert.equal(await page.locator('.model img:visible').count(), 1);
+          assert.equal(await page.locator('[data-hero-cards] img').count(), 1);
           const stack = await page.locator('#stack .tool:visible').allTextContents();
           assert.equal(new Set(stack).size, 46);
           assert.deepEqual(stack.slice(0, 4), ['Apache Spark', 'Kafka', 'Structured Streaming', 'CRM integration']);
@@ -188,16 +189,11 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
     assert.deepEqual(item.externalRequests, []);
     assert.equal((await animated.cookies()).length, 0);
     item.checks.push('only the stack stream moves, before and during scrolling');
-    for (const label of ['Data', 'Identity', 'Agents', 'Overview']) {
-      await p.locator('.model label').filter({ hasText: label }).click();
-      await p.locator('.model img:visible').evaluate(img => img.decode());
-      assert.equal(await p.locator('.model input:checked + label').innerText(), label);
-    }
     assert.equal(await p.locator('#stack .track').evaluateAll(rows => rows.filter(row => row.getAnimations().length).length), 2);
     await p.locator('#stack input').check();
     assert.equal(await p.locator('#stack .tool:visible').count(), 46);
     await expect.poll(() => p.locator('#stack').evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
-    item.checks.push('model views and pausable stack links');
+    item.checks.push('pausable stack links');
     await animated.close();
 
     const plain = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
@@ -222,6 +218,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
     await checkStillPage(nojs, true);
     item.checks.push('no-JavaScript focus navigation and readable entries at every width');
     await plain.close();
+    item.checks.push(await checkHero(browser,name,base,trackCspViolations));
     const playable=await checkPlayables(browser,base,routes,{cspViolations:true});assert.equal(playable.length,7);
     item.checks.push('playable figures on all seven stories under production CSP');
     assert.equal(item.violations.filter(v=>['critical','serious'].includes(v.impact)).length,0,JSON.stringify(item.violations));
