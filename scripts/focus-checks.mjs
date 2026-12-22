@@ -116,11 +116,19 @@ export async function checkFocus(browser, name, base, trackCspViolations) {
     await expect(moving.stage).toHaveAttribute('data-object', object.id, { timeout: 30000 });
     await expect(moving.button).toHaveText(object.action);
     await expect(moving.caption).toHaveText('');
+    // Play, go back, and play again: the button keeps the focus throughout.
     for (let time = 0; time < 2; time++) {
       await moving.button.click();
       await expect(moving.stage).toHaveAttribute('data-action', 'playing');
       await expect(moving.stage).toHaveAttribute('data-action', 'done', { timeout: 30000 });
       await expect(moving.caption).toHaveText(object.caption);
+      await expect(moving.button).toHaveText('Reset');
+      await expect(moving.button).toBeFocused();
+      await moving.button.click();
+      await expect(moving.stage).toHaveAttribute('data-action', 'rest', { timeout: 30000 });
+      await expect(moving.button).toHaveText(object.action);
+      await expect(moving.button).toBeFocused();
+      await expect(moving.caption).toHaveText('');
     }
     assert.equal(await moving.live(), 1);
   }
@@ -140,7 +148,8 @@ export async function checkFocus(browser, name, base, trackCspViolations) {
   await moving.page.waitForTimeout(1000);
   assert.equal(await frames(), away, 'no frames off screen');
   await moving.show();
-  await expect(moving.stage).toHaveAttribute('data-action', 'done', { timeout: 30000 });
+  // The press was Reset: it plays out once the stage is back on screen.
+  await expect(moving.stage).toHaveAttribute('data-action', 'rest', { timeout: 30000 });
 
   // A topic without an object shows its drawing and gives the canvas back.
   await moving.choose(3);
@@ -162,9 +171,11 @@ export async function checkFocus(browser, name, base, trackCspViolations) {
   await reduced.button.focus();
   await reduced.page.keyboard.press('Enter');
   // No animation: the end state arrives with the press.
-  assert.equal(await reduced.caption.textContent(), '');
   await expect(reduced.stage).toHaveAttribute('data-action', 'done', { timeout: 3000 });
   await expect(reduced.caption).toHaveText(focusObjects[0].caption);
+  await reduced.page.keyboard.press('Enter');
+  await expect(reduced.stage).toHaveAttribute('data-action', 'rest', { timeout: 3000 });
+  await expect(reduced.button).toHaveText(focusObjects[0].action);
   assert.equal(await reduced.stage.evaluate((el) => getComputedStyle(el).touchAction), 'pan-y');
   const audit = await new AxeBuilder({ page: reduced.page }).include('#focus').analyze();
   assert.deepEqual(audit.violations.map((violation) => violation.id), []);
@@ -190,6 +201,8 @@ export async function checkFocus(browser, name, base, trackCspViolations) {
     assert.ok((await small.button.boundingBox()).height >= 44);
     await small.button.click();
     await expect(small.caption).toHaveText(object.caption);
+    // The stage and its button leave most of the screen for reading.
+    assert.ok(height <= 700 * 0.42, `stage and button are ${height}px of 700`);
     assert.equal((await small.view.boundingBox()).height, height, `${object.id}: the caption moves nothing`);
   }
   await small.done();

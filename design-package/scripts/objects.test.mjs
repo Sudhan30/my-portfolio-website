@@ -6,7 +6,11 @@ import { focusObjects } from '../src/content/focus-objects.ts';
 
 for (const { id } of focusObjects.filter(Boolean)) {
   const { object } = await import(`../src/scripts/objects/${id}.ts`);
-  const states = [['start', object.pieces.map((piece) => piece.keys[0])], ['end', object.pieces.map((piece) => piece.keys.at(-1))]];
+  // What can be seen before the action, and after it.
+  const states = [
+    ['start', object.pieces.filter((piece) => piece.when !== 'moving'), (piece) => piece.keys[0]],
+    ['end', object.pieces.filter((piece) => piece.when !== 'rest'), (piece) => piece.keys.at(-1)],
+  ];
 
   test(`${id}: every pose is finite and every piece has a way to travel`, () => {
     assert.equal(new Set(object.pieces.map((piece) => piece.id)).size, object.pieces.length);
@@ -16,15 +20,14 @@ for (const { id } of focusObjects.filter(Boolean)) {
     }
   });
 
-  for (const [state, keys] of states) {
+  for (const [state, pieces, key] of states) {
     test(`${id}: at the ${state} nothing overlaps and nothing is below the table`, () => {
       const problems = [];
-      object.pieces.forEach((piece, i) => {
-        const low = Math.min(...corners(poseOf(keys[i]), sizeOf(piece)).map((corner) => corner[1]));
+      pieces.forEach((piece, i) => {
+        const low = Math.min(...corners(poseOf(key(piece)), sizeOf(piece)).map((corner) => corner[1]));
         if (low < -1e-6) problems.push(`${piece.id} is ${(-low).toFixed(3)} below`);
-        for (let j = i + 1; j < object.pieces.length; j++) {
-          const other = object.pieces[j];
-          if (overlaps(poseOf(keys[i]), poseOf(keys[j]), sizeOf(piece), sizeOf(other))) problems.push(`${piece.id} overlaps ${other.id}`);
+        for (const other of pieces.slice(i + 1)) {
+          if (overlaps(poseOf(key(piece)), poseOf(key(other)), sizeOf(piece), sizeOf(other))) problems.push(`${piece.id} overlaps ${other.id}`);
         }
       });
       assert.deepEqual(problems, []);

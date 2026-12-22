@@ -272,6 +272,8 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
       await nojs.setViewportSize({ width, height: 1000 });
       await checkFocusLayout(nojs, width, false);
     }
+    // A pointer left resting on the stack stream pauses it, which is by design.
+    await nojs.mouse.move(0, 0);
     await checkStillPage(nojs, true);
     await nojs.setViewportSize({ width: 320, height: 700 });
     await nojs.goto(base);
