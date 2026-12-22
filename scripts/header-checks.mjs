@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { expect } from '../design-package/node_modules/@playwright/test/index.mjs';
 import AxeBuilder from '../design-package/node_modules/@axe-core/playwright/dist/index.mjs';
+import { colours, edges } from './look-checks.mjs';
 import { pageObjects } from '../design-package/src/content/page-objects.ts';
 
 const countContexts = () => {
@@ -20,7 +21,7 @@ const noWebGL = () => {
 const saveData = () => Object.defineProperty(navigator, 'connection', { get: () => ({ saveData: true }) });
 
 export async function checkHeaders(browser, base, trackCspViolations) {
-  const open = async (route, options = {}, init) => {
+  const open = async (route, options = {}, init, before) => {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
     const page = await context.newPage();
     const errors = [];
@@ -28,6 +29,7 @@ export async function checkHeaders(browser, base, trackCspViolations) {
     page.on('console', (message) => { if (/shader|webglprogram/i.test(message.text())) errors.push(message.text().slice(0, 300)); });
     await page.addInitScript(trackCspViolations);
     if (init) await page.addInitScript(init);
+    if (before) await before(page);
     await page.goto(new URL(route, base).href);
     const box = page.locator('[data-page-object]');
     const stage = box.locator('[data-stage]');
@@ -57,10 +59,36 @@ export async function checkHeaders(browser, base, trackCspViolations) {
       const still = run.box.getByRole('img', { name: alt });
       await expect(still).toBeVisible();
       await expect.poll(() => still.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+      await expect(still, `${id}: the still shows the finished object`).toHaveClass(/\bopen\b/);
       await run.page.waitForTimeout(500);
       await expect(run.box.locator('canvas')).toHaveCount(0);
       await run.done();
     }
+
+    // With motion on the way, the still is the closed start, so nothing jumps.
+    const waiting = await open(route, {}, undefined, (page) => page.route(/\/_astro\/mount\./, () => {}));
+    await expect(waiting.box.getByRole('img', { name: alt })).toHaveClass(/\bclosed\b/);
+    await waiting.done();
+
+    // It does not unfold in a background tab, or while most of it is off screen.
+    const hidden = await open(route, {}, () => {
+      window.__hidden = true;
+      Object.defineProperty(Document.prototype, 'hidden', { get: () => window.__hidden });
+    });
+    await expect(hidden.stage).toHaveAttribute('data-action', 'rest', { timeout: 30000 });
+    await hidden.page.waitForTimeout(1500);
+    await expect(hidden.stage).toHaveAttribute('data-action', 'rest');
+    await hidden.page.evaluate(() => { window.__hidden = false; document.dispatchEvent(new Event('visibilitychange')); });
+    await settled(hidden);
+    await hidden.done();
+
+    const below = await open(route, { viewport: { width: 390, height: 400 } });
+    await expect(below.stage).toHaveAttribute('data-action', 'rest', { timeout: 30000 });
+    await below.page.waitForTimeout(1500);
+    await expect(below.stage).toHaveAttribute('data-action', 'rest');
+    await below.stage.evaluate((stage) => stage.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await settled(below);
+    await below.done();
 
     const run = await open(route, {}, countContexts);
     await settled(run);
@@ -77,6 +105,11 @@ export async function checkHeaders(browser, base, trackCspViolations) {
     assert.deepEqual(axe.violations.map((violation) => violation.id), [], `${id}: axe`);
 
     const area = await run.stage.boundingBox();
+    // The object and its shadow end inside the stage.
+    await run.page.waitForTimeout(500);
+    const off = (await colours(run.page, run.stage, edges(area.width, area.height)))
+      .filter((colour) => colour.some((value, i) => Math.abs(value - [237, 243, 252][i]) > 2));
+    assert.equal(off.length, 0, `${id}: ${off.length} edge points are shaded, such as ${off[0]}`);
     /** The first point of the stage where the pointer is over the object, or over a part of it. */
     const find = async (part) => {
       for (let y = 0.3; y < 0.8; y += 0.1) {
@@ -124,6 +157,7 @@ export async function checkHeaders(browser, base, trackCspViolations) {
 
     const still = await open(route, { reducedMotion: 'reduce' });
     await expect(still.stage).toHaveAttribute('data-action', 'done', { timeout: 30000 });
+    await expect(still.box.locator('img.closed')).toBeHidden();
     await still.done();
 
     for (const width of [390, 320]) {

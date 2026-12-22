@@ -21,12 +21,17 @@ const note = (n: number, ink: Piece['ink'], from: At): Piece => ({
 });
 const loose = (x: number, z: number, rz: number): At => ({ x, y: 0.032, z, rx: FLAT, rz });
 
+// It lies on the right page and swings up on its bottom edge, leaning back.
+const TALL = 1.3, LEAN = 0.6, HINGE = { y: PAGE + 0.034, z: 0.4 };
 const answer: Piece = {
-  id: 'answer', ink: 'warm', size: [1.4, 1.05, 0.1], radius: 0.1, from: GATHER, delay: GATHER, seconds: 0.55, light: true,
-  keys: [{ x: 0.78, y: PAGE + 0.052, z: 0.05, rx: FLAT }, { x: 0.78, y: PAGE + 0.66, z: -0.1, rx: -0.18 }],
+  id: 'answer', ink: 'warm', size: [1.35, TALL, 0.1], radius: 0.1, from: GATHER, delay: GATHER, seconds: 0.55, light: true,
+  keys: [0, 0.25, 0.5, 0.75, 1].map((turn): At => {
+    const up = turn * (Math.PI / 2 - LEAN);
+    return { x: 0.78, y: HINGE.y + (Math.sin(up) * TALL) / 2, z: HINGE.z - (Math.cos(up) * TALL) / 2, rx: FLAT + up };
+  }),
   marks: [
-    { x: 0, y: 0.18, w: 1.14, h: 0.26, ink: 'orange' },
-    { x: -0.02, y: -0.14, w: 1.1, h: 0.08, ink: 'blue' }, { x: -0.2, y: -0.33, w: 0.74, h: 0.08, ink: 'blue' },
+    { x: 0, y: 0.26, w: 1.1, h: 0.3, ink: 'orange' },
+    { x: -0.02, y: -0.14, w: 1.06, h: 0.09, ink: 'blue' }, { x: -0.19, y: -0.36, w: 0.72, h: 0.09, ink: 'blue' },
   ],
 };
 
@@ -37,7 +42,9 @@ export const object: PaperObject = {
   pieces: [
     flat('cover', 'blue', [3.35, 2.25, 0.08], 0, 0.042, { radius: 0.12 }),
     flat('left-page', 'warm', [1.52, 2.05, 0.08], -0.78, 0.126, { radius: 0.06, marks: rules }),
-    flat('right-page', 'warm', [1.52, 2.05, 0.08], 0.78, 0.126, { radius: 0.06 }),
+    flat('right-page', 'warm', [1.52, 2.05, 0.08], 0.78, 0.126, {
+      radius: 0.06, marks: [-0.6, -0.82].map((y) => ({ x: 0, y, w: 1.1, h: 0.07, ink: 'pale' as const })),
+    }),
     note(0, 'pale', loose(-2.3, 0.75, 0.35)),
     note(1, 'blue', loose(2.28, -0.45, -0.3)),
     note(2, 'mist', loose(-2.25, -0.6, -0.2)),

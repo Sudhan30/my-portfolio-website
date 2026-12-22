@@ -44,6 +44,7 @@ const disc = (n: number, ink: Piece['ink']): Piece => {
 export const object: PaperObject = {
   turn: -0.1,
   margin: 1.06,
+  foot: 0.5,
   seconds: 1,
   pieces: [
     still('tray', 'mist', [4.9, TRAY - 0.004, 2], 0, TRAY / 2 - 0.002, 0, { radius: 0.06 }),

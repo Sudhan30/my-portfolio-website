@@ -30,6 +30,7 @@ const floor = (n: number): Piece[] => {
 export const object: PaperObject = {
   turn: -0.12,
   margin: 1.08,
+  foot: 0.4,
   seconds: 1,
   pieces: [
     still('base', 'pale', [2.9, BASE - 0.004, 1.6], 0, BASE / 2 - 0.002, 0, { radius: 0.04 }),

@@ -13,6 +13,7 @@ const { title, description, order } = pages[page];
 const list = order.map((id) => ({ id, ...(entries[id] as Entry) }));
 ---
 <Base title={`${title} | ${site.fullName}`} description={description}>
+  <script is:inline slot="head" src="/has-js.js"></script>
   <section class="wrap listing" aria-labelledby="page-title">
     <div class="listing-head">
       <header>

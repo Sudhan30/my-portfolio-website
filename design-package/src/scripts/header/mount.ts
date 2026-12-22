@@ -15,7 +15,7 @@ const load: Record<HeaderId, () => Promise<{ object: PaperObject }>> = {
 /** How long the closed object is held before it unfolds. */
 const HOLD = 0.45;
 
-export async function mount(box: HTMLElement, id: HeaderId, { choose }: { choose(part: string): void }) {
+export async function mount(box: HTMLElement, id: HeaderId, { choose, lost }: { choose(part: string): void; lost(): void }) {
   const host = box.querySelector<HTMLElement>('[data-stage]')!;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const { object } = await load[id]();
@@ -23,6 +23,8 @@ export async function mount(box: HTMLElement, id: HeaderId, { choose }: { choose
   // With reduced motion it is simply open.
   let hold = HOLD, acting = reduced ? model.seconds : 0;
   let playing = !reduced;
+  // Whether most of the stage is on screen; it unfolds for someone who can see it.
+  let inView = false;
   const pointer = pointing(host, () => ({ model, turn: object.turn }), () => stage);
   const state = (action: 'rest' | 'playing' | 'done') => { host.dataset.action = action; };
 
@@ -33,7 +35,7 @@ export async function mount(box: HTMLElement, id: HeaderId, { choose }: { choose
     still: reduced,
     update(_now, dt) {
       let moving = false;
-      if (playing) {
+      if (playing && inView && !document.hidden) {
         if (hold > 0) hold = Math.max(0, hold - dt);
         else {
           state('playing');
@@ -69,7 +71,10 @@ export async function mount(box: HTMLElement, id: HeaderId, { choose }: { choose
       }
     },
     touched() {},
-    lost: () => dispose(),
+    lost: () => {
+      dispose();
+      lost();
+    },
     shown: () => box.classList.add('is-live'),
   });
 
@@ -81,12 +86,18 @@ export async function mount(box: HTMLElement, id: HeaderId, { choose }: { choose
   aim();
   const resize = new ResizeObserver(aim);
   resize.observe(host);
+  const watch = new IntersectionObserver(([entry]) => {
+    inView = !!entry && entry.intersectionRatio >= 0.6;
+    if (inView) stage.invalidate();
+  }, { threshold: [0, 0.6] });
+  watch.observe(host);
   host.tabIndex = 0;
   host.setAttribute('role', 'group');
   host.setAttribute('aria-label', 'Paper object. Arrow keys turn it.');
 
   function dispose() {
     resize.disconnect();
+    watch.disconnect();
     stage.dispose();
     box.classList.remove('is-live');
     for (const name of ['tabindex', 'role', 'aria-label']) host.removeAttribute(name);

@@ -1,6 +1,9 @@
 ---
-// The paper object beside a list page's introduction. Its still is the picture
-// without scripting or WebGL.
+// The paper object beside a list page's introduction. A still shows it finished,
+// except while it is about to unfold, when the still matches its closed start.
+import towerClosed from '../assets/header/tower-closed.webp';
+import notebookClosed from '../assets/header/notebook-closed.webp';
+import benchClosed from '../assets/header/bench-closed.webp';
 import tower from '../assets/header/tower.webp';
 import notebook from '../assets/header/notebook.webp';
 import bench from '../assets/header/bench.webp';
@@ -10,11 +13,16 @@ import { entries, type PageId } from '../content/portfolio';
 interface Props { page: PageId }
 const { page } = Astro.props;
 const { id, alt, parts } = pageObjects[page];
-const still = { tower, notebook, bench }[id];
+const stills = {
+  open: { tower, notebook, bench }[id],
+  closed: { tower: towerClosed, notebook: notebookClosed, bench: benchClosed }[id],
+};
 ---
 <div class="page-object" data-page-object={id}>
   <div class="page-stage" data-stage>
-    <img src={still.src} width={still.width} height={still.height} alt={alt} decoding="async" />
+    {(['open', 'closed'] as const).map((state) => (
+      <img class={state} src={stills[state].src} width={stills[state].width} height={stills[state].height} alt={alt} loading="lazy" decoding="async" />
+    ))}
   </div>
   {parts && (
     <ul class="page-parts">
@@ -35,6 +43,12 @@ const still = { tower, notebook, bench }[id];
   }
   .page-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
   .page-stage :global(canvas) { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .page-stage img.closed { display: none; }
+  /* About to unfold: the closed start, so nothing jumps when the object arrives. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.has-js) .page-object:not([data-still]) img.open { display: none; }
+    :global(.has-js) .page-object:not([data-still]) img.closed { display: block; }
+  }
   .is-live img { visibility: hidden; }
   .is-live .page-stage { cursor: grab; }
   .is-live .page-stage[data-part] { cursor: pointer; }
@@ -68,15 +82,18 @@ const still = { tower, notebook, bench }[id];
   import type { HeaderId } from '../content/page-objects';
 
   const box = document.querySelector<HTMLElement>('[data-page-object]');
-  if (box && capable()) {
+  // With nothing to unfold, the still shows the finished object.
+  const finished = () => box!.dataset.still = 'open';
+  if (box && !capable()) finished();
+  else if (box) {
     const links = [...box.querySelectorAll<HTMLAnchorElement>('[data-part-link]')];
     const choose = (part: string) => links.find((link) => link.dataset.partLink === part)?.click();
     whenNear(box, () => import('../scripts/header/mount').then(async ({ mount }) => {
-      const scene = await mount(box, box.dataset.pageObject as HeaderId, { choose });
+      const scene = await mount(box, box.dataset.pageObject as HeaderId, { choose, lost: finished });
       for (const link of links) {
         link.addEventListener('focus', () => scene.raise(link.dataset.partLink!));
         link.addEventListener('blur', () => scene.raise(null));
       }
-    }).catch(() => {}));
+    }).catch(finished));
   }
 </script>

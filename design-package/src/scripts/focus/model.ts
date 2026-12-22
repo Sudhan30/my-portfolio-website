@@ -79,7 +79,9 @@ export function framing(object: PaperObject, aspect: number, ...seconds: number[
     const pose = poseAt(object, piece, at);
     const [x, , z] = turned([pose.x, 0, pose.z]);
     // Room for the shadow, on both sides so that the object stays centred.
-    return [...corners(pose, sizeOf(piece)).map(turned), [x - SHADOW, 0, z] as Vec, [x + SHADOW, 0, z] as Vec];
+    const edges = corners(pose, sizeOf(piece)).map(turned);
+    const under = object.foot ? edges.map(([u, , w]): Vec => [u, -object.foot!, w]) : [];
+    return [...edges, ...under, [x - SHADOW, 0, z] as Vec, [x + SHADOW, 0, z] as Vec];
   }));
   return framePoints(points, object.margin ?? MARGIN, aspect);
 }

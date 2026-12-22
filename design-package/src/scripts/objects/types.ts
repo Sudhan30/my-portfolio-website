@@ -39,6 +39,8 @@ export interface Piece {
 export interface PaperObject {
   /** Room around it in its frame, where the usual would leave it small. */
   margin?: number;
+  /** Room kept under it for its shadow, which raises it in the frame. */
+  foot?: number;
   /** How far the object is turned on the table. */
   turn: number;
   /** Seconds each piece takes once it sets off. */

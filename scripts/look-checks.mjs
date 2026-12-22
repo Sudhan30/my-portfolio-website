@@ -51,7 +51,7 @@ function stripPoints(aspect) {
 }
 
 /** Colours at points (fractions of the picture) of a screenshot of an element. */
-async function colours(page, element, points) {
+export async function colours(page, element, points) {
   const shot = (await element.screenshot()).toString('base64');
   return page.evaluate(async ({ shot, points }) => {
     const bytes = Uint8Array.from(atob(shot), (letter) => letter.charCodeAt(0));
@@ -66,7 +66,7 @@ async function colours(page, element, points) {
 }
 
 /** Points just inside the four sides of the stage, clear of its rounded corners. */
-const edges = (width, height) => Array.from({ length: 41 }, (_, i) => i / 40).flatMap((t) => {
+export const edges = (width, height) => Array.from({ length: 41 }, (_, i) => i / 40).flatMap((t) => {
   const across = (20 + t * (width - 40)) / width, down = (20 + t * (height - 40)) / height;
   return [[across, 1.5 / height], [across, 1 - 1.5 / height], [1.5 / width, down], [1 - 1.5 / width, down]];
 });
