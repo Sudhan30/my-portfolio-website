@@ -15,6 +15,22 @@ const load: Record<ObjectId, () => Promise<{ object: PaperObject }>> = {
   path: () => import('../objects/path.ts'),
   phone: () => import('../objects/phone.ts'),
 };
+// A browser may remember that an import failed and never ask for that address
+// again, so each object is also built at a second address.
+const spare: typeof load = {
+  answer: () => import('../objects/answer.ts?spare'),
+  stream: () => import('../objects/stream.ts?spare'),
+  signals: () => import('../objects/signals.ts?spare'),
+  records: () => import('../objects/records.ts?spare'),
+  path: () => import('../objects/path.ts?spare'),
+  phone: () => import('../objects/phone.ts?spare'),
+};
+const failures: Partial<Record<ObjectId, number>> = {};
+/** An object's module; after a failure the next try uses the other address. */
+const fetchObject = (id: ObjectId) => ((failures[id] ?? 0) % 2 ? spare : load)[id]().catch((error) => {
+  failures[id] = (failures[id] ?? 0) + 1;
+  throw error;
+});
 /** How long a new object takes to rise into place; the pictures cross fade inside this. */
 const IN = 0.25;
 /** How much smaller an object is as it arrives. */
@@ -22,9 +38,11 @@ const SINK = 0.12;
 /** How long the problem is held in view before the action plays. */
 const HOLD = 0.35;
 
-export interface Topic { id: ObjectId; caption: string; next: ObjectId[] }
+export interface Topic { id: ObjectId; alt: string; caption: string; next: ObjectId[] }
 
-export function mount(view: HTMLElement, events: { lost(): void }) {
+/** The stage is made only once its first object is here, so it is never empty. */
+export async function mount(view: HTMLElement, events: { lost(): void }, start: ObjectId) {
+  const { object: initial } = await fetchObject(start);
   const host = view.querySelector<HTMLElement>('[data-stage]')!;
   const button = view.querySelector<HTMLButtonElement>('[data-replay]')!;
   const caption = view.querySelector<HTMLElement>('[data-caption]')!;
@@ -100,8 +118,12 @@ export function mount(view: HTMLElement, events: { lost(): void }) {
     aim(true);
   };
 
-  /** Play the current object's action from the start. */
+  /** Play the current object's action from the start, or try again to fetch it. */
   const play = (announce: boolean) => {
+    if (!shown && !next) {
+      if (topic) void show(topic, { playing: true, announce });
+      return;
+    }
     due = true;
     aloud = announce;
     reset(reduced ? 0 : 0.12);
@@ -150,7 +172,23 @@ export function mount(view: HTMLElement, events: { lost(): void }) {
 
   button.addEventListener('click', () => play(true), { signal: abort.signal });
   const resize = new ResizeObserver(() => aim(true));
-  resize.observe(host);
+
+  /** Without the object, the topic keeps its still and there is nothing to replay. */
+  const withdraw = () => {
+    if (shown) stage.group.remove(shown.group);
+    shown = object = next = null;
+    swap = hold = 0;
+    acting = -1;
+    due = false;
+    stage.enable(false);
+    unname();
+    button.hidden = true;
+    view.classList.remove('is-live');
+    for (const name of ['object', 'pieces', 'action'] as const) delete host.dataset[name];
+  };
+  const unname = () => {
+    for (const name of ['tabindex', 'role', 'aria-label']) host.removeAttribute(name);
+  };
 
   /** Show a topic's object, unfolding it if `playing`. Nothing is ever queued. */
   async function show(to: Topic, { playing, announce }: { playing: boolean; announce: boolean }) {
@@ -161,13 +199,20 @@ export function mount(view: HTMLElement, events: { lost(): void }) {
     acting = -1;
     hold = 0;
     caption.textContent = announcer.textContent = '';
-    const { object: wantedObject } = await load[to.id]();
+    // The name follows the topic. It is a label, so scrolling reads nothing out.
+    if (host.hasAttribute('role')) name(to.alt);
+    let wantedObject: PaperObject;
+    try {
+      ({ object: wantedObject } = await fetchObject(to.id));
+    } catch {
+      if (ticket === wanted) withdraw();
+      return;
+    }
     if (ticket !== wanted) return;
     // Fetch the neighbours now, so that the next swap never waits.
-    for (const id of to.next) void load[id]().catch(() => {});
-    host.tabIndex = 0;
-    host.setAttribute('role', 'group');
-    host.setAttribute('aria-label', 'Paper object. Arrow keys turn it.');
+    for (const id of to.next) void fetchObject(id).catch(() => {});
+    stage.enable(true);
+    name(to.alt);
     const first = !shown;
     if (host.dataset.object === to.id) {
       next = null;
@@ -196,6 +241,13 @@ export function mount(view: HTMLElement, events: { lost(): void }) {
     stage.invalidate();
   }
 
+  /** The stage is named after what stands on it. */
+  function name(alt: string) {
+    host.tabIndex = 0;
+    host.setAttribute('role', 'group');
+    host.setAttribute('aria-label', `${alt} Arrow keys turn it.`);
+  }
+
   function dispose() {
     abort.abort();
     resize.disconnect();
@@ -203,8 +255,17 @@ export function mount(view: HTMLElement, events: { lost(): void }) {
     button.hidden = true;
     caption.textContent = announcer.textContent = '';
     view.classList.remove('is-live');
-    for (const name of ['tabindex', 'role', 'aria-label']) host.removeAttribute(name);
+    unname();
   }
 
+  // The first object stands on the stage before anything is drawn.
+  try {
+    next = { model: build(initial), object: initial, id: start };
+    arrive();
+    resize.observe(host);
+  } catch (error) {
+    dispose();
+    throw error;
+  }
   return { show, play };
 }

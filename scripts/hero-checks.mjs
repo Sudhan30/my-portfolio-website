@@ -90,7 +90,7 @@ export async function checkHero(browser, name, base, trackCspViolations) {
   await reduced.page.mouse.move(box.x + 500, box.y + 200, { steps: 5 });
   await reduced.page.mouse.up();
   await expect.poll(yaw).toBeGreaterThan(0.3);
-  assert.equal(await reduced.stage.evaluate((el) => getComputedStyle(el).touchAction), 'pan-y');
+  assert.equal(await reduced.stage.evaluate((el) => getComputedStyle(el).touchAction), 'pan-y pinch-zoom');
   await reduced.stage.locator('canvas').evaluate((canvas) => canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
   await still(reduced);
   await reduced.done();

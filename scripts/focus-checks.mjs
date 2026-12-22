@@ -222,7 +222,7 @@ export async function checkFocus(browser, name, base, trackCspViolations) {
   await reduced.reach(5);
   await reduced.unfolded(5);
   await expect(reduced.heading(4)).toBeFocused();
-  assert.equal(await reduced.stage.evaluate((el) => getComputedStyle(el).touchAction), 'pan-y');
+  assert.equal(await reduced.stage.evaluate((el) => getComputedStyle(el).touchAction), 'pan-y pinch-zoom');
   const audit = await new AxeBuilder({ page: reduced.page }).include('#focus').analyze();
   assert.deepEqual(audit.violations.map((violation) => violation.id), []);
   await reduced.stage.locator('canvas').evaluate((canvas) => canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());

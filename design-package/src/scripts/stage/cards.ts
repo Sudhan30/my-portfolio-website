@@ -46,7 +46,12 @@ function atlas(faces: readonly Face[], tile: number) {
     const bar = (x: number, y: number, long: number, colour: string) => {
       pen.fillStyle = colour;
       pen.beginPath();
-      pen.roundRect(x, y, long, 22, 11);
+      // Safari before 16 has no roundRect.
+      if (pen.roundRect) pen.roundRect(x, y, long, 22, 11);
+      else {
+        pen.arc(x + 11, y + 11, 11, Math.PI / 2, -Math.PI / 2);
+        pen.arc(x + long - 11, y + 11, 11, -Math.PI / 2, Math.PI / 2);
+      }
       pen.fill();
     };
     if (face.title) {

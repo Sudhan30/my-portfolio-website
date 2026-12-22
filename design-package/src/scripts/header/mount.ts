@@ -78,26 +78,34 @@ export async function mount(box: HTMLElement, id: HeaderId, { choose, lost }: { 
     shown: () => box.classList.add('is-live'),
   });
 
-  model.set(acting);
-  state(reduced ? 'done' : 'rest');
-  stage.group.add(model.group);
-  // The camera holds the object both folded and unfolded, so it never has to move.
-  const aim = () => stage.aimAt(framing(object, host.clientWidth / host.clientHeight || 1, 0, model.seconds), true);
-  aim();
-  const resize = new ResizeObserver(aim);
-  resize.observe(host);
-  const watch = new IntersectionObserver(([entry]) => {
-    inView = !!entry && entry.intersectionRatio >= 0.6;
-    if (inView) stage.invalidate();
-  }, { threshold: [0, 0.6] });
-  watch.observe(host);
-  host.tabIndex = 0;
-  host.setAttribute('role', 'group');
-  host.setAttribute('aria-label', 'Paper object. Arrow keys turn it.');
+  let aim = () => {};
+  let resize: ResizeObserver | undefined, watch: IntersectionObserver | undefined;
+  try {
+    model.set(acting);
+    state(reduced ? 'done' : 'rest');
+    stage.group.add(model.group);
+    // The camera holds the object both folded and unfolded, so it never has to move.
+    aim = () => stage.aimAt(framing(object, host.clientWidth / host.clientHeight || 1, 0, model.seconds), true);
+    aim();
+    resize = new ResizeObserver(aim);
+    resize.observe(host);
+    watch = new IntersectionObserver(([entry]) => {
+      inView = !!entry && entry.intersectionRatio >= 0.6;
+      if (inView) stage.invalidate();
+    }, { threshold: [0, 0.6] });
+    watch.observe(host);
+    host.tabIndex = 0;
+    host.setAttribute('role', 'group');
+    host.setAttribute('aria-label', `${box.querySelector('img')!.alt} Arrow keys turn it.`);
+  } catch (error) {
+    // The still stays.
+    dispose();
+    throw error;
+  }
 
   function dispose() {
-    resize.disconnect();
-    watch.disconnect();
+    resize?.disconnect();
+    watch?.disconnect();
     stage.dispose();
     box.classList.remove('is-live');
     for (const name of ['tabindex', 'role', 'aria-label']) host.removeAttribute(name);

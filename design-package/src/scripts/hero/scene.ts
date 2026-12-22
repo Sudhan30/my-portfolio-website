@@ -31,6 +31,12 @@ export async function mount(root: HTMLElement, resume: HeroState = 'records') {
   let pointer: { x: number; y: number } | null = null;
   let cards: ReturnType<typeof createCards> | undefined;
 
+  /** The stage is named after what stands on it: the still's words, then each state's. */
+  const name = (at: HeroState) => {
+    const about = at === 'records' ? `${host.querySelector('img')!.alt}.` : words[at];
+    host.setAttribute('aria-label', `${about} Arrow keys turn the cards.`);
+  };
+
   const cancelAuto = () => { autoDone = true; clearTimeout(auto); };
 
   const show = (next: HeroState) => {
@@ -42,6 +48,7 @@ export async function mount(root: HTMLElement, resume: HeroState = 'records') {
     pointer = null;
     cards?.hover(-1);
     cards?.arrange(poses[next], performance.now() / 1000);
+    name(next);
     stage.aimAt(views[next], reduced);
   };
 
@@ -82,29 +89,35 @@ export async function mount(root: HTMLElement, resume: HeroState = 'records') {
     shown: () => root.classList.add('is-live'),
   });
 
-  cards = createCards(stage.group, faces, cast.map((card) => PAPER[card.tone]), poses[state], {
-    tile: compact ? 448 : 640,
-    anisotropy: stage.renderer.capabilities.getMaxAnisotropy(),
-    still: reduced,
-  });
-  host.dataset.cards = String(cards.count);
-  host.dataset.orange = String(ORANGE);
-
   const abort = new AbortController();
-  for (const button of buttons) {
-    button.addEventListener('click', () => { cancelAuto(); show(button.value as HeroState); }, { signal: abort.signal });
-  }
+  try {
+    cards = createCards(stage.group, faces, cast.map((card) => PAPER[card.tone]), poses[state], {
+      tile: compact ? 448 : 640,
+      anisotropy: stage.renderer.capabilities.getMaxAnisotropy(),
+      still: reduced,
+    });
+    host.dataset.cards = String(cards.count);
+    host.dataset.orange = String(ORANGE);
 
-  host.tabIndex = 0;
-  host.setAttribute('role', 'group');
-  host.setAttribute('aria-label', 'Paper record cards. Arrow keys turn them.');
-  host.dataset.state = state;
-  for (const button of buttons) button.setAttribute('aria-pressed', String(button.value === state));
-  stage.aimAt(views[state], true);
-  controls.hidden = false;
-  caption.textContent = words[state] ?? '';
-  caption.hidden = false;
-  list.hidden = true;
+    for (const button of buttons) {
+      button.addEventListener('click', () => { cancelAuto(); show(button.value as HeroState); }, { signal: abort.signal });
+    }
+
+    host.tabIndex = 0;
+    host.setAttribute('role', 'group');
+    name(state);
+    host.dataset.state = state;
+    for (const button of buttons) button.setAttribute('aria-pressed', String(button.value === state));
+    stage.aimAt(views[state], true);
+    controls.hidden = false;
+    caption.textContent = words[state] ?? '';
+    caption.hidden = false;
+    list.hidden = true;
+  } catch (error) {
+    // Nothing to show: give up the stage, and the still stays.
+    stop();
+    throw error;
+  }
   function stop() {
     cancelAuto();
     abort.abort();

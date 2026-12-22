@@ -352,12 +352,14 @@
     display: block;
     position: sticky;
     top: max(var(--space-6), calc(50vh - 290px));
+    top: max(var(--space-6), calc(50svh - 290px));
   }
 
   .has-js .focus-stage {
     position: relative;
     aspect-ratio: 5 / 4;
     touch-action: pan-y;
+    touch-action: pan-y pinch-zoom;
     border-radius: 16px;
     background: #edf3fc;
     overflow: hidden;
@@ -480,6 +482,7 @@
     flex-direction: column;
     justify-content: center;
     min-height: 55vh;
+    min-height: 55svh;
     padding: var(--space-5) 0 var(--space-5) var(--space-4);
     border-left: 2px solid var(--border-strong);
     cursor: pointer;
@@ -549,8 +552,9 @@
     }
   }
 
-  /* On a short screen a fixed stage would leave no room to read. */
-  @media (max-height: 639px) {
+  /* On a short, wide screen a fixed stage would leave no room to read. Only
+     landscape, so that a phone's toolbar coming and going never crosses it. */
+  @media (orientation: landscape) and (max-height: 639px) {
     .has-js .focus-view {
       position: static;
     }
