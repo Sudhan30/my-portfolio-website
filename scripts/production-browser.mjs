@@ -1,4 +1,5 @@
 import { checkHero } from './hero-checks.mjs';
+import { checkFocus } from './focus-checks.mjs';
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { chromium, firefox, webkit, expect } from '../design-package/node_modules/@playwright/test/index.mjs';
@@ -49,21 +50,26 @@ function trackCspViolations() {
   });
 }
 
-async function checkFocusLayout(page, width) {
-  const problems = await page.locator('#focus').evaluate((section, width) => {
+// With scripting the pictures share one stage and the topics are a single list;
+// without it every topic keeps its own picture in a grid.
+async function checkFocusLayout(page, width, scripted = true) {
+  const problems = await page.locator('#focus').evaluate((section, { width, scripted }) => {
     const entries = [...section.querySelectorAll('[data-focus-panel]')];
     const problems = [];
     if (entries.length !== 6) problems.push('Expected six focus entries');
     const bounds = entries.map((entry) => entry.getBoundingClientRect());
     const columns = new Set(bounds.map((box) => Math.round(box.left))).size;
-    const expected = width >= 1100 ? 3 : width >= 800 ? 2 : 1;
+    const expected = scripted ? 1 : width >= 1100 ? 3 : width >= 800 ? 2 : 1;
     if (columns !== expected) problems.push(`Expected ${expected} columns, found ${columns}`);
+    const pictures = section.querySelectorAll('.focus-figure');
+    if (pictures.length !== 6) problems.push('Expected six pictures');
+    if (section.querySelectorAll('.focus-stage .focus-figure').length !== (scripted ? 6 : 0)) problems.push('Pictures are in the wrong place');
+    if (section.querySelectorAll('.diagram-labels text').length !== 9) problems.push('Expected three labelled drawings');
     entries.forEach((entry, index) => {
       const box = bounds[index];
       const name = entry.querySelector('h3').textContent.trim();
-      const parts = [...entry.querySelectorAll('h3, p, svg, .diagram-labels text')];
+      const parts = [...entry.querySelectorAll('h3, p, svg, img, .diagram-labels text')];
       if (entry.querySelectorAll('h3, p').length !== 3) problems.push(`${name}: missing text`);
-      if (entry.querySelectorAll('.diagram-labels text').length !== 3) problems.push(`${name}: missing diagram labels`);
       for (const part of parts) {
         const style = getComputedStyle(part);
         const rects = [...(part.matches('h3, p') ? (() => { const range = document.createRange(); range.selectNodeContents(part); return range.getClientRects(); })() : part.getClientRects())];
@@ -75,16 +81,18 @@ async function checkFocusLayout(page, width) {
       for (let node = entry; node; node = node.parentElement) {
         if (getComputedStyle(node).opacity !== '1') problems.push(`${name}: faded`);
       }
-      const svg = entry.querySelector('svg');
+    });
+    // Whatever drawing is on show keeps readable labels.
+    for (const svg of [...section.querySelectorAll('.focus-figure svg')].filter((drawing) => drawing.getClientRects().length)) {
       const scale = svg.getScreenCTM().a;
       for (const label of svg.querySelectorAll('.diagram-labels text')) {
         const size = parseFloat(getComputedStyle(label).fontSize) * scale;
-        if (size < 12) problems.push(`${name}: diagram label renders at ${size.toFixed(1)}px`);
-        if (/mono/i.test(getComputedStyle(label).fontFamily)) problems.push(`${name}: monospace diagram label`);
+        if (size < 12) problems.push(`Diagram label renders at ${size.toFixed(1)}px`);
+        if (/mono/i.test(getComputedStyle(label).fontFamily)) problems.push('Monospace diagram label');
       }
-    });
+    }
     return problems;
-  }, width);
+  }, { width, scripted });
   assert.deepEqual(problems, [], `${width}px homepage focus entries`);
 }
 
@@ -262,7 +270,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
     assert.equal(await nojs.locator('.focus-entry:visible').count(), 6);
     for (const width of [320, 390, 768, 799, 800, 1099, 1100, 1440]) {
       await nojs.setViewportSize({ width, height: 1000 });
-      await checkFocusLayout(nojs, width);
+      await checkFocusLayout(nojs, width, false);
     }
     await checkStillPage(nojs, true);
     await nojs.setViewportSize({ width: 320, height: 700 });
@@ -275,6 +283,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
     item.checks.push('no-JavaScript focus navigation and readable entries at every width');
     await plain.close();
     item.checks.push(await checkHero(browser,name,base,trackCspViolations));
+    item.checks.push(await checkFocus(browser,name,base,trackCspViolations));
     const playable=await checkPlayables(browser,base,routes,{cspViolations:true});assert.equal(playable.length,7);
     item.checks.push('playable figures on all seven stories under production CSP');
     assert.equal(item.violations.filter(v=>['critical','serious'].includes(v.impact)).length,0,JSON.stringify(item.violations));

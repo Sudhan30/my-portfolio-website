@@ -115,24 +115,40 @@ export async function checkHero(browser, name, base, trackCspViolations) {
   }
   await resized.done();
 
-  // A device that cannot keep up gets fewer pixels, then smaller shadows.
-  const slow = await open({ deviceScaleFactor: 2 }, () => {
-    const real = window.requestAnimationFrame;
-    window.requestAnimationFrame = (callback) => real.call(window, (time) => {
-      const until = performance.now() + 40;
-      while (performance.now() < until);
-      callback(time);
-    });
-  });
-  await expect(slow.hero).toHaveClass(/is-live/, { timeout: 60000 });
-  // Keep the cards drifting: taking control cancels the step to Matched.
-  await slow.stage.focus();
-  await slow.page.keyboard.press('ArrowLeft');
+  // A device that cannot keep up gets fewer pixels, then smaller shadows, and
+  // gets them back once it does. A display capped at thirty frames is not slow.
+  // Frame timestamps are dictated, so the result does not depend on this machine.
+  const paced = async (step) => {
+    const run = await open({ deviceScaleFactor: 2 }, `{
+      window.__step = ${step};
+      const real = window.requestAnimationFrame.bind(window);
+      let seen = -1, time = 0;
+      window.requestAnimationFrame = (callback) => real((now) => {
+        if (now !== seen) { seen = now; time += window.__step; }
+        callback(time);
+      });
+    }`);
+    await expect(run.hero).toHaveClass(/is-live/, { timeout: 60000 });
+    // Keep the cards drifting: taking control cancels the step to Matched.
+    await run.stage.focus();
+    await run.page.keyboard.press('ArrowLeft');
+    return run;
+  };
+  const frames = async ({ stage }) => Number(await stage.getAttribute('data-frames'));
+
+  const slow = await paced(40);
   await expect(slow.stage).toHaveAttribute('data-quality', '4', { timeout: 60000 });
   await expect(slow.stage).toHaveAttribute('data-ratio', '1');
   const drawn = await slow.stage.locator('canvas').evaluate((canvas) => [canvas.width, canvas.clientWidth]);
   assert.ok(Math.abs(drawn[0] - drawn[1]) <= 1, `one device pixel per CSS pixel, got ${drawn}`);
+  await slow.page.evaluate(() => { window.__step = 16.7; });
+  await expect.poll(async () => Number(await slow.stage.getAttribute('data-quality')), { timeout: 90000 }).toBeLessThan(4);
   await slow.done();
+
+  const capped = await paced(33.4);
+  await expect.poll(() => frames(capped), { timeout: 60000 }).toBeGreaterThan(90);
+  await expect(capped.stage).toHaveAttribute('data-quality', '0');
+  await capped.done();
 
   const taken = await open();
   await expect(taken.hero).toHaveClass(/is-live/, { timeout: 30000 });
@@ -158,5 +174,5 @@ export async function checkHero(browser, name, base, trackCspViolations) {
     await expect.poll(() => phone.page.evaluate(() => scrollY)).toBeGreaterThan(before + 100);
     await phone.done();
   }
-  return 'hero states, keyboard, drag, resize, motion settings, quality step down, touch and fallbacks';
+  return 'hero states, keyboard, drag, resize, motion settings, quality down and up, touch and fallbacks';
 }

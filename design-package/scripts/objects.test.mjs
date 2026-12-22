@@ -1,0 +1,42 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { corners, overlaps } from '../src/scripts/stage/formation.ts';
+import { length, poseAt, poseOf, sizeOf } from '../src/scripts/objects/types.ts';
+import { focusObjects } from '../src/content/focus-objects.ts';
+
+for (const { id } of focusObjects.filter(Boolean)) {
+  const { object } = await import(`../src/scripts/objects/${id}.ts`);
+  const states = [['start', object.pieces.map((piece) => piece.keys[0])], ['end', object.pieces.map((piece) => piece.keys.at(-1))]];
+
+  test(`${id}: every pose is finite and every piece has a way to travel`, () => {
+    assert.equal(new Set(object.pieces.map((piece) => piece.id)).size, object.pieces.length);
+    for (const piece of object.pieces) {
+      assert.ok(piece.keys.length >= 2, piece.id);
+      for (const value of [...piece.size, ...piece.keys.flatMap((key) => Object.values(poseOf(key)))]) assert.ok(Number.isFinite(value), piece.id);
+    }
+  });
+
+  for (const [state, keys] of states) {
+    test(`${id}: at the ${state} nothing overlaps and nothing is below the table`, () => {
+      const problems = [];
+      object.pieces.forEach((piece, i) => {
+        const low = Math.min(...corners(poseOf(keys[i]), sizeOf(piece)).map((corner) => corner[1]));
+        if (low < -1e-6) problems.push(`${piece.id} is ${(-low).toFixed(3)} below`);
+        for (let j = i + 1; j < object.pieces.length; j++) {
+          const other = object.pieces[j];
+          if (overlaps(poseOf(keys[i]), poseOf(keys[j]), sizeOf(piece), sizeOf(other))) problems.push(`${piece.id} overlaps ${other.id}`);
+        }
+      });
+      assert.deepEqual(problems, []);
+    });
+  }
+
+  test(`${id}: the action starts at the first pose and ends at the last`, () => {
+    for (const piece of object.pieces) {
+      assert.deepEqual(poseAt(object, piece, 0), poseOf(piece.keys[0]), piece.id);
+      const end = poseAt(object, piece, length(object)), last = poseOf(piece.keys.at(-1));
+      for (const part of Object.keys(last)) assert.ok(Math.abs(end[part] - last[part]) < 1e-9, `${piece.id} ${part}`);
+    }
+    assert.ok(object.pieces.some((piece) => JSON.stringify(piece.keys[0]) !== JSON.stringify(piece.keys.at(-1))), 'something moves');
+  });
+}
