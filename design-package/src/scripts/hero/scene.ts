@@ -4,7 +4,7 @@ import { frame } from '../stage/formation.ts';
 import { createStage } from '../stage/stage.ts';
 import { faces, formations, makeCast, ORANGE, type HeroState, type Tone } from './formations.ts';
 
-const colour: Record<Tone, string> = { blue: '#204fc7', pale: '#b4c8f6', warm: '#f4eee2', mist: '#d3dcea', orange: '#ff9350' };
+const colour: Record<Tone, string> = { blue: '#204fc7', pale: '#b4c8f6', warm: '#f4eee2', mist: '#d3dcea', orange: '#f5873f' };
 
 export async function mount(root: HTMLElement, resume: HeroState = 'records') {
   const host = root.querySelector<HTMLElement>('[data-stage]')!;

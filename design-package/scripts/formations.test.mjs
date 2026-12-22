@@ -56,6 +56,23 @@ for (const [compact, count] of [[false, 44], [true, 30]]) {
   });
 }
 
+test('on a phone no card with words on it is covered', () => {
+  const cast = makeCast(true);
+  const arrange = formations(true);
+  for (const [state, named] of [['matched', [1, 2, 3, 4, 5]], ['answer', [ORANGE, 1, 2, 3, 4, 5]]]) {
+    const boxes = arrange[state](cast).map(screenBox);
+    const covered = [];
+    for (const index of named) {
+      for (let other = 0; other < cast.length; other++) {
+        const a = boxes[index], b = boxes[other];
+        if (other === index || b.near <= a.near) continue;
+        if (b.left < a.right && b.right > a.left && b.bottom < a.top && b.top > a.bottom) covered.push(`${index} by ${other}`);
+      }
+    }
+    assert.deepEqual(covered, [], state);
+  }
+});
+
 test('the overlap check can tell touching from apart', () => {
   const at = (x, z) => ({ x, y: 0, z, rx: 0, ry: 0, rz: 0, scale: 1, tile: 0 });
   assert.equal(overlaps(at(0, 0), at(1, 0)), true);

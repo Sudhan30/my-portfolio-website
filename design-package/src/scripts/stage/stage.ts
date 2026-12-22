@@ -1,14 +1,16 @@
-// Renderer, camera, lights, contact shadow, drag, visibility and disposal for one
+// Renderer, camera, lights, table shadow, adaptive quality, drag, visibility and disposal for one
 // canvas. It knows nothing about what is on the stage.
 import {
-  DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, OrthographicCamera, PCFShadowMap,
-  PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, ShadowMaterial, SRGBColorSpace, Vector3, WebGLRenderer, WebGLRenderTarget,
+  CustomBlending, DirectionalLight, Group, MaxEquation, OneFactor, HemisphereLight, Mesh, MeshBasicMaterial, OrthographicCamera, PCFShadowMap,
+  PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, SRGBColorSpace, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from 'three';
 import { VIEW, type Framing } from './formation.ts';
 
 // How far a visitor can walk around the table from the resting view.
 const YAW = 0.38;
 const PITCH = 0.16;
+/** Average frame time, in milliseconds, above which quality steps down. */
+const SLOW = 24;
 const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value));
 
 export interface StageOptions {
@@ -30,7 +32,8 @@ export function createStage(options: StageOptions) {
   const { canvas, host } = options;
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.outputColorSpace = SRGBColorSpace;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, options.pixelRatio));
+  let ratio = Math.min(window.devicePixelRatio, options.pixelRatio);
+  renderer.setPixelRatio(ratio);
   renderer.setClearColor(0x000000, 0);
 
   renderer.shadowMap.enabled = true;
@@ -56,14 +59,7 @@ export function createStage(options: StageOptions) {
   fill.position.set(6, 5, 9);
   scene.add(fill);
 
-  // An unseen table that only shows what falls on it.
-  const shade = new ShadowMaterial({ color: 0x1a2a4a, opacity: 0.13, depthWrite: false });
-  dieAway(shade);
-  const table = new Mesh(new PlaneGeometry(60, 60), shade);
-  table.rotation.x = -Math.PI / 2;
-  table.receiveShadow = true;
-  scene.add(table);
-  const contact = createContactShadow(renderer, scene, table);
+  const contact = createTableShadow(renderer, scene, key.position);
 
   const view = { x: 0, y: 1, z: 0, distance: 24 };
   let goal: Framing = { ...view };
@@ -72,8 +68,40 @@ export function createStage(options: StageOptions) {
   let dragging: { x: number; y: number; far: number; id: number } | null = null;
   let frame = 0, last = 0, visible = false, disposed = false, stale = true;
 
+  let average = 16, timed = 0, spentTotal = 0, level = 0;
+  host.dataset.quality = '0';
+  host.dataset.ratio = String(ratio);
+
+  /** One step cheaper: fewer pixels first, then a smaller shadow map. */
+  function easeOff() {
+    if (ratio > 1) {
+      ratio = Math.max(1, ratio - 0.5);
+      renderer.setPixelRatio(ratio);
+      renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+    } else if (key.shadow.mapSize.x > 256) {
+      key.shadow.mapSize.multiplyScalar(0.5);
+      key.shadow.map?.dispose();
+      key.shadow.map = null;
+      stale = true;
+    } else return;
+    host.dataset.quality = String(++level);
+    host.dataset.ratio = String(ratio);
+  }
+
   const loop = (now: number) => {
     frame = 0;
+    // Only unbroken motion is timed; a long gap is a hidden tab, not a slow device.
+    const spent = last ? now - last : 0;
+    if (spent > 0 && spent < 1000) {
+      average += (spent - average) * 0.1;
+      spentTotal += spent;
+      // Judge after some twenty frames, or sooner when each one is very slow.
+      if ((++timed > 20 || (timed >= 5 && spentTotal > 1200)) && average > SLOW) {
+        easeOff();
+        average = 16;
+        timed = spentTotal = 0;
+      }
+    }
     const dt = Math.min(0.05, last ? (now - last) / 1000 : 1 / 60);
     last = now;
     if (!dragging) {
@@ -204,8 +232,6 @@ export function createStage(options: StageOptions) {
     resize.disconnect();
     watch.disconnect();
     contact.dispose();
-    table.geometry.dispose();
-    table.material.dispose();
     key.shadow.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
@@ -222,36 +248,44 @@ export function createStage(options: StageOptions) {
   return { renderer, scene, camera, group, invalidate, seen, aimAt, dispose };
 }
 
-/** Shadows die away towards the edges, so the canvas never cuts one off. */
-function dieAway(material: ShadowMaterial | MeshBasicMaterial) {
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = `varying vec2 vTable;\n${shader.vertexShader}`.replace('#include <fog_vertex>', '#include <fog_vertex>\n  vTable = position.xy;');
-    shader.fragmentShader = `varying vec2 vTable;\n${shader.fragmentShader}`.replace('#include <fog_fragment>', '#include <fog_fragment>\n  gl_FragColor.a *= 1.0 - smoothstep(3.2, 6.0, length(vTable));');
-  };
-}
-
-/** The soft darkening where cards rest on the table: seen from below, then blurred. */
-function createContactShadow(renderer: WebGLRenderer, scene: Scene, table: Mesh) {
-  const size = { x: 18, z: 18, high: 1.6 };
+/**
+ * The table's shadow. Seen from below, each card is flattened onto the table
+ * along the key light, darker the closer it rests, then blurred so that no edge
+ * is hard.
+ */
+function createTableShadow(renderer: WebGLRenderer, scene: Scene, light: Vector3) {
+  const size = 20;
   const targets = [new WebGLRenderTarget(256, 256), new WebGLRenderTarget(256, 256)] as const;
-  const eye = new OrthographicCamera(-size.x / 2, size.x / 2, size.z / 2, -size.z / 2, 0, size.high);
-  eye.position.y = -0.01;
+  const eye = new OrthographicCamera(-size / 2, size / 2, size / 2, -size / 2, 0, 1);
+  eye.position.y = -0.5;
   eye.rotation.x = Math.PI / 2;
   eye.updateMatrixWorld();
-  const height = new ShaderMaterial({
+  const flatten = new ShaderMaterial({
     transparent: true,
     depthTest: false,
     depthWrite: false,
+    // The darkest card wins, so a deck is no blacker than one card.
+    blending: CustomBlending,
+    blendEquation: MaxEquation,
+    blendSrc: OneFactor,
+    blendDst: OneFactor,
+    uniforms: { slant: { value: [light.x / light.y, light.z / light.y] } },
     vertexShader: `
+      uniform vec2 slant;
       varying float vNear;
+      varying float vHigh;
       void main() {
-        vec4 at = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
-        vNear = clamp(1.0 + at.z / ${size.high.toFixed(1)}, 0.0, 1.0);
-        gl_Position = projectionMatrix * at;
+        vec4 at = modelMatrix * instanceMatrix * vec4(position, 1.0);
+        vNear = clamp(1.0 - at.y / 1.6, 0.0, 1.0);
+        vHigh = clamp(1.0 - at.y / 11.0, 0.0, 1.0);
+        at.xz -= slant * at.y;
+        at.y = 0.0;
+        gl_Position = projectionMatrix * viewMatrix * at;
       }`,
     fragmentShader: `
       varying float vNear;
-      void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, 0.75 * vNear * vNear); }`,
+      varying float vHigh;
+      void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, 0.26 * vHigh + 0.6 * vNear * vNear); }`,
   });
   const blur = new ShaderMaterial({
     uniforms: { map: { value: null }, step: { value: [0, 0] } },
@@ -272,42 +306,45 @@ function createContactShadow(renderer: WebGLRenderer, scene: Scene, table: Mesh)
   });
   const quad = new Mesh(new PlaneGeometry(2, 2), blur);
   quad.frustumCulled = false;
-  const flat = new Scene();
-  flat.add(quad);
-  const material = new MeshBasicMaterial({ map: targets[0].texture, transparent: true, depthWrite: false, color: 0x1a2a4a, opacity: 0.42 });
-  dieAway(material);
-  const floor = new Mesh(new PlaneGeometry(size.x, size.z), material);
+  const pad = new Scene();
+  pad.add(quad);
+  const material = new MeshBasicMaterial({ map: targets[0].texture, transparent: true, depthWrite: false, color: 0x1a2a4a, opacity: 0.45, side: 2 });
+  // The shadow dies away towards the edges, so the canvas never cuts it off.
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = `varying vec2 vTable;\n${shader.vertexShader}`.replace('#include <fog_vertex>', '#include <fog_vertex>\n  vTable = position.xy;');
+    shader.fragmentShader = `varying vec2 vTable;\n${shader.fragmentShader}`.replace('#include <fog_fragment>', '#include <fog_fragment>\n  gl_FragColor.a *= 1.0 - smoothstep(4.2, 7.0, length(vTable));');
+  };
+  const floor = new Mesh(new PlaneGeometry(size, size), material);
   floor.rotation.x = -Math.PI / 2;
   floor.scale.y = -1;
   floor.position.y = 0.004;
-  material.side = 2;
   scene.add(floor);
 
   const pass = (from: number, to: number, x: number, y: number) => {
     blur.uniforms.map!.value = targets[from]!.texture;
     blur.uniforms.step!.value = [x / 256, y / 256];
     renderer.setRenderTarget(targets[to]!);
-    renderer.render(flat, eye);
+    renderer.render(pad, eye);
   };
 
   return {
     render() {
-      floor.visible = table.visible = false;
-      scene.overrideMaterial = height;
+      floor.visible = false;
+      scene.overrideMaterial = flatten;
       renderer.setRenderTarget(targets[0]);
       renderer.clear();
       renderer.render(scene, eye);
       scene.overrideMaterial = null;
-      for (const spread of [1.6, 0.8]) {
+      for (const spread of [1.5, 0.8]) {
         pass(0, 1, spread, 0);
         pass(1, 0, 0, spread);
       }
       renderer.setRenderTarget(null);
-      floor.visible = table.visible = true;
+      floor.visible = true;
     },
     dispose() {
       targets.forEach((target) => target.dispose());
-      for (const item of [height, blur, material, quad.geometry, floor.geometry]) item.dispose();
+      for (const item of [flatten, blur, material, quad.geometry, floor.geometry]) item.dispose();
     },
   };
 }
