@@ -1,0 +1,98 @@
+---
+// Engineering focus: a stage beside the six topics. Without scripting each topic
+// keeps its own picture and there is no stage.
+import answer from '../assets/focus/answer.webp';
+import stream from '../assets/focus/stream.webp';
+import phone from '../assets/focus/phone.webp';
+import answerNarrow from '../assets/focus/answer-compact.webp';
+import streamNarrow from '../assets/focus/stream-compact.webp';
+import phoneNarrow from '../assets/focus/phone-compact.webp';
+import { focusObjects } from '../content/focus-objects';
+import { focusPillars } from '../content/site';
+import FocusDiagram from './FocusDiagram.astro';
+
+const stills = { answer: [answer, answerNarrow], stream: [stream, streamNarrow], phone: [phone, phoneNarrow] } as const;
+---
+<div class="focus-board" data-focus-board>
+  <div class="focus-view" data-focus-view>
+    <div class="focus-stage" data-stage></div>
+    <div class="focus-controls">
+      <button type="button" data-act hidden></button>
+      <p aria-live="polite" data-caption></p>
+    </div>
+  </div>
+  <div class="focus-grid">
+    {focusPillars.map((pillar, idx) => {
+      const object = focusObjects[idx];
+      return (
+        <article class="focus-entry" data-focus-panel={idx} data-object={object?.id} data-action={object?.action} data-done={object?.caption}>
+          <div class="focus-figure">
+            {object
+              ? <picture>
+                  <source media="(max-width: 799px)" srcset={stills[object.id][1].src} />
+                  <img src={stills[object.id][0].src} width={stills[object.id][0].width} height={stills[object.id][0].height} alt={object.alt} loading="lazy" decoding="async" />
+                </picture>
+              : <FocusDiagram index={pillar.diagram} description={pillar.alt} />}
+          </div>
+          <h3>{pillar.title}</h3>
+          <p>{pillar.summary}</p>
+          <p class="focus-tags">{pillar.tags.join(', ')}</p>
+        </article>
+      );
+    })}
+  </div>
+</div>
+
+<script>
+  import { capable, whenNear } from '../scripts/stage/capable';
+  import type { ObjectId } from '../content/focus-objects';
+
+  const board = document.querySelector<HTMLElement>('[data-focus-board]');
+  if (board && matchMedia('(scripting: enabled)').matches) {
+    const view = board.querySelector<HTMLElement>('[data-focus-view]')!;
+    const host = view.querySelector<HTMLElement>('[data-stage]')!;
+    const entries = [...board.querySelectorAll<HTMLElement>('[data-focus-panel]')];
+    const figures = entries.map((entry) => entry.querySelector<HTMLElement>('.focus-figure')!);
+    let selected = 0;
+    let scene: { show(topic: { id: ObjectId; action: string; caption: string } | null): Promise<void> } | null = null;
+
+    const topic = () => {
+      const { object, action, done } = entries[selected]!.dataset;
+      return object ? { id: object as ObjectId, action: action!, caption: done! } : null;
+    };
+
+    const select = (index: number) => {
+      if (index === selected) return;
+      selected = index;
+      entries.forEach((entry, i) => {
+        entry.querySelector('button')!.setAttribute('aria-pressed', String(i === index));
+        figures[i]!.hidden = i !== index;
+      });
+      figures[index]!.dataset.arriving = '';
+      host.dataset.topic = String(index);
+      void scene?.show(topic());
+    };
+
+    // The pictures move to the stage and each heading becomes the way to choose it.
+    entries.forEach((entry, i) => {
+      figures[i]!.hidden = i !== 0;
+      host.append(figures[i]!);
+      const heading = entry.querySelector('h3')!;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('aria-pressed', String(i === 0));
+      button.append(...heading.childNodes);
+      heading.append(button);
+      entry.addEventListener('click', () => select(i));
+    });
+    host.dataset.topic = '0';
+
+    if (capable()) {
+      whenNear(board, () => import('../scripts/focus/board').then(({ mount }) => {
+        const made = mount(view, { lost: () => { scene = null; } });
+        scene = made;
+        return made.show(topic());
+      }).catch(() => { view.dataset.failed = ''; }));
+    }
+  }
+</script>

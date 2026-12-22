@@ -9,14 +9,13 @@ import google from '../assets/employers/google.png';
 import ericsson from '../assets/employers/ericsson.png';
 import cognizant from '../assets/employers/cognizant.png';
 import StackStream from '../components/StackStream.astro';
-import FocusDiagram from '../components/FocusDiagram.astro';
+import FocusBoard from '../components/FocusBoard.astro';
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import PortfolioIntro from '../components/PortfolioIntro.astro';
 import {
   site,
   operatingPrinciples,
-  focusPillars,
   careerHorizon,
   credentialsList,
   recognition,
@@ -38,18 +37,7 @@ const notes = (await getCollection('notes')).sort((a, b) => a.data.order - b.dat
       </p>
     </div>
 
-    <div class="focus-grid">
-      {focusPillars.map((pillar, idx) => (
-        <article class="focus-entry" data-focus-panel={idx}>
-          <div class="focus-figure">
-            <FocusDiagram index={pillar.diagram} description={pillar.alt} />
-          </div>
-          <h3>{pillar.title}</h3>
-          <p>{pillar.summary}</p>
-          <p class="focus-tags">{pillar.tags.join(', ')}</p>
-        </article>
-      ))}
-    </div>
+    <FocusBoard />
   </section>
 
   <section id="decisions" class="wrap section-space" aria-labelledby="decisions-title">
