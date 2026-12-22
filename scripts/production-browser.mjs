@@ -1,5 +1,6 @@
 import { checkHero } from './hero-checks.mjs';
 import { checkFocus } from './focus-checks.mjs';
+import { checkHeaders } from './header-checks.mjs';
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { chromium, firefox, webkit, expect } from '../design-package/node_modules/@playwright/test/index.mjs';
@@ -276,6 +277,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
     await plain.close();
     item.checks.push(await checkHero(browser,name,base,trackCspViolations));
     item.checks.push(await checkFocus(browser,name,base,trackCspViolations));
+    item.checks.push(await checkHeaders(browser,base,trackCspViolations));
     const playable=await checkPlayables(browser,base,routes,{cspViolations:true});assert.equal(playable.length,7);
     item.checks.push('playable figures on all seven stories under production CSP');
     assert.equal(item.violations.filter(v=>['critical','serious'].includes(v.impact)).length,0,JSON.stringify(item.violations));

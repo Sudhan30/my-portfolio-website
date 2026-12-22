@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { corners, overlaps } from '../src/scripts/stage/formation.ts';
 import { length, poseAt, poseOf, sizeOf, visible } from '../src/scripts/objects/types.ts';
 import { focusObjects } from '../src/content/focus-objects.ts';
+import { pageObjects } from '../src/content/page-objects.ts';
 
-for (const { id } of focusObjects) {
+for (const { id } of [...focusObjects, ...Object.values(pageObjects)]) {
   const { object } = await import(`../src/scripts/objects/${id}.ts`);
   // What can be seen before the action, and after it.
   const states = [
