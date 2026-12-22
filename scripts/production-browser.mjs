@@ -6,8 +6,41 @@ import AxeBuilder from '../design-package/node_modules/@axe-core/playwright/dist
 import { checkPlayables } from '../design-package/scripts/playable-checks.mjs';
 
 const base=process.env.PRODUCTION_TEST_URL ?? 'http://127.0.0.1:4322';
-const routes=['/','/work/ai-chat/','/work/data-platform/','/work/argus/','/work/freshprobe/','/work/gtm-agents/','/work/customer-identity/','/work/affiliate-pipeline/'];
+const routes=['/','/work/ai-chat/','/work/data-platform/','/work/argus/','/work/freshprobe/','/work/gtm-agents/','/work/customer-identity/','/work/affiliate-pipeline/','/work/','/ai/','/projects/'];
 const result={timestamp:new Date().toISOString(),base,browsers:[]};
+
+// Which navigation entry each route marks, and how.
+const lists = { '/work/': ['/work/gtm-agents/', '/work/customer-identity/', '/work/affiliate-pipeline/'],
+  '/ai/': ['/work/gtm-agents/', 'healthforce', 'hearth', 'recall-storm', 'https://babblescribe.com/'],
+  '/projects/': ['https://babblescribe.com/', '/work/argus/', '/work/data-platform/'] };
+const current = { '/work/': ['Work', 'page'], '/ai/': ['AI projects', 'page'], '/projects/': ['Projects', 'page'],
+  '/work/gtm-agents/': ['Work', 'true'], '/work/customer-identity/': ['Work', 'true'], '/work/affiliate-pipeline/': ['Work', 'true'],
+  '/work/argus/': ['Projects', 'true'], '/work/data-platform/': ['Projects', 'true'] };
+
+async function checkNavigation(page, route, width) {
+  const nav = await page.locator('.site-nav a').evaluateAll((links) => links.map((link) => {
+    const box = link.getBoundingClientRect();
+    return { text: link.textContent.trim(), current: link.getAttribute('aria-current'), line: getComputedStyle(link).textDecorationLine,
+      left: box.left, right: box.right, top: box.top, width: box.width, height: box.height, size: parseFloat(getComputedStyle(link).fontSize) };
+  }));
+  assert.deepEqual(nav.map((link) => link.text), ['Work', 'AI projects', 'Projects', 'Writing', 'About']);
+  const marked = nav.filter((link) => link.current);
+  assert.deepEqual(marked.map((link) => [link.text, link.current]), current[route] ? [current[route]] : [], `${route}: current page`);
+  for (const link of marked) assert.equal(link.line, 'underline', `${route}: the current page is underlined`);
+  nav.forEach((link, i) => {
+    assert.ok(link.left >= 0 && link.right <= width, `${width} ${link.text}: inside the screen`);
+    assert.ok(Math.abs(link.top - nav[0].top) < 1, `${width}: one row`);
+    if (i) assert.ok(link.left >= nav[i - 1].right, `${width}: no overlap`);
+    if (width <= 960) assert.ok(link.width >= 44 && link.height >= 44 && link.size >= 14, `${width} ${link.text}: ${link.width} by ${link.height}`);
+  });
+}
+
+async function checkList(page, route) {
+  const hrefs = await page.locator('[data-entry] h2 a').evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+  assert.equal(hrefs.length, lists[route].length, route);
+  lists[route].forEach((part, i) => assert.ok(hrefs[i].includes(part), `${route}: ${hrefs[i]}`));
+  assert.equal(await page.locator('[data-entry] svg[role=img][aria-label]').count(), hrefs.length, `${route}: a drawing per entry`);
+}
 
 function trackCspViolations() {
   window.__cspViolations = [];
@@ -58,6 +91,10 @@ async function checkFocusLayout(page, width) {
 // Nothing on the homepage waits for a scroll. Only the stack stream moves: its two
 // tracks drift and the tools inside them bob. `moves` is false where motion is off.
 async function checkStillPage(page, moves) {
+  // Resizing across a breakpoint recolours links; let those one-off transitions end.
+  // Polled from here: without page scripts, Firefox never settles an in page promise.
+  await expect.poll(() => page.evaluate(() => document.getAnimations()
+    .filter((animation) => animation.transitionProperty && animation.playState === 'running').length)).toBe(0);
   const state = await page.evaluate(() => {
     // The stack pause control is a transparent native checkbox laid over its visible label.
     const faded = [...document.querySelectorAll('body, body *')]
@@ -95,6 +132,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
     await page.addInitScript(trackCspViolations);
     page.on('pageerror',error=>item.pageErrors.push(error.message));
     page.on('request',req=>{if(!req.url().startsWith(base))item.externalRequests.push(req.url());});
+    const internal=new Set();
     for(const width of [320,390,768,799,800,1099,1100,1440]){
       await page.setViewportSize({width,height:1000});
       for(const route of [799,800,1099,1100].includes(width) ? ['/'] : routes){
@@ -108,6 +146,9 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
           assert.equal(await answer.textContent(), 'Northwind Traders');
           assert.equal(await page.locator('.story-resource').getAttribute('href'), '/work/customer-identity/');
         }
+        await checkNavigation(page, route, width);
+        if (lists[route]) await checkList(page, route);
+        for (const link of await page.locator('a[href^="/"]').evaluateAll((links) => links.map((a) => a.getAttribute('href')))) internal.add(link);
         if (route === '/') {
           await checkFocusLayout(page, width);
           const reddit = page.locator('header').getByRole('link', { name: 'Reddit' });
@@ -121,7 +162,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
           assert.match(await page.locator('#person p').first().innerText(), /distributed data systems and applied AI/);
           assert.deepEqual(await page.locator('#work a').evaluateAll(links => links.map(a => a.getAttribute('href'))),
             ['/work/gtm-agents/', 'https://blog.sudharsana.dev/post/healthforce-snowflake-anthropic-hackathon',
-             'https://blog.sudharsana.dev/post/hearth-housing-navigator-hackathon', 'https://babblescribe.com/']);
+             'https://blog.sudharsana.dev/post/hearth-housing-navigator-hackathon', 'https://babblescribe.com/', '/work/', '/ai/', '/projects/']);
           assert.equal(await page.locator('[data-hero-cards] img').count(), 1);
           const stack = await page.locator('#stack .tool:visible').allTextContents();
           assert.equal(new Set(stack).size, 46);
@@ -163,6 +204,14 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
         if(width===390 || width===1440){const axe=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();item.axeScans++;item.violations.push(...axe.violations.map(v=>({route,width,id:v.id,impact:v.impact})));}
       }
     }
+    // Every internal link and fragment collected above leads somewhere.
+    for(const link of internal){
+      const [path,fragment]=link.split('#');
+      const response=await page.goto(base+link);
+      assert.ok(!response || response.status()===200,link);
+      if(fragment) assert.equal(await page.locator(`[id="${fragment}"]`).count(),1,link);
+    }
+    item.checks.push('navigation, current page, list pages and internal links');
     await page.goto(base);
     await checkStillPage(page, false);
     item.checks.push('homepage fully visible and still with reduced motion');
@@ -216,6 +265,13 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
       await checkFocusLayout(nojs, width);
     }
     await checkStillPage(nojs, true);
+    await nojs.setViewportSize({ width: 320, height: 700 });
+    await nojs.goto(base);
+    for (const [label, path] of [['AI projects', '/ai/'], ['Projects', '/projects/'], ['Work', '/work/']]) {
+      await nojs.locator('.site-nav').getByRole('link', { name: label, exact: true }).click();
+      assert.equal(new URL(nojs.url()).pathname, path);
+      assert.equal(await nojs.locator('h1').count(), 1);
+    }
     item.checks.push('no-JavaScript focus navigation and readable entries at every width');
     await plain.close();
     item.checks.push(await checkHero(browser,name,base,trackCspViolations));
