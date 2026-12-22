@@ -1,32 +1,33 @@
 // The still picture in each row of the list pages. These are only ever rendered
 // to files by render.mjs; none of this reaches a visitor.
 import type { Mark, Piece } from '../../src/scripts/objects/types.ts';
-import { at, bar, card, check, disc, dot, flat, head, LIGHT, NAVY, piece, plate, strip, type Label } from './kit.ts';
+import { at, bar, card, check, disc, dot, flat, head, LIGHT, NAVY, piece, plate, strip, turned, type Label } from './kit.ts';
 
 export interface Scene { pieces: Piece[]; labels: Label[]; margin?: number; ring?: { u: number; w: number; y: number; radius: number } }
 
 /** Three signals join one company, which moves onto a call list. */
 function sales(): Scene {
+  const thick = 0.34;
   const signals = [0, 1, 2].flatMap((n) => {
-    const w = (n - 1) * 2.05;
-    return [card(`signal-${n}`, 'pale', 1.8, 0.78, -3, w), strip(`join-${n}`, [-2.2, w], [-0.5, 0.15])];
+    const w = (n - 1) * 2.4;
+    return [turned(card(`signal-${n}`, 'pale', 2.25, 1.05, -2.7, w, { size: [2.25, 1.05, thick] }), 0.3), strip(`join-${n}`, [-1.7, w], [-0.3, 0.15], 'pale', 0.32)];
   });
-  const windows: Mark[] = [-0.26, 0.26].flatMap((x) => [0.3, -0.02].map((y) => ({ x, y: y + 0.05, w: 0.3, h: 0.2, ink: 'warm' as const })));
+  const windows: Mark[] = [-0.3, 0.3].flatMap((x) => [0.52, 0.06].map((y) => ({ x, y, w: 0.36, h: 0.28, ink: 'warm' as const })));
   return {
     pieces: [
       ...signals,
-      card('company', 'orange', 1.25, 1.45, -0.2, 0.15, { marks: [...windows, { x: 0, y: -0.5, w: 0.3, h: 0.38, ink: 'warm' }] }),
-      strip('move', [0.45, 0.15], [1.35, 0.15], 'blue', 0.22), head('arrow', [0.45, 0.15], [1.45, 0.15]),
-      card('list', 'warm', 2.2, 2.65, 2.85, 0.15, {
-        marks: [
-          { x: 0, y: 0.34, w: 1.86, h: 0.6, ink: 'orange' }, { ...bar(0.22, 0.34, 1, 'warm', 0.14), over: true }, { x: -0.62, y: 0.34, w: 0.28, h: 0.34, ink: 'warm', over: true },
-          ...[-0.38, -0.95].flatMap((y) => [dot(-0.66, y, 0.22, 'mist'), bar(0.18, y, 1.1, 'mist', 0.14)]),
+      turned(card('company', 'orange', 1.45, 2, 0, 0.15, { size: [1.45, 2, 0.6], marks: [...windows, { x: 0, y: -0.68, w: 0.38, h: 0.56, ink: 'warm' }] }), 0.35),
+      strip('move', [0.7, 0.3], [1.5, 0.3], 'blue', 0.26), head('arrow', [0.7, 0.3], [1.62, 0.3]),
+      turned(card('list', 'warm', 2.3, 3.7, 2.95, 0.3, {
+        size: [2.3, 3.7, thick], marks: [
+          { x: 0, y: 0.62, w: 1.94, h: 0.74, ink: 'orange' }, { ...bar(0.24, 0.62, 1.05, 'warm', 0.16), over: true }, { x: -0.66, y: 0.62, w: 0.32, h: 0.42, ink: 'warm', over: true },
+          ...[-0.36, -1.12].flatMap((y) => [dot(-0.68, y, 0.26, 'mist'), bar(0.2, y, 1.15, 'mist', 0.16)]),
         ],
-      }),
+      }), -0.24),
     ],
     labels: [
-      ...['Pricing', 'Demo', 'Order'].map((text, n): Label => ({ on: `signal-${n}`, text, size: 0.46 })),
-      { on: 'list', text: 'Call list', size: 0.46, y: 0.95 },
+      ...['Pricing', 'Demo', 'Order'].map((text, n): Label => ({ on: `signal-${n}`, text, size: 0.48 })),
+      { on: 'list', text: 'Call list', size: 0.5, y: 1.4 },
     ],
   };
 }
@@ -39,20 +40,20 @@ const person = (y: number, ink: Mark['ink']): Mark[] => [
 /** Separate accounts connect to one organization shared across teams. */
 function identity(): Scene {
   const accounts = [-2.75, 0, 2.75].flatMap((u, n) => [
-    card(`account-${n}`, n === 1 ? 'pale' : 'warm', 1.9, 1.5, u, 2.1, { marks: person(0.24, 'blue') }),
+    turned(card(`account-${n}`, n === 1 ? 'pale' : 'warm', 2.15, 1.6, u, 2.1, { size: [2.15, 1.6, 0.34], marks: person(0.27, 'blue') }), [0.34, 0.24, -0.26][n]!),
     strip(`join-${n}`, [u, 1.7], [u * 0.3, -1.25], 'blue', 0.24),
   ]);
   return {
     pieces: [
       ...accounts,
       flat('plinth', 'mist', 4.4, 1.2, 0, -1.9, 0.6),
-      card('org', 'blue', 4.1, 1.6, 0, -1.9, {
-        marks: [dot(-1.5, -0.3, 0.3, 'pale'), dot(-1.05, -0.3, 0.3, 'warm'), dot(-0.6, -0.3, 0.3, 'orange'), bar(0.7, -0.3, 1.7, 'pale', 0.14)],
-      }, 0.6),
+      turned(card('org', 'blue', 4.1, 1.7, 0, -1.9, {
+        size: [4.1, 1.7, 0.44], marks: [dot(-1.5, -0.3, 0.3, 'pale'), dot(-1.05, -0.3, 0.3, 'warm'), dot(-0.6, -0.3, 0.3, 'orange'), bar(0.7, -0.3, 1.7, 'pale', 0.14)],
+      }, 0.6), 0.16),
     ],
     labels: [
       { on: 'org', text: 'Organization', size: 0.52, y: 0.26, ink: LIGHT },
-      ...[0, 1, 2].map((n): Label => ({ on: `account-${n}`, text: 'Account', size: 0.38, y: -0.46 })),
+      ...[0, 1, 2].map((n): Label => ({ on: `account-${n}`, text: 'Account', size: 0.4, y: -0.5 })),
     ],
   };
 }
@@ -80,106 +81,115 @@ function attribution(): Scene {
 /** One patient record feeds an agent that serves three role views. */
 function patient(): Scene {
   const roles: [string, Mark[]][] = [
-    ['Medic', [bar(0, 0, 0.34, 'blue', 0.13), { x: 0, y: 0, w: 0.13, h: 0.34, ink: 'blue' }]],
-    ['ER doctor', [[-0.14, 0.2], [0, 0.4], [0.14, 0.28]].map(([x, h]): Mark => ({ x: x!, y: h! / 2 - 0.2, w: 0.09, h: h!, ink: 'blue' }))],
-    ['Nurse', check(0, 0, 'blue', 1.1)],
+    ['Medic', [bar(0, 0, 0.36, 'blue', 0.13), { x: 0, y: 0, w: 0.13, h: 0.36, ink: 'blue' }]],
+    ['ER doctor', [[-0.13, 0.18], [0, 0.36], [0.13, 0.26]].map(([x, h]): Mark => ({ x: x!, y: h! / 2 - 0.18, w: 0.09, h: h!, ink: 'blue' }))],
+    ['Nurse', check(0, 0, 'blue', 1)],
   ];
+  const wide = 3.6, tall = 1.3, apart = 2.95;
   return {
     pieces: [
-      card('record', 'warm', 1.8, 2.3, -3.1, 0.2, {
+      card('record', 'warm', 2, 3.2, -3, 0.2, {
         marks: [
-          { x: 0, y: 0.62, w: 0.64, h: 0.2, ink: 'orange' }, { x: 0, y: 0.62, w: 0.2, h: 0.64, ink: 'orange' },
-          bar(0, 0.06, 1.3, 'pale'), bar(-0.2, -0.22, 0.9, 'pale'),
+          { x: 0, y: 0.9, w: 0.82, h: 0.26, ink: 'orange' }, { x: 0, y: 0.9, w: 0.26, h: 0.82, ink: 'orange' },
+          bar(0, 0.12, 1.45, 'pale', 0.14), bar(-0.22, -0.24, 1, 'pale', 0.14),
         ],
       }),
-      strip('feed', [-2.1, 0.2], [-1.3, 0.2], 'blue', 0.22), head('arrow', [-2.1, 0.2], [-1.15, 0.2]),
-      card('agent', 'blue', 1.65, 1.65, -0.25, 0.2, { radius: 0.4, marks: [dot(-0.32, 0.24, 0.3, 'warm'), dot(0.32, 0.24, 0.3, 'warm')] }),
-      piece('antenna', 'blue', [0.1, 0.4, 0.1], at(-0.25, -0.05, 1.77)),
-      piece('bulb', 'orange', [0.3, 0.3, 0.24], at(-0.25, -0.05, 2.08), { shape: 'drum' }),
+      strip('feed', [-1.9, 0.2], [-1.3, 0.2], 'blue', 0.24), head('arrow', [-1.9, 0.2], [-1.12, 0.2]),
+      card('agent', 'blue', 1.85, 2.1, -0.25, 0.2, { radius: 0.45, size: [1.85, 2.1, 0.5], marks: [dot(-0.36, 0.34, 0.34, 'warm'), dot(0.36, 0.34, 0.34, 'warm')] }),
+      piece('antenna', 'blue', [0.12, 0.5, 0.12], at(-0.25, -0.1, 2.25)),
+      piece('bulb', 'orange', [0.36, 0.36, 0.3], at(-0.25, -0.1, 2.62), { shape: 'drum' }),
       ...roles.flatMap(([, icon], n) => {
-        const w = 0.2 + (n - 1) * 2.2;
+        const w = 0.2 + (n - 1) * apart;
         return [
-          strip(`serve-${n}`, [0.6, 0.2], [1.6, w], 'pale', 0.24),
-          card(`role-${n}`, n === 1 ? 'pale' : 'warm', 2.55, 0.86, 2.85, w, { marks: icon.map((mark) => ({ ...mark, x: mark.x - 0.92 })) }),
+          strip(`serve-${n}`, [0.7, 0.2], [1.5, w], 'pale', 0.28),
+          card(`role-${n}`, n === 1 ? 'pale' : 'warm', wide, tall, 3.15, w, { marks: icon.map((mark) => ({ ...mark, x: mark.x - 1.4 })) }),
         ];
       }),
     ],
     labels: [
-      { on: 'record', text: 'Patient', size: 0.44, y: -0.72 },
-      { on: 'agent', text: 'Agent', size: 0.42, y: -0.36, ink: LIGHT },
-      ...roles.map(([text], n): Label => ({ on: `role-${n}`, text, size: 0.4, x: 0.24 })),
+      { on: 'record', text: 'Patient', size: 0.52, y: -0.98 },
+      { on: 'agent', text: 'Agent', size: 0.5, y: -0.45, ink: LIGHT },
+      // Every role starts its words at the same place, clear of its icon.
+      ...roles.map(([text], n): Label => ({ on: `role-${n}`, text, size: 0.52, x: -1.04, start: true })),
     ],
   };
 }
 
 /** Two descriptions of a problem link to one address. */
 function housing(): Scene {
-  const address = plate('address', 'Address', 2, 0, 0.25);
+  const address = plate('address', 'Address', 2.3, 0, -0.35);
+  const bubble = (id: string, ink: Piece['ink'], u: number, tail: number) =>
+    piece(id, ink, [3.4, 1.35, 0.24], at(u, 2.7, 1.3, { rx: -0.3 }), { shape: 'speech', radius: 0.3, tail: [tail, 0.7, 0.6] });
   return {
     pieces: [
-      card('house', 'warm', 2.3, 1.55, 0, -0.9, {
-        marks: [{ x: 0, y: -0.33, w: 0.5, h: 0.84, ink: 'orange' }, { x: -0.72, y: 0.1, w: 0.46, h: 0.46, ink: 'pale' }, { x: 0.72, y: 0.1, w: 0.46, h: 0.46, ink: 'pale' }],
+      card('house', 'warm', 2.8, 2.3, 0, -1.7, {
+        size: [2.8, 2.3, 0.7], marks: [
+          { x: 0, y: -0.5, w: 0.62, h: 1.25, ink: 'orange' }, { x: -0.9, y: 0.25, w: 0.56, h: 0.62, ink: 'pale' }, { x: 0.9, y: 0.25, w: 0.56, h: 0.62, ink: 'pale' },
+        ],
       }),
-      piece('roof', 'blue', [2.75, 1.05, 0.5], at(0, -1.2, 1.98, { rx: -0.3 }), { shape: 'roof' }),
-      address.piece,
-      piece('tenant', 'blue', [2.9, 1.1, 0.16], at(-2.55, 1.2, 1.2, { rx: -0.3 }), { shape: 'speech', radius: 0.26, tail: [0.6, 0.6, 0.45] }),
-      piece('inspector', 'pale', [2.9, 1.1, 0.16], at(2.55, 1.2, 1.2, { rx: -0.3 }), { shape: 'speech', radius: 0.26, tail: [-0.6, 0.6, 0.45] }),
-      strip('from-tenant', [-1.55, 0.95], [-0.7, 0.3], 'blue', 0.24), strip('from-inspector', [1.55, 0.95], [0.7, 0.3], 'blue', 0.24),
+      piece('roof', 'blue', [3.4, 1.5, 1], at(0, -2.05, 2.93, { rx: -0.3 }), { shape: 'roof' }),
+      { ...address.piece },
+      bubble('tenant', 'blue', -2.45, 0.7), bubble('inspector', 'pale', 2.45, -0.7),
+      strip('from-tenant', [-1.75, 2.45], [-0.6, -0.05], 'blue', 0.28), strip('from-inspector', [1.75, 2.45], [0.6, -0.05], 'blue', 0.28),
     ],
     labels: [
-      { ...address.label, size: 0.42 },
-      { on: 'tenant', text: 'Cold radiators', size: 0.38, ink: LIGHT },
-      { on: 'inspector', text: 'No heat', size: 0.42 },
+      { ...address.label, size: 0.46 },
+      { on: 'tenant', text: 'Cold radiators', size: 0.45, ink: LIGHT },
+      { on: 'inspector', text: 'No heat', size: 0.5 },
     ],
+    // The speech tails hang below what the camera measures.
+    margin: 1.09,
   };
 }
 
 /** A verifier catches two overlapping shifts in a schedule. */
 function schedule(): Scene {
-  const row = (n: number) => -1.05 + n * 1.05;
-  const shift = (id: string, ink: Piece['ink'], from: number, to: number, w: number, y: number) =>
-    flat(id, ink, to - from, 0.66, (from + to) / 2, w, 0.2, { radius: 0.14 }, y);
+  const row = (n: number) => -1.4 + n * 1.4;
+  const shift = (id: string, ink: Piece['ink'], from: number, to: number, w: number) =>
+    flat(id, ink, to - from, 0.62, (from + to) / 2, w, 0.2, { radius: 0.14 }, 0.23);
+  // The hours the two shifts share, marked on each.
+  const clash = (n: number, w: number) => flat(`clash-${n}`, 'orange', 0.95, 0.62, 0.05, w, 0.08, { radius: 0.05 }, 0.37);
+  const early = row(1) - 0.36, late = row(1) + 0.36;
   return {
     pieces: [
-      flat('board', 'warm', 6.6, 3.5, 0, 0, 0.12, { radius: 0.16 }),
-      ...[0, 1].map((n) => flat(`rule-${n}`, 'mist', 6.2, 0.07, 0, row(n) + 0.52, 0.02, {}, 0.135)),
-      shift('early', 'pale', -2.8, -0.5, row(0), 0.23), shift('late', 'pale', 0.4, 2.6, row(0), 0.23),
-      shift('first', 'blue', -2.7, 0.55, row(1) - 0.24, 0.23),
-      shift('second', 'blue', -0.45, 2.7, row(1) + 0.24, 0.45),
-      // Where the two run at once.
-      flat('clash', 'orange', 1, 0.66, 0.05, row(1) + 0.24, 0.06, { radius: 0.05 }, 0.59),
-      shift('other', 'pale', -2, 0.2, row(2), 0.23), shift('last', 'pale', 1.1, 2.8, row(2), 0.23),
-      card('flag', 'orange', 2.1, 0.75, 2, -2.2, {}, 0.3),
-      piece('post', 'blue', [0.14, 0.7, 0.14], at(1.2, -2.25, 0.35)),
+      flat('board', 'warm', 6.6, 4.4, 0, 0, 0.12, { radius: 0.16 }),
+      ...[0, 1].map((n) => flat(`rule-${n}`, 'mist', 6.2, 0.07, 0, row(n) + 0.7, 0.02, {}, 0.135)),
+      shift('early', 'pale', -2.8, -0.5, row(0)), shift('later', 'pale', 0.4, 2.6, row(0)),
+      shift('first', 'blue', -2.7, 0.52, early), clash(0, early),
+      shift('second', 'blue', -0.42, 2.7, late), clash(1, late),
+      shift('other', 'pale', -2, 0.2, row(2)), shift('last', 'pale', 1.1, 2.8, row(2)),
+      card('flag', 'orange', 2.5, 0.85, 2.1, -2.75, {}, 0.35),
+      piece('post', 'blue', [0.14, 0.8, 0.14], at(1.1, -2.8, 0.4)),
     ],
-    labels: [{ on: 'flag', text: 'Overlap', size: 0.46, ink: NAVY }],
-    ring: { u: 0.05, w: row(1) + 0.86, y: 1.05, radius: 0.82 },
+    labels: [{ on: 'flag', text: 'Overlap', size: 0.52, ink: NAVY }],
+    ring: { u: 0.05, w: 0.72, y: 0.75, radius: 1.05 },
   };
 }
 
 /** A voice waveform enters a phone and comes out as text. */
 function voice(): Scene {
-  const bars = [0.55, 1.15, 1.9, 1.3, 2.2, 0.85].map((tall, n) =>
-    piece(`wave-${n}`, n === 4 ? 'orange' : n % 2 ? 'pale' : 'blue', [0.2, tall, 0.2], at(-3.75 + n * 0.33, 0.3, tall / 2 + 0.002), { radius: 0.1 }));
+  // Speech comes in at the back and the text comes out towards the viewer.
+  const bars = [0.9, 1.8, 2.9, 2.1, 3.4, 1.4].map((tall, n) =>
+    piece(`wave-${n}`, n === 4 ? 'orange' : n % 2 ? 'pale' : 'blue', [0.26, tall, 0.26], at(-3.9 + n * 0.36, -1.5 + n * 0.1, tall / 2 + 0.002), { radius: 0.13 }));
   return {
     pieces: [
       ...bars,
-      strip('in', [-1.8, 0.3], [-1.2, 0.3], 'blue', 0.2), head('arrow-in', [-1.8, 0.3], [-1.05, 0.3], 'blue', 0.45),
-      card('phone', 'blue', 1.75, 3.1, 0, 0.3, {
-        radius: 0.3, marks: [
-          { x: 0, y: 0, w: 1.5, h: 2.6, ink: 'warm', radius: 0.18 },
+      strip('in', [-2.25, 0.55], [-1.55, 0.55], 'blue', 0.26), head('arrow-in', [-2.25, 0.55], [-1.4, 0.55], 'blue', 0.6),
+      turned(card('phone', 'blue', 2.1, 3.9, 0, 0, {
+        size: [2.1, 3.9, 0.3], radius: 0.36, marks: [
+          { x: 0, y: 0, w: 1.8, h: 3.3, ink: 'warm', radius: 0.2 },
           // A chip: the work happens here.
-          { x: 0, y: 0, w: 0.72, h: 0.72, ink: 'blue', over: true, radius: 0.1 },
-          ...[-0.18, 0.18].flatMap((n): Mark[] => [
-            { x: n, y: 0.46, w: 0.09, h: 0.2, ink: 'blue', over: true }, { x: n, y: -0.46, w: 0.09, h: 0.2, ink: 'blue', over: true },
-            { x: 0.46, y: n, w: 0.2, h: 0.09, ink: 'blue', over: true }, { x: -0.46, y: n, w: 0.2, h: 0.09, ink: 'blue', over: true },
+          { x: 0, y: 0, w: 0.86, h: 0.86, ink: 'blue', over: true, radius: 0.12 },
+          ...[-0.22, 0.22].flatMap((n): Mark[] => [
+            { x: n, y: 0.55, w: 0.1, h: 0.24, ink: 'blue', over: true }, { x: n, y: -0.55, w: 0.1, h: 0.24, ink: 'blue', over: true },
+            { x: 0.55, y: n, w: 0.24, h: 0.1, ink: 'blue', over: true }, { x: -0.55, y: n, w: 0.24, h: 0.1, ink: 'blue', over: true },
           ]),
         ],
-      }),
-      strip('out', [1.05, 0.3], [1.5, 0.3], 'blue', 0.2), head('arrow-out', [1.05, 0.3], [1.65, 0.3], 'blue', 0.45),
-      card('text', 'warm', 2.55, 1.9, 3.15, 0.3, { marks: [bar(0, -0.2, 1.9, 'blue', 0.13), bar(-0.3, -0.55, 1.3, 'pale', 0.13)] }),
+      }), 0.2),
+      strip('out', [1.15, 0.9], [1.7, 0.9], 'blue', 0.26), head('arrow-out', [1.15, 0.9], [1.8, 0.9], 'blue', 0.6),
+      card('text', 'warm', 3.2, 2.4, 3.75, 1.2, { marks: [bar(0, -0.22, 2.3, 'blue', 0.16), bar(-0.35, -0.66, 1.6, 'pale', 0.16)] }),
     ],
-    labels: [{ on: 'text', text: 'See you soon', size: 0.36, y: 0.38 }],
+    labels: [{ on: 'text', text: 'See you soon', size: 0.43, y: 0.5 }],
   };
 }
 
@@ -214,7 +224,7 @@ function signals(): Scene {
 function backup(): Scene {
   const stack = (id: string, inks: Piece['ink'][], u: number, base: number) =>
     inks.map((ink, n) => disc(`${id}-${n}`, ink, 1.55, 0.4, u, -0.25, base + 0.202 + n * 0.44));
-  const night = plate('night', 'Backup', 1.75, -3.1, 1.75), copy = plate('copy', 'Scratch copy', 2.5, 0.15, 2.25);
+  const night = plate('night', 'Backup', 1.85, -3.1, 1.75), copy = plate('copy', 'Scratch copy', 2.95, 0.15, 2.25);
   // A dashed square marks the throwaway place the copy is restored into.
   const dashes = [-0.72, 0, 0.72].flatMap((step, n) => [
     flat(`dash-back-${n}`, 'blue', 0.45, 0.09, 0.15 + step * 1.05, -1.4, 0.05),

@@ -22,6 +22,9 @@ export function card(id: string, ink: Piece['ink'], width: number, height: numbe
   return piece(id, ink, [width, height, deep], at(u, w, y, { rx: LEAN }), { radius: 0.1, ...more });
 }
 
+/** The same piece turned on the spot, so that a side face shows. */
+export const turned = (one: Piece, angle: number): Piece => ({ ...one, keys: one.keys.map((key) => ({ ...key, ry: (key.ry ?? 0) + angle })) });
+
 /** A slab lying on the table: `width` across the view and `deep` towards the viewer. */
 export const flat = (id: string, ink: Piece['ink'], width: number, deep: number, u: number, w: number, thick = 0.07, more: Partial<Piece> = {}, y = thick / 2 + 0.002): Piece =>
   piece(id, ink, [width, deep, thick], at(u, w, y, { rx: FLAT }), { radius: 0.05, ...more });
@@ -49,7 +52,7 @@ export const check = (x: number, y: number, ink: Mark['ink'], s = 1): Mark[] => 
 ];
 
 /** Words printed on the front of a piece. */
-export interface Label { on: string; text: string; size?: number; x?: number; y?: number; ink?: string }
+export interface Label { on: string; text: string; size?: number; x?: number; y?: number; ink?: string; /** `x` is where the words start, not their middle. */ start?: boolean }
 
 /** A drum standing on the table, one layer of a stack or a plinth. */
 export const disc = (id: string, ink: Piece['ink'], across: number, thick: number, u: number, w: number, y: number, more: Partial<Piece> = {}): Piece =>

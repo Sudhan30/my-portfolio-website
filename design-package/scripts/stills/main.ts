@@ -30,11 +30,12 @@ function words(label: Label, deep: number) {
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
   map.anisotropy = 8;
+  const width = (canvas.width / tall) * size;
   const mesh = new Mesh(
-    new PlaneGeometry((canvas.width / tall) * size, (canvas.height / tall) * size),
+    new PlaneGeometry(width, (canvas.height / tall) * size),
     new MeshStandardMaterial({ map, transparent: true, roughness: 0.82, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.12 }),
   );
-  mesh.position.set(label.x ?? 0, label.y ?? 0, deep / 2 + 0.04);
+  mesh.position.set((label.x ?? 0) + (label.start ? width / 2 : 0), label.y ?? 0, deep / 2 + 0.04);
   return mesh;
 }
 
@@ -46,9 +47,9 @@ function glass({ u, w, y, radius }: NonNullable<Scene['ring']>) {
   whole.rotation.y = place.ry!;
   const flatten = new Group();
   flatten.rotation.x = -Math.PI / 2;
-  const ring = new Mesh(new TorusGeometry(radius, 0.13, 20, 64), paper({ colour: NAVY }));
+  const ring = new Mesh(new TorusGeometry(radius, 0.1, 20, 64), paper({ colour: NAVY }));
   const handle = new Mesh(new CylinderGeometry(0.16, 0.16, 1.3, 24), paper({ colour: NAVY }));
-  const away = -0.75;
+  const away = -0.95;
   handle.position.set(Math.cos(away) * (radius + 0.7), Math.sin(away) * (radius + 0.7), 0);
   handle.rotation.z = away - Math.PI / 2;
   for (const mesh of [ring, handle]) { mesh.castShadow = true; flatten.add(mesh); }
