@@ -8,7 +8,7 @@ export const focusObjects: FocusObject[] = [
   {
     id: 'answer',
     caption: 'The wrong answer is now a test case.',
-    alt: 'A paper speech bubble holding an answer beside a tray of test cards.',
+    alt: 'A paper agent holding an answer beside a tray of test cards.',
   },
   {
     id: 'stream',
