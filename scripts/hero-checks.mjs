@@ -17,7 +17,7 @@ export async function checkHero(browser, name, base, trackCspViolations) {
     const stage = hero.locator('[data-stage]');
     const button = hero.locator('[data-play]');
     const press = page.locator('[data-crew-press]');
-    const scene = () => scripts.some((url) => /\/scene\.[\w-]+\.js$/.test(url));
+    const scene = () => scripts.some((url) => /\/(live|stage)\.[\w-]+\.js$/.test(url));
     const done = async () => {
       if (options.javaScriptEnabled !== false) assert.deepEqual(await page.evaluate(() => window.__cspViolations), []);
       assert.deepEqual(errors, []);

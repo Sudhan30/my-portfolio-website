@@ -22,7 +22,7 @@ const story = 'When it plays, the writer pushes a new answer at the checker. The
   // Checked here so that a device that keeps the still never downloads the 3D code.
   if (root && !matchMedia('(prefers-reduced-motion: reduce)').matches && capable()) {
     // Any failure leaves the still in place.
-    whenNear(root, () => import('../scripts/crew/scene').then(({ mount }) => mount(root)).catch(() => { root.dataset.failed = ''; }));
+    whenNear(root, () => import('../scripts/crew/live').then(({ mount }) => mount(root)).catch(() => { root.dataset.failed = ''; }));
   }
 </script>
 
