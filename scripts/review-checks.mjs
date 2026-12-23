@@ -14,17 +14,25 @@ async function checkLateFonts(browser, base) {
         for (const entry of list.getEntries()) if (!entry.hadRecentInput) window.__shift += entry.value;
       }).observe({ type: 'layout-shift', buffered: true });
     });
+    // Every font is held until the headline has been measured without it. A
+    // timer would let them go early on a busy machine.
     const asked = [];
+    let release;
+    const measured = new Promise((resolve) => { release = resolve; });
     await page.route(/\.woff2?$/, async (route) => {
       asked.push(route.request().url());
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await measured;
       await route.continue();
     });
     const lines = () => page.locator('h1').evaluate((h1) => Math.round(h1.getBoundingClientRect().height / parseFloat(getComputedStyle(h1).lineHeight)));
     await page.goto(base, { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(400);
+    // Only what has been painted can be seen to move, so wait for the words to
+    // be painted, and a frame more, however long that takes.
+    await page.waitForFunction(() => performance.getEntriesByName('first-contentful-paint').length > 0);
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     assert.equal(await page.evaluate(() => [...document.fonts].some((face) => face.family.replace(/"/g, '') === 'Geist' && face.status === 'loaded')), false, 'Geist is still on its way');
     const before = await lines();
+    release();
     await page.waitForLoadState('load');
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(800);
