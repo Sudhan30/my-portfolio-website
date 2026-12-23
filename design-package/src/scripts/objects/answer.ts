@@ -8,6 +8,8 @@ const RAD = Math.PI / 180;
 const W = 1.3, H = 0.9, D = 0.1;
 const TAB = { w: 0.44, h: 0.34, d: 0.09 };
 const SECONDS = 1.5;
+/** The card is highest here, so its own shadow comes in at its faintest. */
+const HIGH = SECONDS / 2;
 
 /** Out of the slot, across to the tray, edge on over the tests, and down among them. */
 const WAY = [
@@ -21,7 +23,7 @@ const card: At[] = WAY.map(({ rx, ry, ...at }) => ({ ...at, rx: rx * RAD, ry: ry
 
 // The answer: three written lines and a thumb down, a cross on the back.
 const answer: Piece = {
-  id: 'answer', ink: 'warm', size: [W, H, D], radius: 0.09, keys: card,
+  id: 'answer', ink: 'warm', size: [W, H, D], radius: 0.09, keys: card, held: HIGH,
   marks: [
     ...[0.86, 0.7, 0.54].map((long, n) => ({ x: -0.53 + long / 2, y: 0.22 - n * 0.22, w: long, h: 0.09, ink: 'blue' as const })),
     { x: 0.43, y: -0.14, w: 0.28, h: 0.28, ink: 'navy', shape: 'thumb' },

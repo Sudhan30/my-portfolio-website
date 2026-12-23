@@ -24,6 +24,8 @@ export interface Piece {
   /** Shown only from this second of the action, or only until that one. */
   from?: number;
   until?: number;
+  /** Held by an agent until this second of the action, and casting nothing on the table. */
+  held?: number;
   /** A light part: it lands a little past its place and lifts under a pointer. */
   light?: boolean;
   /** Pieces of one part are raised and chosen together. */

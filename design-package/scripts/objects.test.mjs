@@ -151,6 +151,22 @@ test('answer: the card is edge on when its tab appears, and filed with the cross
   assert.equal(poseAt(object, card, length(object)).ry, Math.PI);
 });
 
+test('answer: the held card casts nothing on the table until it has left the slot', async () => {
+  const { object } = await import('../src/scripts/objects/answer.ts');
+  const model = buildRoom(object);
+  const layers = (seconds) => {
+    model.set(seconds);
+    const masks = new Set();
+    model.meshes[0].traverse((mesh) => masks.add(mesh.layers.mask));
+    return [...masks];
+  };
+  assert.deepEqual(layers(0), [2], 'the card and all its marks are on layer 1 alone');
+  assert.deepEqual(layers(object.pieces[0].held), [1]);
+  assert.deepEqual(layers(model.seconds), [1]);
+  assert.deepEqual(layers(0), [2], 'held again when played again');
+  assert.ok(model.meshes.slice(1).every((mesh) => mesh.layers.mask === 1), 'nothing else moves layer');
+});
+
 test('signals: the folder never moves and each line is drawn after its card lands', async () => {
   const { object } = await import('../src/scripts/objects/signals.ts');
   for (const piece of object.pieces.filter((piece) => /^(back|cut|spine|cover)$/.test(piece.id))) {

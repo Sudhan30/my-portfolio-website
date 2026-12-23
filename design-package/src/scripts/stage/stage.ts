@@ -109,6 +109,8 @@ export function createStage(options: StageOptions) {
 
   const scene = new Scene();
   const camera = new PerspectiveCamera(VIEW.fov, 1, 1, 120);
+  // Held pieces are on layer 1: drawn and lit, but not flattened onto the table.
+  camera.layers.enable(1);
   const group = new Group();
   scene.add(group);
   scene.add(new HemisphereLight(0xffffff, 0xaeb5c6, 1.55));

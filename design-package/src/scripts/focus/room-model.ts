@@ -31,6 +31,11 @@ export function buildRoom(object: PaperObject) {
   });
   const set = (seconds: number) => {
     model.set(seconds);
+    // A held piece goes on layer 1, which the table's shadow does not see. Its
+    // own light still shades whatever is behind it.
+    object.pieces.forEach((piece, i) => {
+      if (piece.held !== undefined) model.meshes[i]!.traverse((mesh) => mesh.layers.set(seconds < piece.held! ? 1 : 0));
+    });
     for (const one of cast) one.set(seconds);
   };
   set(0);
