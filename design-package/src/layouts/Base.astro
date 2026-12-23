@@ -2,7 +2,6 @@
 import LinkedInMark from '../assets/icons/linkedin.svg';
 import GitHubMark from '../assets/icons/github.svg';
 import RedditMark from '../assets/icons/reddit.svg';
-import Arrow from '../components/Arrow.astro';
 import '../styles/tokens.css';
 import '../styles/studio.css';
 import '../styles/play.css';
@@ -11,6 +10,8 @@ import '@fontsource/geist/latin-500.css';
 import '@fontsource/geist/latin-600.css';
 import '@fontsource/geist-mono/latin-400.css';
 import '@fontsource/geist-mono/latin-500.css';
+// Below the stylesheets: imported above them, a page's own file comes before Base.css.
+import Arrow from '../components/Arrow.astro';
 // The same files the stylesheets above name, so that each is fetched once.
 import geist400 from '@fontsource/geist/files/geist-latin-400-normal.woff2?url';
 import geist500 from '@fontsource/geist/files/geist-latin-500-normal.woff2?url';
