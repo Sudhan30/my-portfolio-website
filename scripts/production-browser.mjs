@@ -265,6 +265,8 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
     p.on('pageerror', (error) => item.pageErrors.push(error.message));
     p.on('request', (req) => { if (!req.url().startsWith(base)) item.externalRequests.push(req.url()); });
     await p.goto(base);
+    // Left at the corner, the pointer rests on the stack as it passes and pauses it.
+    await p.mouse.move(-1, -1);
     await p.evaluate(() => document.fonts.ready);
     await checkStillPage(p, true);
     for (const width of [1440, 1024, 390]) {
