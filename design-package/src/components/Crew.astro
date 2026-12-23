@@ -1,0 +1,43 @@
+---
+import wide from '../assets/crew/rest.webp';
+import narrow from '../assets/crew/rest-compact.webp';
+
+const alt = 'Three paper agents on a data platform. The writer watches the checker, which bends over an answer with a magnifying glass. The answer stands on three records, tied to the platform by an orange line. The finder, beside a tray of records, looks at you.';
+const story = 'When it plays, the writer pushes a new answer at the checker. The checker knocks it down, because nothing holds it up. The finder slides three records under it, and the answer stands.';
+---
+<div class="crew" data-crew>
+  <div class="stage" data-stage>
+    <picture>
+      <source media="(max-width: 960px)" srcset={narrow.src} width={narrow.width} height={narrow.height} />
+      <img src={wide.src} width={wide.width} height={wide.height} alt={alt} fetchpriority="high" />
+    </picture>
+    <button type="button" data-play aria-label="Play the argument again" aria-describedby="crew-story" hidden></button>
+  </div>
+  <p class="story" id="crew-story" data-story hidden>{story}</p>
+</div>
+
+<script>
+  import { capable, whenNear } from '../scripts/stage/capable';
+  const root = document.querySelector<HTMLElement>('[data-crew]');
+  // Checked here so that a device that keeps the still never downloads the 3D code.
+  if (root && !matchMedia('(prefers-reduced-motion: reduce)').matches && capable()) {
+    // Any failure leaves the still in place.
+    whenNear(root, () => import('../scripts/crew/scene').then(({ mount }) => mount(root)).catch(() => { root.dataset.failed = ''; }));
+  }
+</script>
+
+<style>
+  .crew { position: relative; width: 100%; height: 100%; }
+  .stage { position: absolute; inset: 0; touch-action: pan-y; touch-action: pan-y pinch-zoom; }
+  .stage picture, .stage img, .stage :global(canvas) { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .stage img { object-fit: contain; transition: opacity .35s ease; }
+  .stage :global(canvas) { opacity: 0; transition: opacity .35s ease; }
+  /* The still stays under the live stage, so that its words can still be read. */
+  .is-live .stage img { opacity: 0; }
+  .is-live .stage :global(canvas) { opacity: 1; }
+  button { position: absolute; z-index: 1; inset: 0; width: 100%; padding: 0; border: 0; border-radius: 16px; background: transparent; cursor: pointer; }
+  button[hidden] { display: none; }
+  button:focus-visible { outline: 3px solid #204fc7; outline-offset: 2px; }
+  .stage:global([data-dragging]) button { cursor: grabbing; }
+  .story { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>

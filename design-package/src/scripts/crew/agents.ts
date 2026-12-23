@@ -6,6 +6,7 @@ import {
   type BufferGeometry, type Material, type Object3D,
 } from 'three';
 import { PAPER, paper } from '../stage/paper.ts';
+import { trayed } from './argument.ts';
 
 export const NAVY = '#18335c';
 const PLATE = '#0c2e61';
@@ -93,6 +94,7 @@ function makeHead(parent: Object3D) {
   const eyes = [-0.17, 0.17].map((side) => {
     const eye = slab(0.12, 0.33, 0.03, 0.055, bright, head, side, 0.03, 0.385);
     eye.castShadow = eye.receiveShadow = false;
+    eye.name = 'eye';
     return eye;
   });
   return { head, eyes };
@@ -103,17 +105,25 @@ const HEAD = 1.91;
 const PIVOT: Record<Kind, number> = { finder: 0, writer: 0, checker: 0.16 };
 const HOLE = 1.1;
 
+/** A record of the finder's: a small card with one line. */
+export function record(colour: string, on: Object3D) {
+  const made = new Group();
+  on.add(made);
+  slab(0.9, 0.66, 0.07, 0.06, colour, made);
+  mark(made, 0.07, -0.08, 0.18, 0.56, 0.08, PAPER.blue);
+  return made;
+}
+export const RECORDS = [PAPER.warm, PAPER.pale, PAPER.warm] as const;
+
 function finderBody(on: Object3D) {
   slab(1.3, 0.96, 0.1, 0.05, PAPER.blue, on, 0, 0.05, 0).rotation.x = -Math.PI / 2;
   for (const z of [-0.435, 0.435]) slab(1.3, 0.34, 0.09, 0.04, PAPER.blue, on, 0, 0.17, z);
   for (const x of [-0.605, 0.605]) slab(0.78, 0.34, 0.09, 0.02, PAPER.blue, on, x, 0.17, 0).rotation.y = Math.PI / 2;
   rod(0.18, HEAD - 0.4, PAPER.mist, on, 0, (HEAD - 0.4) / 2 + 0.05, -0.34);
-  [PAPER.warm, PAPER.pale, PAPER.warm].forEach((colour, n) => {
-    const record = new Group();
-    record.position.set(0, 0.54 + n * 0.12, 0.26 - n * 0.19);
-    on.add(record);
-    slab(0.9, 0.66, 0.07, 0.06, colour, record);
-    mark(record, 0.07, -0.08, 0.18, 0.56, 0.08, PAPER.blue);
+  return RECORDS.map((colour, n) => {
+    const made = record(colour, on), { y, z } = trayed(n);
+    made.position.set(0, y, z);
+    return made;
   });
 }
 
@@ -127,6 +137,8 @@ function writerBody(on: Object3D) {
 
 export interface Agent {
   group: Group;
+  /** The finder's records, the front one first. */
+  records: Group[];
   set(pose: Partial<AgentPose> & { u: number; w: number }): void;
 }
 
@@ -141,24 +153,28 @@ export function agent(kind: Kind): Agent {
   /** The points of the writer's box that may come to rest on the ground. */
   const base: Vector3[] = [];
   let ring: Mesh | undefined, handle: Mesh | undefined;
-  if (kind === 'finder') finderBody(turn);
+  let records: Group[] = [];
+  if (kind === 'finder') records = finderBody(turn);
   else if (kind === 'writer') {
     const made = writerBody(turn);
     sheet = made.sheet;
+    made.box.name = 'writer box';
     const at = made.box.geometry.getAttribute('position');
     for (let i = 0; i < at.count; i++) {
       const point = new Vector3().fromBufferAttribute(at, i).add(made.box.position);
       if (point.y < 0.16) base.push(point);
     }
   } else {
-    rod(1.1, 0.16, PAPER.blue, group, 0, 0.08, 0);
+    rod(1.1, 0.16, PAPER.blue, group, 0, 0.08, 0).name = 'checker foot';
     // The stem starts inside the foot, so that no gap opens as it bends.
     rod(0.24, 1.42, PAPER.mist, turn, 0, 0.16 + 0.59, 0);
     ring = part(cached('ring', () => new TorusGeometry(0.41, 0.07, 20, 72)), NAVY, group);
     ring.rotation.order = 'YXZ';
+    ring.name = 'ring';
     handle = rod(0.15, 1.55, NAVY, group);
   }
   const { head, eyes } = makeHead(turn);
+  head.name = `${kind} head`;
   // The finder's head sits on its stem, behind the tray.
   if (kind === 'finder') head.position.z = -0.34;
   lean.position.y = PIVOT[kind];
@@ -168,6 +184,7 @@ export function agent(kind: Kind): Agent {
 
   return {
     group,
+    records,
     set(given) {
       const pose: AgentPose = { ...REST[kind], ...given };
       group.position.x = pose.u;
