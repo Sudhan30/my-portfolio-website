@@ -20,15 +20,25 @@ const noWebGL = () => {
   HTMLCanvasElement.prototype.getContext = function (type, ...rest) { return /webgl/.test(type) ? null : real.call(this, type, ...rest); };
 };
 const saveData = () => Object.defineProperty(Navigator.prototype, 'connection', { get: () => ({ saveData: true }) });
-/** Every change of every room's action, in the order it happens. */
+/**
+ * Every change of every room's action, in the order it happens. Noted as the page
+ * writes it: an observer hears of it only once the frame that wrote it has been
+ * drawn, which in software WebGL can take up much of the beat between two rooms.
+ */
 const logActions = () => {
   window.__log = [];
   addEventListener('DOMContentLoaded', () => {
-    const stages = [...document.querySelectorAll('[data-room] [data-stage]')];
-    const watch = new MutationObserver((changes) => {
-      for (const { target } of changes) window.__log.push({ room: stages.indexOf(target), action: target.dataset.action, at: performance.now() });
+    document.querySelectorAll('[data-room] [data-stage]').forEach((stage, room) => {
+      const real = stage.dataset;
+      const noted = new Proxy(real, {
+        get: (data, key) => Reflect.get(data, key),
+        set: (data, key, value) => {
+          if (key === 'action') window.__log.push({ room, action: value, at: performance.now() });
+          return Reflect.set(data, key, value);
+        },
+      });
+      Object.defineProperty(stage, 'dataset', { get: () => noted });
     });
-    for (const stage of stages) watch.observe(stage, { attributeFilter: ['data-action'] });
   });
 };
 
@@ -267,6 +277,9 @@ export async function checkFocus(browser, name, base, trackCspViolations) {
       await gate;
       await route.continue();
     }));
+    // The hero fills the first screen, so the building's code is only asked for
+    // once the reader comes near it.
+    await run.show();
     await asked;
     return { ...run, release };
   };
