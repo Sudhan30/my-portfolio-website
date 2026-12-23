@@ -3,6 +3,7 @@ import { checkFocus } from './focus-checks.mjs';
 import { checkHeaders } from './header-checks.mjs';
 import { checkLook } from './look-checks.mjs';
 import { checkReview } from './review-checks.mjs';
+import { checkMenu } from './menu-checks.mjs';
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { chromium, firefox, webkit, expect } from '../design-package/node_modules/@playwright/test/index.mjs';
@@ -12,6 +13,11 @@ import { checkPlayables } from '../design-package/scripts/playable-checks.mjs';
 const base=process.env.PRODUCTION_TEST_URL ?? 'http://127.0.0.1:4322';
 const routes=['/','/work/ai-chat/','/work/data-platform/','/work/argus/','/work/freshprobe/','/work/gtm-agents/','/work/customer-identity/','/work/affiliate-pipeline/','/work/','/ai/','/projects/'];
 const result={timestamp:new Date().toISOString(),base,browsers:[]};
+// Engine names as arguments run those alone, each writing its own evidence, so
+// that two can run at once. Without a name all three run, as one file.
+const engines={chromium,firefox,webkit};
+const named=process.argv.slice(2);
+for(const name of named) assert.ok(Object.hasOwn(engines,name),`unknown engine ${name}; use ${Object.keys(engines).join(', ')}`);
 
 // Which navigation entry each route marks, and how.
 const lists = { '/work/': ['/work/gtm-agents/', '/work/customer-identity/', '/work/affiliate-pipeline/'],
@@ -22,6 +28,12 @@ const current = { '/work/': ['Work', 'page'], '/ai/': ['AI projects', 'page'], '
   '/work/argus/': ['Projects', 'true'], '/work/data-platform/': ['Projects', 'true'] };
 
 async function checkNavigation(page, route, width) {
+  // Up to 960 the five links are a menu; from 961 they are a row and there is no button.
+  const phone = width <= 960;
+  if (phone) {
+    await expect(page.locator('.site-nav')).toBeHidden();
+    await page.locator('.menu-button').click();
+  } else await expect(page.locator('.menu-button')).toBeHidden();
   const nav = await page.locator('.site-nav a').evaluateAll((links) => links.map((link) => {
     const box = link.getBoundingClientRect();
     return { text: link.textContent.trim(), current: link.getAttribute('aria-current'), line: getComputedStyle(link).textDecorationLine,
@@ -33,10 +45,18 @@ async function checkNavigation(page, route, width) {
   for (const link of marked) assert.equal(link.line, 'underline', `${route}: the current page is underlined`);
   nav.forEach((link, i) => {
     assert.ok(link.left >= 0 && link.right <= width, `${width} ${link.text}: inside the screen`);
-    assert.ok(Math.abs(link.top - nav[0].top) < 1, `${width}: one row`);
-    if (i) assert.ok(link.left >= nav[i - 1].right, `${width}: no overlap`);
-    if (width <= 960) assert.ok(link.width >= 44 && link.height >= 44 && link.size >= 14, `${width} ${link.text}: ${link.width} by ${link.height}`);
+    if (!phone) {
+      assert.ok(Math.abs(link.top - nav[0].top) < 1, `${width}: one row`);
+      if (i) assert.ok(link.left >= nav[i - 1].right, `${width}: no overlap`);
+    } else {
+      if (i) assert.ok(link.top >= nav[i - 1].top + nav[i - 1].height - 0.5, `${width}: five rows`);
+      assert.ok(link.width >= 44 && link.height >= 44 && link.size >= 14, `${width} ${link.text}: ${link.width} by ${link.height}`);
+    }
   });
+  if (phone) {
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.site-nav')).toBeHidden();
+  }
 }
 
 async function checkList(page, route) {
@@ -105,6 +125,28 @@ async function checkEdges(page, width) {
   assert.deepEqual(stray, [], `${width}px left edges`);
 }
 
+// On load only the header and the hero show, and on a wide window all of the
+// hero's words and its button do.
+async function checkFirstScreen(page) {
+  for (const [width, height] of [[1728, 873], [1440, 900], [1440, 789], [1366, 641], [1280, 593], [1180, 740], [1024, 768], [820, 1106], [768, 954], [430, 800], [390, 844], [360, 640]]) {
+    const size = `${width}x${height}`;
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+    const screen = await page.evaluate(() => {
+      const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+      return {
+        hero: box('#person').bottom,
+        header: box('.site-header').height,
+        token: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-height')),
+        words: ['.role', '.hero-links .button', '.hero-caption'].map((part) => [part, box(`#person ${part}`).top, box(`#person ${part}`).bottom]),
+      };
+    });
+    assert.ok(screen.hero >= height - 0.5, `${size}: the next section shows, the hero ends at ${screen.hero}`);
+    assert.equal(screen.header, screen.token, `${size}: the header is the height the hero leaves for it`);
+    if (width > 960) for (const [part, top, bottom] of screen.words) assert.ok(top >= 0 && bottom <= height, `${size}: ${part} from ${top} to ${bottom}`);
+  }
+}
+
 // The profile links stay in the header at every width, as marks up to 960.
 async function checkProfiles(page, width) {
   for (const name of ['LinkedIn', 'GitHub', 'Reddit']) {
@@ -115,13 +157,14 @@ async function checkProfiles(page, width) {
       return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
     }), `${name} must be visible and clickable at ${width}px`);
     if (width <= 960) {
+      // Narrower than 44 below 384, where the name needs the room.
       const box = await link.boundingBox();
-      assert.ok(box.width >= 44 && box.height >= 44, `${width} ${name}: ${box.width} by ${box.height}`);
+      assert.ok(box.width >= Math.min(44, Math.max(28, (width - 252) / 3)) - 0.5 && box.height >= 44, `${width} ${name}: ${box.width} by ${box.height}`);
       assert.ok(await link.locator('svg').isVisible(), `${name}: mark`);
     }
   }
   if (width <= 960) {
-    assert.equal(Math.round((await page.locator('.site-header').boundingBox()).height), 88, `${width}: header height`);
+    assert.equal(Math.round((await page.locator('.site-header').boundingBox()).height), 56, `${width}: header height`);
   }
 }
 
@@ -161,7 +204,7 @@ async function checkStillPage(page, moves) {
   assert.equal(state.bob, moves ? state.tools : 0, 'bobbing stack tools');
 }
 
-for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
+for(const [name,engine] of Object.entries(engines).filter(([name])=>!named.length||named.includes(name))) {
   let browser;try{browser=await engine.launch();}catch(error){result.browsers.push({name,status:'unavailable',reason:error.message.slice(0,1200)});continue;}
   const item={name,status:'passed',layouts:0,axeScans:0,violations:[],externalRequests:[],pageErrors:[],checks:[]};
   try{
@@ -273,9 +316,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
       await p.setViewportSize({ width, height: 1000 });
       await checkEdges(p, width);
     }
-    await p.setViewportSize({ width: 1440, height: 900 });
-    const work = await p.getByRole('heading', { name: 'Selected work' }).boundingBox();
-    assert.ok(work.y >= 0 && work.y + work.height <= 900, 'Selected work starts on the first screen');
+    await checkFirstScreen(p);
     for (const width of [375, 360]) {
       await p.setViewportSize({ width, height: 664 });
       const [button, link] = await p.locator('.hero-links a').evaluateAll((links) => links.map((a) => {
@@ -328,8 +369,11 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
     await nojs.mouse.move(0, 0);
     await checkStillPage(nojs, true);
     await nojs.setViewportSize({ width: 320, height: 700 });
+    // Chromium without page scripts never finds a link "stable" if it is pressed while the menu slides in.
+    await nojs.emulateMedia({ reducedMotion: 'reduce' });
     await nojs.goto(base);
     for (const [label, path] of [['AI projects', '/ai/'], ['Projects', '/projects/'], ['Work', '/work/']]) {
+      await nojs.getByRole('button', { name: 'Menu', exact: true }).click();
       await nojs.locator('.site-nav').getByRole('link', { name: label, exact: true }).click();
       assert.equal(new URL(nojs.url()).pathname, path);
       assert.equal(await nojs.locator('h1').count(), 1);
@@ -341,14 +385,16 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
     item.checks.push(await checkHeaders(browser,base,trackCspViolations));
     item.checks.push(await checkLook(browser,base,trackCspViolations));
     item.checks.push(await checkReview(browser,base,trackCspViolations));
+    item.checks.push(await checkMenu(browser,base,trackCspViolations));
     const playable=await checkPlayables(browser,base,routes,{cspViolations:true});assert.equal(playable.length,7);
     item.checks.push('playable figures on all seven stories under production CSP');
     assert.equal(item.violations.filter(v=>['critical','serious'].includes(v.impact)).length,0,JSON.stringify(item.violations));
   }catch(error){item.status='failed';item.error=error.stack;}
   finally{await browser.close();result.browsers.push(item);}
 }
-await writeFile('design-package/evidence/production-browser.json',JSON.stringify(result,null,2)+'\n');
+for(const [file,browsers] of named.length ? result.browsers.map(item=>[`production-browser-${item.name}.json`,[item]]) : [['production-browser.json',result.browsers]])
+  await writeFile(`design-package/evidence/${file}`,JSON.stringify({...result,browsers},null,2)+'\n');
 for(const item of result.browsers)console.log(`${item.name}: ${item.status}; ${item.layouts??0} layouts; ${item.axeScans??0} axe scans${item.error?'\n'+item.error:''}`);
 assert.equal(result.browsers.filter(b=>b.status==='failed').length,0);
-assert.ok(result.browsers.find(b=>b.name==='chromium'&&b.status==='passed'));
-assert.ok(result.browsers.find(b=>b.name==='firefox'&&b.status==='passed'));
+// Chromium and Firefox must pass; a named engine must pass too, WebKit included.
+for(const name of named.length ? named : ['chromium','firefox']) assert.ok(result.browsers.find(b=>b.name===name&&b.status==='passed'),`${name} did not pass`);
