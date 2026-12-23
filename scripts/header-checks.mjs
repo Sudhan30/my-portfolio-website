@@ -1,5 +1,6 @@
 // List page headers: one paper object each, unfolded once, with a still behind it.
 import assert from 'node:assert/strict';
+import { groupedReports } from './grouped-reports.mjs';
 import { expect } from '../design-package/node_modules/@playwright/test/index.mjs';
 import AxeBuilder from '../design-package/node_modules/@axe-core/playwright/dist/index.mjs';
 import { colours, edges } from './look-checks.mjs';
@@ -51,6 +52,16 @@ export async function checkHeaders(browser, base, trackCspViolations) {
     }, { intervals: [600], timeout: 20000 }).toBe(true);
     return last;
   };
+
+  // Reports that arrive in a group: the object rests while it is off screen, and
+  // unfolds once it is on.
+  const grouped = await open(`/${Object.keys(pageObjects)[0]}/`, { viewport: { width: 390, height: 360 } }, groupedReports);
+  await expect(grouped.stage).toHaveAttribute('data-action', 'rest', { timeout: 30000 });
+  await grouped.page.waitForTimeout(1500);
+  await expect(grouped.stage).toHaveAttribute('data-action', 'rest');
+  await grouped.stage.evaluate((stage) => stage.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await settled(grouped);
+  await grouped.done();
 
   for (const [key, { id, alt, parts }] of Object.entries(pageObjects)) {
     const route = `/${key}/`;

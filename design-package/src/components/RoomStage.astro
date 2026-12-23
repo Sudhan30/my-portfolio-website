@@ -162,7 +162,10 @@ const { alt, caption } = focusObjects[index]!;
 
     const watch = (options: IntersectionObserverInit, then: (i: number, entry: IntersectionObserverEntry) => void) => {
       const observer = new IntersectionObserver((entries) => {
-        for (const entry of entries) then(hosts.indexOf(entry.target as HTMLElement), entry);
+        // Reports can arrive together, oldest first. Only each room's last one
+        // counts: an old one would fold or cut a room that is on screen.
+        const newest = new Map(entries.map((entry) => [entry.target, entry]));
+        for (const [target, entry] of newest) then(hosts.indexOf(target as HTMLElement), entry);
       }, options);
       hosts.forEach((host) => observer.observe(host));
     };
