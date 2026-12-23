@@ -19,7 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         engine: [chromium, firefox, webkit]
-        group: [pages, hero, focus, look, 'headers,review,playables,menu']
+        group: [pages, hero, focus, look, 'headers,review,playables,menu,closing']
     container:
       # The tag is v1.63.0-noble, the version of @playwright/test: move both together.
       image: mcr.microsoft.com/playwright@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27

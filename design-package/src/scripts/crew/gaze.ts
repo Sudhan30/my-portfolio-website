@@ -19,9 +19,9 @@ const degrees = (across: number) => (Math.atan2(across, 0.6) * 180) / Math.PI;
 export const sight = (at: { x: number; y: number }, head: { x: number; y: number }) =>
   ({ yaw: degrees(at.x - head.x), pitch: READER.pitch + degrees(at.y - head.y) });
 
-/** How far a head turns and nods from where its pose holds it. */
-export const follow = (to: { yaw: number; pitch: number }, pose: { head: number; chin: number }) =>
-  ({ turn: clamp((to.yaw - pose.head) * 0.35, -14, 14), nod: clamp((to.pitch - pose.chin) * 0.35, -10, 8) });
+/** How far a head turns and nods from where its pose holds it, at most `reach` to each side. */
+export const follow = (to: { yaw: number; pitch: number }, pose: { head: number; chin: number }, reach = { left: 14, right: 14 }) =>
+  ({ turn: clamp((to.yaw - pose.head) * 0.35, -reach.left, reach.right), nod: clamp((to.pitch - pose.chin) * 0.35, -10, 8) });
 
 /**
  * Change a pose so that it looks along `gaze`. `mix` blends the eyes in; `k` fades

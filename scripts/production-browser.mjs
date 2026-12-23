@@ -1,4 +1,5 @@
 import { checkHero } from './hero-checks.mjs';
+import { checkClosing } from './closing-checks.mjs';
 import { checkFocus } from './focus-checks.mjs';
 import { checkHeaders } from './header-checks.mjs';
 import { checkLook } from './look-checks.mjs';
@@ -17,7 +18,7 @@ const result={timestamp:new Date().toISOString(),base,browsers:[]};
 // `firefox pages,headers`. What is not named runs in full. A named run writes its
 // own evidence file per engine, so that several can run at once.
 const engines={chromium,firefox,webkit};
-const partNames=['pages','hero','focus','headers','look','review','menu','playables'];
+const partNames=['pages','hero','closing','focus','headers','look','review','menu','playables'];
 const args=process.argv.slice(2).flatMap(arg=>arg.split(',')).filter(Boolean);
 for(const arg of args) assert.ok(Object.hasOwn(engines,arg)||partNames.includes(arg),`unknown argument ${arg}; engines are ${Object.keys(engines).join(', ')} and parts are ${partNames.join(', ')}`);
 const named=args.filter(arg=>Object.hasOwn(engines,arg));
@@ -395,6 +396,7 @@ for(const [name,engine] of Object.entries(engines).filter(([name])=>!named.lengt
     const run={
       pages,
       hero:()=>checkHero(browser,name,base,trackCspViolations),
+      closing:()=>checkClosing(browser,name,base,trackCspViolations),
       focus:()=>checkFocus(browser,name,base,trackCspViolations),
       headers:()=>checkHeaders(browser,base,trackCspViolations),
       look:()=>checkLook(browser,base,trackCspViolations),

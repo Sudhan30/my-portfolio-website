@@ -4,6 +4,7 @@ import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import Arrow from '../components/Arrow.astro';
 import Crew from '../components/Crew.astro';
+import ClosingCrew from '../components/ClosingCrew.astro';
 import RoomStage from '../components/RoomStage.astro';
 import StackStream from '../components/StackStream.astro';
 import gcp from '../assets/credentials/google-cloud.png';
@@ -17,7 +18,6 @@ import leadPicture from '../assets/list/lead.webp';
 import patient from '../assets/list/patient.webp';
 import housing from '../assets/list/housing.webp';
 import voice from '../assets/list/voice.webp';
-import closingPicture from '../assets/crew/closing.webp';
 import { site, operatingPrinciples, focusPillars, careerHorizon, credentialsList, recognition, publications } from '../content/site';
 import { entries, pages } from '../content/portfolio';
 import { focusObjects } from '../content/focus-objects';
@@ -199,7 +199,7 @@ const leadAlt = 'Three cards, Pricing, Demo and Order, trail loose strips that c
           <a class="text-link" href={site.blog}>Engineering Blog</a>
         </div>
       </div>
-      <Image src={closingPicture} alt="" widths={[480, 960]} sizes="480px" />
+      <ClosingCrew />
     </div>
   </section>
 </Base>

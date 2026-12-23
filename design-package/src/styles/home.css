@@ -115,7 +115,11 @@
 .closing-words { position: relative; z-index: 1; }
 .home .closing h2 { max-width: 20ch; }
 .closing-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
-.closing img { flex: none; width: 480px; max-width: none; height: 360px; margin-right: -71px; object-fit: contain; pointer-events: none; }
+/* The picture, and the live crew over it: neither takes the pointer. */
+.closing-crew { position: relative; flex: none; width: 480px; height: 360px; margin-right: -71px; pointer-events: none; }
+.closing-crew img, .closing-crew canvas { position: absolute; inset: 0; width: 100%; max-width: none; height: 100%; }
+.closing-crew img { object-fit: contain; }
+.closing-crew.is-live img { opacity: 0; }
 
 /* Footer */
 .home .site-footer { margin-top: 0; border-top: 0; }
@@ -125,7 +129,7 @@
 @media (max-width: 1100px) {
   .room-stage { height: 260px; }
   .closing-inner { height: 320px; }
-  .closing img { width: 427px; height: 320px; margin-right: -63px; }
+  .closing-crew { width: 427px; height: 320px; margin-right: -63px; }
   .home .site-footer { flex-direction: row; flex-wrap: wrap; gap: 4px 12px; padding-block: 24px; }
   .home .site-footer p { order: 0; width: auto; margin-left: auto; }
   .home .site-footer-links { order: 2; flex: 0 0 100%; margin-top: 4px; }
@@ -204,7 +208,7 @@
   .note + li { margin-top: 24px; }
 
   .closing-inner { flex-direction: column; align-items: flex-start; gap: 0; height: auto; padding-top: 40px; }
-  .closing img { align-self: flex-end; width: 286px; height: 214px; margin: -8px -42px 0 0; }
+  .closing-crew { align-self: flex-end; width: 286px; height: 214px; margin: -8px -42px 0 0; }
 }
 /* A band's edge to the content under it. */
 .home .building + .block { margin-top: var(--gap-band); }
