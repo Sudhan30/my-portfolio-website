@@ -210,6 +210,8 @@ export async function checkLook(browser, base, trackCspViolations) {
   // As the canvas moves from room to room, no room is ever blank.
   const run = await open(undefined, { viewport: { width: 1440, height: 1800 } });
   await run.stage('answer').evaluate((element) => scrollTo({ top: element.getBoundingClientRect().top + scrollY - 300, behavior: 'instant' }));
+  // Pictures still downloading are not a canvas moving.
+  await expect.poll(() => run.page.locator('[data-room] [data-stage] img').evaluateAll((all) => all.every((img) => img.complete))).toBe(true);
   await run.page.evaluate(() => {
     window.__blank = [];
     const look = () => {
