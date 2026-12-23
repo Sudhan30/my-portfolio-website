@@ -68,6 +68,9 @@
   /* The phone menu's shadow: navy, thinned. */
   --shadow-menu: 0 16px 32px rgba(24, 53, 92, 0.16);
 
+  /* The header, and what the hero leaves free above itself. */
+  --header-height: 77px;
+
   /* Hairlines */
   --border-subtle: rgba(15, 23, 42, 0.08);
   --border-strong: rgba(15, 23, 42, 0.16);
@@ -134,6 +137,10 @@
   :root { --size-lead: 28px; --line-lead: 30px; --size-lede: 16px; --line-lede: 25px; }
 }
 @media (max-width: 960px) {
+  :root {
+    --header-height: 56px;
+  }
+
   :root { --gap-section: 72px; --gap-band: 48px; --gap-head: 24px; }
 }
 @media (max-width: 740px) {

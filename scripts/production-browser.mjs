@@ -125,6 +125,28 @@ async function checkEdges(page, width) {
   assert.deepEqual(stray, [], `${width}px left edges`);
 }
 
+// On load only the header and the hero show, and on a wide window all of the
+// hero's words and its button do.
+async function checkFirstScreen(page) {
+  for (const [width, height] of [[1728, 873], [1440, 900], [1440, 789], [1366, 641], [1280, 593], [1180, 740], [1024, 768], [820, 1106], [768, 954], [430, 800], [390, 844], [360, 640]]) {
+    const size = `${width}x${height}`;
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+    const screen = await page.evaluate(() => {
+      const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+      return {
+        hero: box('#person').bottom,
+        header: box('.site-header').height,
+        token: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-height')),
+        words: ['.role', '.hero-links .button', '.hero-caption'].map((part) => [part, box(`#person ${part}`).top, box(`#person ${part}`).bottom]),
+      };
+    });
+    assert.ok(screen.hero >= height - 0.5, `${size}: the next section shows, the hero ends at ${screen.hero}`);
+    assert.equal(screen.header, screen.token, `${size}: the header is the height the hero leaves for it`);
+    if (width > 960) for (const [part, top, bottom] of screen.words) assert.ok(top >= 0 && bottom <= height, `${size}: ${part} from ${top} to ${bottom}`);
+  }
+}
+
 // The profile links stay in the header at every width, as marks up to 960.
 async function checkProfiles(page, width) {
   for (const name of ['LinkedIn', 'GitHub', 'Reddit']) {
@@ -294,9 +316,7 @@ for(const [name,engine] of Object.entries(engines).filter(([name])=>!named.lengt
       await p.setViewportSize({ width, height: 1000 });
       await checkEdges(p, width);
     }
-    await p.setViewportSize({ width: 1440, height: 900 });
-    const work = await p.getByRole('heading', { name: 'Selected work' }).boundingBox();
-    assert.ok(work.y >= 0 && work.y + work.height <= 900, 'Selected work starts on the first screen');
+    await checkFirstScreen(p);
     for (const width of [375, 360]) {
       await p.setViewportSize({ width, height: 664 });
       const [button, link] = await p.locator('.hero-links a').evaluateAll((links) => links.map((a) => {

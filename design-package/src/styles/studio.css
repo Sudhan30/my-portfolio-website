@@ -156,6 +156,7 @@
   }
 
   .site-header {
+    min-height: var(--header-height);
     padding-block: 20px;
     border-bottom: 1px solid var(--border-strong);
   }
@@ -584,7 +585,7 @@
         --target: clamp(28px, (100vw - 252px) / 3, 44px);
         grid-template-columns: minmax(0, 1fr) auto auto;
         grid-template-areas: 'name social button';
-        min-height: 56px;
+        min-height: var(--header-height);
         align-items: center;
       }
 
@@ -638,7 +639,7 @@
       /* In the page, directly under the header, so that it scrolls with it. */
       .site-header .site-nav[popover] {
         position: absolute;
-        inset: 56px 0 auto auto;
+        inset: var(--header-height) 0 auto auto;
         display: none;
         width: min(100%, 480px);
         height: auto;
