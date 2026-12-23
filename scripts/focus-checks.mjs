@@ -81,7 +81,7 @@ export async function checkFocus(browser, name, base, trackCspViolations) {
   };
 
   /** The hero shares the stage and names a chunk `scene` too, so only a page without any 3D can rule those out. */
-  const no3d = (run, why, also = ['scene', 'stage']) => {
+  const no3d = (run, why, also = ['scene', 'stage', 'room']) => {
     for (const chunk of [...also, ...ROOMS.map((object) => object.id)]) assert.equal(run.fetched(chunk), false, `${why}: ${chunk} is not downloaded`);
   };
   /** Every room shows its finished picture, named, with nothing to press. */
@@ -112,7 +112,7 @@ export async function checkFocus(browser, name, base, trackCspViolations) {
   // Far from the building, none of its code is fetched.
   const above = await open();
   await above.page.waitForTimeout(800);
-  no3d(above, 'before the building is near', []);
+  no3d(above, 'before the building is near', ['room']);
   await above.done();
 
   // Every waiting room shows its start.
@@ -168,6 +168,16 @@ export async function checkFocus(browser, name, base, trackCspViolations) {
   await tall.page.waitForTimeout(600);
   assert.equal(await tall.plays(0), 1);
   assert.equal(await tall.plays(3), 2);
+
+  // Words selected somewhere else do not swallow a click or a key.
+  await tall.room(1).locator('p').first().evaluate((words) => getSelection().selectAllChildren(words));
+  await tall.stage(3).click();
+  await tall.played(3, 3);
+  assert.ok((await tall.page.evaluate(() => getSelection().toString())).length > 4, 'the words are still selected');
+  await tall.button(4).focus();
+  await tall.page.keyboard.press('Enter');
+  await tall.played(4, 3);
+  await tall.page.evaluate(() => getSelection().removeAllRanges());
 
   // The button answers the keyboard, once for one press.
   await tall.button(5).focus();
@@ -233,6 +243,61 @@ export async function checkFocus(browser, name, base, trackCspViolations) {
   await expect(failed.button(2)).toBeHidden();
   await failed.done();
 
+  const all = [0, 1, 2, 3, 4, 5];
+  const chunkOf = (id) => new RegExp(`/_astro/${id}\\.[\\w-]+\\.js$`);
+  const order2 = async (run) => (await run.log()).filter(({ action }) => action === 'playing').map(({ room }) => room);
+
+  // Code a little late: the start stays, the room keeps its turn and plays when it arrives.
+  const slow = await open({ viewport: TALL }, undefined, (page) => page.route(chunkOf('answer'), async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  }));
+  await slow.show();
+  await slow.page.waitForTimeout(800);
+  assert.equal(await slow.picture(0), 'start');
+  assert.equal(await slow.stage(0).getAttribute('data-action'), 'rest');
+  for (const i of all) await slow.played(i, 1);
+  assert.deepEqual(await order2(slow), all);
+  await slow.done();
+
+  // Code very late: the others stop waiting for it, and it plays once it is there.
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const held = await open({ viewport: TALL }, undefined, (page) => page.route(chunkOf('stream'), async (route) => {
+    await gate;
+    await route.continue();
+  }));
+  await held.show();
+  await held.played(3, 1);
+  assert.equal(await held.plays(2), 0);
+  assert.equal(await held.picture(2), 'start');
+  release();
+  for (const i of all) await held.played(i, 1);
+  await held.done();
+
+  // Code that never arrives: the finished picture, nothing to press, and the rest play.
+  const hung = await open({ viewport: TALL }, undefined, (page) => page.route(chunkOf('stream'), () => {}));
+  await hung.show();
+  for (const i of [0, 1, 3, 4, 5]) await hung.played(i, 1);
+  await expect(hung.stage(2)).toHaveAttribute('data-action', 'done', { timeout: 20000 });
+  assert.equal(await hung.picture(2), 'done');
+  await expect(hung.button(2)).toBeHidden();
+  await hung.done();
+
+  // The context lost while a room plays: every room shows its finished picture.
+  const lost = await open({ viewport: TALL });
+  await lost.show();
+  await expect(lost.stage(1)).toHaveAttribute('data-action', 'playing', { timeout: 60000 });
+  await lost.page.locator('[data-room] [data-live] canvas:last-child').evaluate((canvas) => canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+  await expect(lost.page.locator('[data-room] canvas')).toHaveCount(0);
+  await lost.page.waitForTimeout(1000);
+  for (const i of all) {
+    assert.equal(await lost.stage(i).getAttribute('data-action'), 'done');
+    assert.equal(await lost.picture(i), 'done', `room ${i}`);
+    await expect(lost.button(i)).toBeHidden();
+  }
+  await lost.done();
+
   const small = await open({ viewport: { width: 320, height: 700 }, hasTouch: true });
   for (let i = 0; i < 6; i++) {
     await small.reach(i);
@@ -242,5 +307,5 @@ export async function checkFocus(browser, name, base, trackCspViolations) {
     assert.equal(await small.stage(i).evaluate((el) => getComputedStyle(el).touchAction), 'pan-y pinch-zoom');
   }
   await small.done();
-  return 'focus rooms: order, click and keyboard, fold, fast scroll, one context, idle, fallbacks, print, lost context, 320px and axe';
+  return 'focus rooms: order, click and keyboard, selection, fold, fast scroll, late and missing code, one context, idle, fallbacks, print, lost context, 320px and axe';
 }

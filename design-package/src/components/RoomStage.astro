@@ -89,12 +89,14 @@ const { alt, caption } = focusObjects[index]!;
 
   /** How far ahead of the reader a room's code is fetched. */
   const NEAR = '600px';
+  /** An object that has not arrived by now is not coming. */
+  const GIVE_UP = 10_000;
 
   function run(articles: HTMLElement[]) {
     const hosts = articles.map((article) => article.querySelector<HTMLElement>('[data-stage]')!);
     const buttons = hosts.map((host) => host.querySelector<HTMLButtonElement>('[data-play]')!);
     const results = articles.map((article) => article.querySelector<HTMLElement>('[data-result]')!);
-    const live: (Awaited<ReturnType<typeof import('../scripts/focus/scene')['createRoom']>> | null)[] = articles.map(() => null);
+    const live: (Awaited<ReturnType<typeof import('../scripts/focus/room')['createRoom']>> | null)[] = articles.map(() => null);
     const loading = new Set<number>();
     let lost = false;
 
@@ -127,8 +129,14 @@ const { alt, caption } = focusObjects[index]!;
     async function load(i: number) {
       if (lost || live[i] || loading.has(i)) return;
       loading.add(i);
+      // A download can stall without ever failing.
+      let late = false;
+      const limit = setTimeout(() => {
+        late = true;
+        withdraw(i);
+      }, GIVE_UP);
       try {
-        const { createRoom } = await import('../scripts/focus/scene');
+        const { createRoom } = await import('../scripts/focus/room');
         const room = await createRoom(hosts[i]!, articles[i]!.dataset.room as ObjectId, {
           finished(chosen) {
             conductor.finished(i);
@@ -140,13 +148,15 @@ const { alt, caption } = focusObjects[index]!;
             articles.forEach((_, n) => withdraw(n));
           },
         });
-        if (lost) room.dispose();
+        if (lost || late) room.dispose();
         else {
           live[i] = room;
           conductor.ready(i);
         }
       } catch {
         withdraw(i);
+      } finally {
+        clearTimeout(limit);
       }
     }
 
@@ -169,8 +179,11 @@ const { alt, caption } = focusObjects[index]!;
         const target = event.target as Element;
         if (!buttons[i]!.hidden && !target.closest('a')) {
           const pressed = target === buttons[i];
-          // Selecting words to copy is not a click, and neither is turning the object.
-          if (!pressed && (getSelection()?.toString() || Math.hypot(event.clientX - down.x, event.clientY - down.y) > 6)) return;
+          // Selecting this room's words is not a click, and neither is turning the object.
+          // Words selected elsewhere on the page say nothing about this one.
+          const selection = getSelection();
+          const selecting = !!selection && !selection.isCollapsed && selection.containsNode(article, true);
+          if (!pressed && (selecting || Math.hypot(event.clientX - down.x, event.clientY - down.y) > 6)) return;
           conductor.choose(i);
           void load(i);
         }

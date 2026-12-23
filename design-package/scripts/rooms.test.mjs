@@ -1,29 +1,33 @@
 // The conductor's rules: what plays, in which order, and what is dropped.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { conduct, BEAT } from '../src/scripts/focus/rooms.ts';
+import { conduct, BEAT, PATIENCE } from '../src/scripts/focus/rooms.ts';
 
 /** Six rooms with their objects here, and a clock that moves only when told. */
 function stage({ ready = true } = {}) {
   const log = [];
   let pending = [];
   const wait = (ms, run) => {
-    assert.equal(ms, BEAT);
-    const timer = { run };
+    assert.ok(ms === BEAT || ms === PATIENCE);
+    const timer = { run, ms };
     pending.push(timer);
     return () => { pending = pending.filter((other) => other !== timer); };
   };
   const note = (what) => (room, chosen) => log.push(chosen ? `${what} ${room} chosen` : `${what} ${room}`);
   const rooms = conduct(6, { play: note('play'), end: note('end'), fold: note('fold'), attend: note('attend') }, wait);
   if (ready) for (let i = 0; i < 6; i++) rooms.ready(i);
-  const tick = () => {
-    const due = pending;
-    pending = [];
+  const run = (ms) => {
+    const due = pending.filter((timer) => timer.ms === ms);
+    pending = pending.filter((timer) => timer.ms !== ms);
     for (const timer of due) timer.run();
   };
+  /** A beat goes by. */
+  const tick = () => run(BEAT);
+  /** A due room that is still loading has been waited for long enough. */
+  const tire = () => run(PATIENCE);
   /** What has happened since last asked. */
   const took = () => log.splice(0);
-  return { rooms, tick, took, waiting: () => pending.length };
+  return { rooms, tick, tire, took, waiting: () => pending.length };
 }
 
 test('a room is due at 60 percent and not before', () => {
@@ -166,4 +170,53 @@ test('a failed room is left out for good', () => {
   rooms.choose(0);
   rooms.seen(0, 0);
   assert.deepEqual(took(), []);
+});
+
+test('a room that is late is overtaken, and plays when it arrives if still due', () => {
+  const { rooms, tick, tire, took } = stage({ ready: false });
+  rooms.ready(1);
+  rooms.ready(2);
+  rooms.seen(0, 1);
+  rooms.seen(1, 1);
+  rooms.seen(2, 1);
+  tick();
+  assert.deepEqual(took(), []);
+  tire();
+  tick();
+  assert.deepEqual(took(), ['play 1']);
+  rooms.ready(0);
+  assert.deepEqual(took(), [], 'it does not cut in');
+  rooms.finished(1);
+  tick();
+  assert.deepEqual(took(), ['play 0'], 'reading order again');
+});
+
+test('a late room that has left the screen is waited for afresh', () => {
+  const { rooms, tick, tire, took } = stage({ ready: false });
+  rooms.ready(1);
+  rooms.seen(0, 1);
+  tire();
+  rooms.seen(0, 0);
+  rooms.seen(0, 1);
+  rooms.seen(1, 1);
+  tick();
+  assert.deepEqual(took(), []);
+  tire();
+  tick();
+  assert.deepEqual(took(), ['play 1']);
+});
+
+test('a clicked room that never arrives does not hold up the others for good', () => {
+  const { rooms, tick, tire, took } = stage({ ready: false });
+  rooms.ready(1);
+  rooms.seen(0, 0.3);
+  rooms.choose(0);
+  rooms.seen(1, 1);
+  tick();
+  assert.deepEqual(took(), []);
+  tire();
+  tick();
+  assert.deepEqual(took(), ['play 1']);
+  rooms.ready(0);
+  assert.deepEqual(took(), ['end 1', 'play 0 chosen']);
 });
