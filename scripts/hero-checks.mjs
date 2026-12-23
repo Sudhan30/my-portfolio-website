@@ -1,6 +1,7 @@
 // The 3D hero: it plays once by itself, answers a press, the keyboard and a
 // drag, rests without drawing, and leaves its still wherever it cannot run.
 import assert from 'node:assert/strict';
+import { screenshot } from './screenshot.mjs';
 import { expect } from '../design-package/node_modules/@playwright/test/index.mjs';
 
 /**
@@ -136,19 +137,19 @@ export async function checkHero(browser, name, base, trackCspViolations) {
     await run.page.waitForTimeout(150);
     await expect(run.stage).toHaveAttribute('data-idle', 'true', { timeout: 60000 });
   };
-  const resting = await first.stage.screenshot();
+  const resting = await screenshot(first.stage);
   const area = await first.stage.boundingBox();
   const gazed = [];
   for (const x of [area.x + 40, area.x + area.width - 40]) {
     await first.page.mouse.move(x, area.y + area.height * 0.3);
     await settled(first);
-    gazed.push(await read(eyes, await first.stage.screenshot()));
+    gazed.push(await read(eyes, await screenshot(first.stage)));
   }
   for (const { count } of gazed) assert.equal(count, 6, 'all six eyes are in view');
   gazed[0].heads.forEach((head, i) => assert.ok(gazed[1].heads[i].x - head.x >= 5, `head ${i}: eyes moved ${(gazed[1].heads[i].x - head.x).toFixed(1)} px`));
   await first.page.mouse.move(0, 0);
   await settled(first);
-  const { changed } = await read(eyes, await first.stage.screenshot(), resting);
+  const { changed } = await read(eyes, await screenshot(first.stage), resting);
   assert.ok(changed < 200, `${changed} pixels differ from the resting picture`);
   await eyes.close();
   await away(first.page);
