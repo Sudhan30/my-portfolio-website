@@ -159,6 +159,8 @@ export function agent(kind: Kind): Agent {
     handle = rod(0.15, 1.55, NAVY, group);
   }
   const { head, eyes } = makeHead(turn);
+  // The finder's head sits on its stem, behind the tray.
+  if (kind === 'finder') head.position.z = -0.34;
   lean.position.y = PIVOT[kind];
   turn.position.y = -PIVOT[kind];
 
