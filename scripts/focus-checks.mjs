@@ -80,8 +80,9 @@ export async function checkFocus(browser, name, base, trackCspViolations) {
     return { page, room, stage, button, result, plays, played, show, top, reach, picture, fetched, log, live, done };
   };
 
-  const no3d = (run, why) => {
-    for (const chunk of ['scene', ...focusObjects.map((object) => object.id)]) assert.equal(run.fetched(chunk), false, `${why}: ${chunk} is not downloaded`);
+  /** The hero shares the stage and names a chunk `scene` too, so only a page without any 3D can rule those out. */
+  const no3d = (run, why, also = ['scene', 'stage']) => {
+    for (const chunk of [...also, ...ROOMS.map((object) => object.id)]) assert.equal(run.fetched(chunk), false, `${why}: ${chunk} is not downloaded`);
   };
   /** Every room shows its finished picture, named, with nothing to press. */
   const finished = async (run, scripted = true) => {
@@ -111,7 +112,7 @@ export async function checkFocus(browser, name, base, trackCspViolations) {
   // Far from the building, none of its code is fetched.
   const above = await open();
   await above.page.waitForTimeout(800);
-  no3d(above, 'before the building is near');
+  no3d(above, 'before the building is near', []);
   await above.done();
 
   // Every waiting room shows its start.

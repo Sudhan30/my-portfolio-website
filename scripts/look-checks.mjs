@@ -26,8 +26,9 @@ const slowDevice = () => {
 const firstFrame = () => {
   const real = requestAnimationFrame.bind(window);
   window.__held = [];
+  window.__hold = true;
   window.requestAnimationFrame = (callback) => real((now) => {
-    if (document.querySelector('[data-room] .is-drawn[data-action="playing"]')) window.__held.push(callback);
+    if (window.__hold && document.querySelector('[data-room] .is-drawn[data-action="playing"]')) window.__held.push(callback);
     else callback(now);
   });
 };
@@ -145,6 +146,8 @@ export async function checkLook(browser, base, trackCspViolations) {
     for (const id of IDS) {
       await jump.reach(id);
       await expect.poll(() => jump.stage(id).locator('img.start').evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+      // A reader's pause: the observers have to have seen the scroll.
+      await jump.page.waitForTimeout(500);
       // Chosen, so that reading order does not matter, and held on its first frame.
       await jump.page.locator(`[data-room="${id}"]`).evaluate((article) => article.click());
       await expect(jump.stage(id)).toHaveClass(/is-drawn/, { timeout: 60000 });
@@ -165,10 +168,12 @@ export async function checkLook(browser, base, trackCspViolations) {
       assert.ok(differs < 0.04, `${id} at ${width}: ${(differs * 100).toFixed(1)}% of the picture changes`);
       // Let it run on and leave the screen, so that the next one is alone.
       await jump.page.evaluate(() => {
+        window.__hold = false;
         for (const callback of window.__held.splice(0)) requestAnimationFrame(callback);
         scrollTo({ top: 0, behavior: 'instant' });
       });
       await expect(jump.stage(id)).toHaveAttribute('data-action', 'rest');
+      await jump.page.evaluate(() => { window.__hold = true; });
     }
     await jump.done();
   }
