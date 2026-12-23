@@ -10,7 +10,7 @@
     grid-template-areas: 'head head' 'stage notes' 'caption caption';
     gap: 24px;
     padding: clamp(18px, 3vw, 40px);
-    background: #edf3fc;
+    background: var(--pale);
     border-radius: 20px;
   }
 
@@ -75,7 +75,7 @@
   .surface-agents .play-stage {
     padding: clamp(8px, 1.5vw, 24px);
     border-radius: 18px;
-    background: #edf3fc;
+    background: var(--pale);
     border: 1px solid var(--story-border);
   }
   .surface-agents .play-head { flex-wrap: wrap; gap: 8px; }
