@@ -22,7 +22,7 @@ for(const path of files.filter(path=>path.endsWith('.html'))) {
     assert.ok(!html.includes('story-metrics'), path);
   }
   assert.match(html,/rel="canonical" href="https:\/\/sudharsana\.dev\//);
-  for(const name of ['property="og:image"','name="twitter:image"'])assert.ok(html.includes(`${name} content="https://sudharsana.dev/social-cards.png"`),path);
+  for(const name of ['property="og:image"','name="twitter:image"'])assert.ok(html.includes(`${name} content="https://sudharsana.dev/social-crew.png"`),path);
   for(const name of ['property="og:image:alt"','name="twitter:image:alt"'])assert.match(html,new RegExp(`${name} content="[^"]+"`),path);
   if(path!=='404.html')assert.match(html,/name="robots" content="index, follow"/);
   for(const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
@@ -47,9 +47,9 @@ const shared=[];for(const path of scripts)if((await readFile('build/'+path,'utf8
 assert.equal(shared.length,1,'one three.js chunk');
 assert.ok(gzipSync(await readFile('build/'+shared[0])).length<=160000);
 const objects=scripts.filter(path=>/^_astro\/(answer|stream|signals|records|path|phone|tower|notebook|bench)\.[\w-]+\.js$/.test(path));
-assert.equal(objects.length,15,'one chunk per paper object, and a spare for each focus object');
+assert.equal(objects.length,9,'one chunk per paper object, and no spares');
 for(const path of objects)assert.ok(gzipSync(await readFile('build/'+path)).length<=12000,path);
-const lazy=[...shared,...objects,...scripts.filter(path=>/^_astro\/(scene|board|mount|model|pointer)\.[\w-]+\.js$/.test(path))];
+const lazy=[...shared,...objects,...scripts.filter(path=>/^_astro\/(scene|rooms|mount|model|pointer)\.[\w-]+\.js$/.test(path))];
 for(const path of files.filter(path=>path.endsWith('.html'))) {
   const html=await readFile('build/'+path,'utf8');
   for(const chunk of lazy)assert.ok(!html.includes(chunk),`${path}: ${chunk}`);
@@ -82,13 +82,16 @@ for(const path of files.filter(path=>path.endsWith('.html'))) {
     assert.ok(page.includes(`id="${fragment}"`),`${path}: ${target}#${fragment}`);
   }
 }
-// The versioned share image, and the old address serving the same picture.
+// The versioned share image, and the old addresses serving the same picture.
 const social=await readFile('build/social-cards.png');assert.equal(social.subarray(1,4).toString(),'PNG');
 assert.equal(social.readUInt32BE(16),1200);assert.equal(social.readUInt32BE(20),630);
-assert.ok(social.length<=300*1024);assert.ok(social.equals(await readFile('build/social.png')));
+assert.ok(social.length<=300*1024);
+for(const name of ['social.png','social-crew.png'])assert.ok(social.equals(await readFile('build/'+name)),name);
 assert.equal(files.filter(path=>path.endsWith('.html')).length,12);
 assert.equal(sitemap.match(/<loc>/g).length,11);assert.equal(sitemap.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g).length,11);
-assert.equal((await readFile('build/index.html','utf8')).match(/data-focus-panel=/g)?.length,6);
+const home=await readFile('build/index.html','utf8');
+assert.equal(home.match(/data-room=/g)?.length,6,'six rooms');
+assert.ok(home.includes('Three paper agents on a data platform check one answer.'),'share description');
 assert.deepEqual(config.hosting.redirects,[{source:'/work/text-to-sql',destination:'/work/ai-chat/',type:301},{source:'/work/text-to-sql/',destination:'/work/ai-chat/',type:301}]);
 for(const line of (await readFile('release-artifact/files.sha256','utf8')).trim().split('\n')) {
   const [hash,path]=line.split('  ');assert.equal(createHash('sha256').update(await readFile(path)).digest('hex'),hash);

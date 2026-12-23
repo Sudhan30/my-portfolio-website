@@ -1,4 +1,7 @@
 ---
+import LinkedInMark from '../assets/icons/linkedin.svg';
+import GitHubMark from '../assets/icons/github.svg';
+import RedditMark from '../assets/icons/reddit.svg';
 import '../styles/tokens.css';
 import '../styles/studio.css';
 import '../styles/play.css';
@@ -21,8 +24,8 @@ const {
 } = Astro.props;
 
 const production = process.env.SITE_BUILD_MODE === 'production';
-// What public/social-cards.png shows.
-const shareAlt = 'Sudharsana Rajasekaran: I build data platforms and the AI systems that run on top of them. Paper record cards are matched into one customer and become an answer.';
+// What public/social-crew.png shows.
+const shareAlt = 'Sudharsana Rajasekaran: I build data platforms and the AI systems that run on top of them. Three paper agents on a data platform check one answer.';
 const canonical = new URL(Astro.url.pathname, 'https://sudharsana.dev').href;
 const personId = 'https://sudharsana.dev/#person';
 const pathname = Astro.url.pathname;
@@ -66,6 +69,7 @@ const structuredData = {
     subjectOf,
   },
 };
+const home = Astro.url.pathname === '/';
 ---
 <!doctype html>
 <html lang="en">
@@ -79,7 +83,7 @@ const structuredData = {
         ? 'index, follow'
         : 'noindex, nofollow'}
     />
-    <meta name="theme-color" content="#fbfbfd" />
+    <meta name="theme-color" content={home ? '#edf3fc' : '#fbfbfd'} />
     <title>{title}</title>
     {production && (
       <>
@@ -89,14 +93,14 @@ const structuredData = {
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
         <meta property="og:url" content={canonical} />
-        <meta property="og:image" content="https://sudharsana.dev/social-cards.png" />
+        <meta property="og:image" content="https://sudharsana.dev/social-crew.png" />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta property="og:image:alt" content={shareAlt} />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={title} />
         <meta name="twitter:description" content={description} />
-        <meta name="twitter:image" content="https://sudharsana.dev/social-cards.png" />
+        <meta name="twitter:image" content="https://sudharsana.dev/social-crew.png" />
         <meta name="twitter:image:alt" content={shareAlt} />
         <script
           type="application/ld+json"
@@ -109,7 +113,7 @@ const structuredData = {
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <slot name="head" />
   </head>
-  <body>
+  <body class={home ? 'home' : undefined}>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header wrap">
       <div class="site-header-inner">
@@ -120,9 +124,9 @@ const structuredData = {
           {primary.map(({ href, label, current }) => <a href={href} aria-current={current}>{label}</a>)}
         </nav>
         <nav class="site-social" aria-label="Social profiles">
-          <a href={site.linkedin} rel="me">LinkedIn</a>
-          <a href={site.github} rel="me">GitHub</a>
-          <a href={site.reddit} rel="me">Reddit</a>
+          <a href={site.linkedin} rel="me"><LinkedInMark aria-hidden="true" /><span>LinkedIn</span></a>
+          <a href={site.github} rel="me"><GitHubMark aria-hidden="true" /><span>GitHub</span></a>
+          <a href={site.reddit} rel="me"><RedditMark aria-hidden="true" /><span>Reddit</span></a>
         </nav>
       </div>
     </header>
