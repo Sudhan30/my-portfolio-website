@@ -190,3 +190,9 @@
 .home .building + .block { margin-top: var(--gap-band); }
 .home #stack h2 { margin: 0; }
 .home #stack .stack-heading p { font-size: var(--size-intro); line-height: var(--line-intro); }
+
+/* Narrow phones: the button and the link stay on one line down to 360. */
+@media (max-width: 389px) {
+  .hero-links { column-gap: 12px; }
+  .home .hero-links .button { padding-inline: 16px; }
+}
