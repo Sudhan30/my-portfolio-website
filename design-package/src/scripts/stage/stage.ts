@@ -35,12 +35,21 @@ export interface StageOptions {
   lost(): void;
   /** The first live frame is on screen. */
   shown(): void;
+  /** Where the camera looks from, in radians. */
+  view?: { azimuth: number; elevation: number };
+  /** The soft shadow on the table, a tight one close to its object, or none. */
+  shadow?: 'table' | 'close' | 'none';
+  /** A manual stage never takes the canvas by itself: see `take` and `give`. */
+  claim?: 'auto' | 'manual';
+  /** A sideways drag turns up to `limit` radians and returns in `back` seconds. */
+  swing?: { limit: number; back: number };
 }
 
 interface Member {
   host: HTMLElement;
   ratio: number;
   enabled: boolean;
+  manual: boolean;
   take(): void;
   release(): void;
   lost(): void;
@@ -78,7 +87,10 @@ function share() {
 
 /** Give the canvas to the stage that is being looked at. */
 function elect() {
-  const seen = [...members].filter((member) => member.enabled && member.ratio >= 0.15);
+  const seen = [...members].filter((member) => member.enabled && !member.manual && member.ratio >= 0.15);
+  // A stage that was handed the canvas keeps it while it can be seen, unless
+  // the visitor turns to another.
+  if (owner?.manual && owner.ratio >= 0.15 && !(preferred && seen.includes(preferred))) return;
   let next = seen.sort((a, b) => b.ratio - a.ratio)[0] ?? null;
   if (preferred && seen.includes(preferred)) next = preferred;
   else if (owner && seen.includes(owner) && next!.ratio < owner.ratio + 0.25) next = owner;
@@ -89,7 +101,9 @@ function elect() {
 }
 
 export function createStage(options: StageOptions) {
-  const { host } = options;
+  const { host, swing } = options;
+  const rest = options.view ?? VIEW;
+  const manual = options.claim === 'manual';
   const renderer = share();
   const canvas = renderer.domElement;
 
@@ -111,13 +125,14 @@ export function createStage(options: StageOptions) {
   fill.position.set(6, 5, 9);
   scene.add(fill);
 
-  const contact = createTableShadow(renderer, scene, key.position);
+  const kind = options.shadow ?? 'table';
+  const contact = kind === 'none' ? noShadow() : createTableShadow(renderer, scene, key.position, kind);
 
   const view = { x: 0, y: 1, z: 0, distance: 24 };
   let goal: Framing = { ...view };
   const aim = new Vector3();
   let yaw = 0, pitch = 0, spinY = 0, spinX = 0, wantY = 0, wantX = 0;
-  let dragging: { x: number; y: number; far: number; id: number } | null = null;
+  let dragging: { x: number; y: number; from: number; turning: boolean; far: number; id: number } | null = null;
   let frame = 0, last = 0, disposed = false, stale = true, fresh = true;
   let ghost: HTMLCanvasElement | null = null;
   let average = 16, timed = 0, spentTotal = 0, fast = 0, probing = 0;
@@ -217,7 +232,9 @@ export function createStage(options: StageOptions) {
     // Animation keeps to the clock: a slow device drops frames, it does not slow down.
     const dt = last ? Math.min(0.25, spent / 1000) : 1 / 60;
     last = now;
-    if (!dragging) {
+    if (swing) {
+      if (!dragging) wantY = 0;
+    } else if (!dragging) {
       // Inertia after a drag, held inside the limits so it never shows a bad angle.
       wantY = clamp(wantY + spinY * dt, YAW);
       wantX = clamp(wantX + spinX * dt, PITCH);
@@ -225,7 +242,8 @@ export function createStage(options: StageOptions) {
       spinY *= decay;
       spinX *= decay;
     }
-    const ease = options.still ? 1 : 1 - Math.exp(-14 * dt);
+    // A swing is home, to within a hundredth, after `back` seconds.
+    const ease = options.still ? 1 : 1 - Math.exp((swing && !dragging ? -4.6 / swing.back : -14) * dt);
     yaw += (wantY - yaw) * ease;
     pitch += (wantX - pitch) * ease;
     let framing = 0;
@@ -236,7 +254,7 @@ export function createStage(options: StageOptions) {
     }
     const moving = options.update(performance.now() / 1000, dt);
     // Dragging walks the camera round the table.
-    const azimuth = VIEW.azimuth - yaw, elevation = VIEW.elevation + pitch;
+    const azimuth = rest.azimuth - yaw, elevation = rest.elevation + pitch;
     camera.position.set(
       view.x + Math.sin(azimuth) * Math.cos(elevation) * view.distance,
       view.y + Math.sin(elevation) * view.distance,
@@ -272,6 +290,7 @@ export function createStage(options: StageOptions) {
     host,
     ratio: 0,
     enabled: true,
+    manual,
     take() {
       host.append(canvas);
       host.dataset.live = '';
@@ -331,7 +350,7 @@ export function createStage(options: StageOptions) {
   on('pointerdown', (event) => {
     claim();
     if (event.button) return;
-    dragging = { x: event.clientX, y: event.clientY, far: 0, id: event.pointerId };
+    dragging = { x: event.clientX, y: event.clientY, from: event.clientX, turning: !swing, far: 0, id: event.pointerId };
     spinY = spinX = 0;
     host.setPointerCapture(event.pointerId);
     host.dataset.dragging = '';
@@ -342,11 +361,15 @@ export function createStage(options: StageOptions) {
     if (dragging?.id === event.pointerId) {
       const dx = event.clientX - dragging.x, dy = event.clientY - dragging.y;
       const span = Math.max(1, host.clientWidth);
-      const turnY = (dx / span) * 2.2, turnX = event.pointerType === 'touch' ? 0 : (dy / span) * 1.2;
-      wantY = clamp(wantY + turnY, YAW);
-      wantX = clamp(wantX + turnX, PITCH);
+      const turnY = (dx / span) * 2.2, turnX = swing || event.pointerType === 'touch' ? 0 : (dy / span) * 1.2;
+      // A swinging stage leaves small movements to the press.
+      dragging.turning ||= Math.abs(event.clientX - dragging.from) >= 8;
+      if (dragging.turning) {
+        wantY = clamp(wantY + turnY, swing?.limit ?? YAW);
+        wantX = clamp(wantX + turnX, PITCH);
+      }
       const seconds = Math.max(0.008, (event.timeStamp - movedAt) / 1000);
-      if (!options.still) { spinY = clamp(turnY / seconds, 2); spinX = clamp(turnX / seconds, 1); }
+      if (!options.still && !swing) { spinY = clamp(turnY / seconds, 2); spinX = clamp(turnX / seconds, 1); }
       dragging.x = event.clientX;
       dragging.y = event.clientY;
       dragging.far += Math.abs(dx) + Math.abs(dy);
@@ -357,7 +380,7 @@ export function createStage(options: StageOptions) {
   });
   const release = (event: PointerEvent) => {
     if (dragging?.id !== event.pointerId) return;
-    if (event.type === 'pointerup' && dragging.far < 6) options.click(at(event));
+    if (event.type === 'pointerup' && (swing ? !dragging.turning : dragging.far < 6)) options.click(at(event));
     if (event.timeStamp - movedAt > 80) spinY = spinX = 0;
     dragging = null;
     delete host.dataset.dragging;
@@ -369,7 +392,7 @@ export function createStage(options: StageOptions) {
   on('keydown', (event) => {
     const step: Record<string, [number, number]> = { ArrowLeft: [-0.14, 0], ArrowRight: [0.14, 0], ArrowUp: [0, -0.07], ArrowDown: [0, 0.07] };
     const turn = step[event.key];
-    if (!turn || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (swing || !turn || event.altKey || event.ctrlKey || event.metaKey) return;
     event.preventDefault();
     wantY = clamp(wantY + turn[0], YAW);
     wantX = clamp(wantX + turn[1], PITCH);
@@ -419,20 +442,42 @@ export function createStage(options: StageOptions) {
     stale = true;
     invalidate();
   };
-  return { renderer, scene, camera, group, invalidate, seen, aimAt, snapshot, enable, dispose };
+  /** Hand this stage the canvas. */
+  function take() {
+    if (disposed || !member.enabled || owner === member) return;
+    preferred = null;
+    owner?.release();
+    owner = member;
+    member.take();
+  }
+  /** Give the canvas up; the last frame stays behind as a picture. */
+  function give() {
+    if (owner !== member) return;
+    member.release();
+    owner = null;
+    elect();
+  }
+
+  return { renderer, scene, camera, group, key, invalidate, seen, aimAt, snapshot, enable, take, give, dispose };
 }
 
 function forget(old: WebGLRenderer) {
   if (renderer === old) renderer = null;
 }
 
+function noShadow() {
+  return { seen: new Vector2(), render() {}, dispose() {} };
+}
+
 /**
  * The table's shadow. Seen from below, each card is flattened onto the table
  * along the key light, darker the closer it rests, then blurred so that no edge
- * is hard.
+ * is hard. A `close` shadow stays by its object.
  */
-function createTableShadow(renderer: WebGLRenderer, scene: Scene, light: Vector3) {
-  const size = 20;
+function createTableShadow(renderer: WebGLRenderer, scene: Scene, light: Vector3, kind: 'table' | 'close') {
+  const close = kind === 'close';
+  const size = close ? 10 : 20;
+  const lean = close ? 0.27 : 1;
   const targets = [new WebGLRenderTarget(256, 256), new WebGLRenderTarget(256, 256)] as const;
   const eye = new OrthographicCamera(-size / 2, size / 2, size / 2, -size / 2, 0, 1);
   eye.position.y = -0.5;
@@ -447,7 +492,7 @@ function createTableShadow(renderer: WebGLRenderer, scene: Scene, light: Vector3
     blendEquation: MaxEquation,
     blendSrc: OneFactor,
     blendDst: OneFactor,
-    uniforms: { slant: { value: [light.x / light.y, light.z / light.y] } },
+    uniforms: { slant: { value: [(light.x / light.y) * lean, (light.z / light.y) * lean] } },
     vertexShader: `
       uniform vec2 slant;
       varying float vNear;
@@ -491,14 +536,20 @@ function createTableShadow(renderer: WebGLRenderer, scene: Scene, light: Vector3
   const pad = new Scene();
   pad.add(quad);
   const material = new MeshBasicMaterial({ map: targets[0].texture, transparent: true, depthWrite: false, color: 0x1a2a4a, opacity: 0.45, side: 2 });
-  // The shadow dies away towards the edges, so the canvas never cuts it off: far
-  // out on the table, and again close to the sides of the picture.
+  // The shadow dies away far out on the table, so it is never cut off. The table
+  // shadow dies away close to the sides of the picture too.
   const seen = new Vector2();
+  const [from, to] = close ? ['4.0', '5.0'] : ['4.2', '7.0'];
+  const sides = close ? '' : `
+  vec2 inside = min(gl_FragCoord.xy, uSeen - gl_FragCoord.xy) / uSeen;
+  gl_FragColor.a *= smoothstep(0.004, 0.1, inside.x) * smoothstep(0.004, 0.1, inside.y);`;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uSeen = { value: seen };
     shader.vertexShader = `varying vec2 vTable;\n${shader.vertexShader}`.replace('#include <fog_vertex>', '#include <fog_vertex>\n  vTable = position.xy;');
-    shader.fragmentShader = `uniform vec2 uSeen;\nvarying vec2 vTable;\n${shader.fragmentShader}`.replace('#include <fog_fragment>', '#include <fog_fragment>\n  gl_FragColor.a *= 1.0 - smoothstep(4.2, 7.0, length(vTable));\n  vec2 inside = min(gl_FragCoord.xy, uSeen - gl_FragCoord.xy) / uSeen;\n  gl_FragColor.a *= smoothstep(0.004, 0.1, inside.x) * smoothstep(0.004, 0.1, inside.y);');
+    shader.fragmentShader = `uniform vec2 uSeen;\nvarying vec2 vTable;\n${shader.fragmentShader}`
+      .replace('#include <fog_fragment>', `#include <fog_fragment>\n  gl_FragColor.a *= 1.0 - smoothstep(${from}, ${to}, length(vTable));${sides}`);
   };
+  material.customProgramCacheKey = () => `shadow ${kind}`;
   const floor = new Mesh(new PlaneGeometry(size, size), material);
   floor.rotation.x = -Math.PI / 2;
   floor.scale.y = -1;
@@ -521,7 +572,7 @@ function createTableShadow(renderer: WebGLRenderer, scene: Scene, light: Vector3
       renderer.clear();
       renderer.render(scene, eye);
       scene.overrideMaterial = null;
-      for (const spread of [1.5, 0.8]) {
+      for (const spread of close ? [0.7, 0.35] : [1.5, 0.8]) {
         pass(0, 1, spread, 0);
         pass(1, 0, 0, spread);
       }
