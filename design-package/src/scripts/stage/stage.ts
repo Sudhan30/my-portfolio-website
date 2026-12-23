@@ -35,6 +35,8 @@ export interface StageOptions {
   lost(): void;
   /** The first live frame is on screen. */
   shown(): void;
+  /** The canvas is about to leave: the last chance to set what stays behind as a picture. */
+  parting?(): void;
   /** Where the camera looks from, in radians. */
   view?: { azimuth: number; elevation: number };
   /** The soft shadow on the table, a tight one close to its object, or none. */
@@ -321,6 +323,10 @@ export function createStage(options: StageOptions) {
       delete host.dataset.live;
       // Keep the last frame where it was, copied in the same task it is drawn.
       if (!fresh && member.enabled) {
+        if (options.parting) {
+          options.parting();
+          renderer.shadowMap.needsUpdate = true;
+        }
         draw();
         ghost ??= document.createElement('canvas');
         ghost.setAttribute('aria-hidden', 'true');
@@ -469,7 +475,7 @@ export function createStage(options: StageOptions) {
     elect();
   }
 
-  return { renderer, scene, camera, group, key, invalidate, seen, aimAt, snapshot, enable, take, give, dispose };
+  return { renderer, scene, camera, group, key, invalidate, seen, claim, aimAt, snapshot, enable, take, give, dispose };
 }
 
 function forget(old: WebGLRenderer) {
