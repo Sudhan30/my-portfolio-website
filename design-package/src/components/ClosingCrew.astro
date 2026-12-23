@@ -1,0 +1,27 @@
+---
+import { Image } from 'astro:assets';
+import picture from '../assets/crew/closing.webp';
+---
+<div class="closing-crew" data-closing-crew>
+  <Image src={picture} alt="" widths={[480, 960]} sizes="480px" />
+</div>
+
+<script>
+  import { capable, whenNear } from '../scripts/stage/capable';
+  const host = document.querySelector<HTMLElement>('[data-closing-crew]');
+  // Only where there is a mouse to watch. Anywhere else the picture stays, and
+  // the 3D code is never downloaded.
+  if (host && matchMedia('(any-hover: hover)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches && capable()) {
+    // Kept from the start: a mouse may already rest where the band scrolls to.
+    const mouse = { at: null as { x: number; y: number } | null, moved: () => {} };
+    const keep = (event: PointerEvent) => {
+      if (event.pointerType === 'touch') return;
+      // Out of the window altogether, there is nowhere to look.
+      mouse.at = event.type === 'pointerout' && !event.relatedTarget ? null : { x: event.clientX, y: event.clientY };
+      mouse.moved();
+    };
+    for (const type of ['pointermove', 'pointerover', 'pointerout'] as const) addEventListener(type, keep, { passive: true });
+    // Any failure leaves the picture in place.
+    whenNear(host, () => import('../scripts/crew/closing').then(({ mount }) => mount(host, mouse)).catch(() => { host.dataset.failed = ''; }));
+  }
+</script>

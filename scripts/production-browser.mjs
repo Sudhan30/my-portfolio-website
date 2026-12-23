@@ -1,4 +1,5 @@
 import { checkHero } from './hero-checks.mjs';
+import { checkClosing } from './closing-checks.mjs';
 import { checkFocus } from './focus-checks.mjs';
 import { checkHeaders } from './header-checks.mjs';
 import { checkLook } from './look-checks.mjs';
@@ -381,6 +382,7 @@ for(const [name,engine] of Object.entries(engines).filter(([name])=>!named.lengt
     item.checks.push('no-JavaScript navigation, pictures and readable rooms at every width');
     await plain.close();
     item.checks.push(await checkHero(browser,name,base,trackCspViolations));
+    item.checks.push(await checkClosing(browser,name,base,trackCspViolations));
     item.checks.push(await checkFocus(browser,name,base,trackCspViolations));
     item.checks.push(await checkHeaders(browser,base,trackCspViolations));
     item.checks.push(await checkLook(browser,base,trackCspViolations));

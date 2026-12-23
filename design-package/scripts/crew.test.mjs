@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { PerspectiveCamera, Raycaster, ShaderMaterial, Line3, Vector2, Vector3 } from 'three';
 import { BEAT, DURATION, pose } from '../src/scripts/crew/argument.ts';
 import { follow, KINDS, look, READER, sight } from '../src/scripts/crew/gaze.ts';
-import { aim, CAMERA, crewSet, FOV, HERO_VIEW, PLATFORM } from '../src/scripts/crew/set.ts';
+import { aim, CAMERA, CLOSING_REACH, closingPose, crewSet, FOV, HERO_VIEW, PLATFORM } from '../src/scripts/crew/set.ts';
 
 const frames = Array.from({ length: Math.round(DURATION * 120) + 1 }, (_, i) => Math.min(DURATION, i / 120));
 const crew = crewSet();
@@ -311,6 +311,31 @@ test('wherever the pointer is, no head cuts into another and nothing leaves the 
         for (const [a, b] of [['finder head', 'writer head'], ['writer head', 'checker head'], ['finder head', 'checker head']]) assert.ok(!cut(a, b), `${where}: ${a} cuts ${b}`);
         const [left, top, right, bottom] = box(KINDS.map((kind) => named(`${kind} head`)).flatMap(solid), size, view);
         assert.ok(left >= 0 && top >= 0 && right <= CAMERA[size].width && bottom <= CAMERA[size].height, `${where}: ${[left, top, right, bottom].map(Math.round)}`);
+      }
+    }
+  }
+});
+
+test('in the band, wherever the mouse is, no head cuts into another and every eye is in view', () => {
+  const view = camera('closing'), ray = new Raycaster();
+  for (const x of [-6, -3, -1.2, 0, 1.2, 3]) {
+    for (const y of [-1, 0, 1]) {
+      const at = closingPose();
+      crew.set(at);
+      crew.group.updateMatrixWorld(true);
+      for (const kind of KINDS) {
+        const to = sight({ x, y }, named(`${kind} head`).getWorldPosition(new Vector3()).project(view));
+        look(at[kind], { ...to, ...follow(to, at[kind], CLOSING_REACH) }, 1);
+      }
+      crew.set(at);
+      crew.group.updateMatrixWorld(true);
+      assert.ok(!cut('finder head', 'writer head') && !cut('writer head', 'checker head'), `${x},${y}: heads cut`);
+      const eyes = KINDS.flatMap((kind) => solid(named(`${kind} head`)).filter((mesh) => mesh.name === 'eye'));
+      const all = solid(crew.group);
+      for (const eye of eyes) {
+        const spot = new Vector3(0, 0, 0.02).applyMatrix4(eye.matrixWorld).project(view);
+        ray.setFromCamera(new Vector2(spot.x, spot.y), view);
+        assert.equal(ray.intersectObjects(all, false)[0]?.object, eye, `${x},${y}: an eye of the ${eye.parent.name} is hidden`);
       }
     }
   }
