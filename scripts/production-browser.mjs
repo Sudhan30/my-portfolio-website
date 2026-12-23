@@ -186,8 +186,9 @@ async function checkStillPage(page, moves) {
     .filter((animation) => animation.transitionProperty && animation.playState === 'running').length)).toBe(0);
   const state = await page.evaluate(() => {
     // The stack pause control is a transparent native checkbox laid over its visible label.
+    // A live stage, and the closing band's, hides its still under the canvas.
     const faded = [...document.querySelectorAll('body, body *')]
-      .filter((el) => !el.matches('#stack .toggle input, [data-crew] [data-stage] *, [data-room] [data-stage] *, [data-crew] [data-play], [data-room] [data-play]') && Number(getComputedStyle(el).opacity) < 1)
+      .filter((el) => !el.matches('#stack .toggle input, [data-crew] [data-stage] *, [data-room] [data-stage] *, [data-crew] [data-play], [data-room] [data-play], [data-closing-crew].is-live img') && Number(getComputedStyle(el).opacity) < 1)
       .map((el) => `${el.tagName.toLowerCase()}.${el.getAttribute('class') ?? ''}`);
     const moving = document.getAnimations()
       // The stages move by their own rules.
