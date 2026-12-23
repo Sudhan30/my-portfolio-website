@@ -4,11 +4,12 @@ import '@fontsource/geist/latin-500.css';
 import '@fontsource/geist/latin-600.css';
 import { CanvasTexture, Mesh, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace, TorusGeometry, CylinderGeometry, Group } from 'three';
 import { build, framing } from '../../src/scripts/focus/model.ts';
-import { createCards } from '../../src/scripts/stage/cards.ts';
-import { frame } from '../../src/scripts/stage/formation.ts';
-import { PAPER, paper } from '../../src/scripts/stage/paper.ts';
+import { VIEW } from '../../src/scripts/stage/formation.ts';
+import { paper } from '../../src/scripts/stage/paper.ts';
 import { createStage } from '../../src/scripts/stage/stage.ts';
-import { faces, formations, makeCast, type HeroState } from '../../src/scripts/hero/formations.ts';
+import { agent } from '../../src/scripts/crew/agents.ts';
+import { DURATION, pose, type Pose } from '../../src/scripts/crew/argument.ts';
+import { aim, CAMERA, crewSet, HERO_VIEW, light } from '../../src/scripts/crew/set.ts';
 import { at, NAVY, type Label } from './kit.ts';
 import { scenes, type Scene } from './scenes.ts';
 
@@ -57,29 +58,35 @@ function glass({ u, w, y, radius }: NonNullable<Scene['ring']>) {
   return whole;
 }
 
+/** The resting pose, but all three look at the words under the closing band. */
+function closingPose(): Pose {
+  const at = pose(DURATION);
+  const look = { chin: 2, eyes: [-0.14, 0.01] as [number, number] };
+  Object.assign(at.finder, { body: -6, head: -30 }, look);
+  Object.assign(at.writer, { u: -0.2, w: -0.95, body: -6, lean: 0, head: -30 }, look);
+  Object.assign(at.checker, { lean: -9, forward: 5, head: -32 }, look);
+  return at;
+}
+
 async function draw() {
   await Promise.all(['500', '600'].map((weight) => document.fonts.load(`${weight} 64px Geist`)));
-  let update = () => false;
+  const crewed = name.startsWith('crew-') || name === 'closing';
   const stage = createStage({
-    host, pixelRatio: 2, shadowSize: 2048, still: true,
-    update: () => update(),
+    host, pixelRatio: 2, shadowSize: crewed ? 1024 : 2048, still: true,
+    ...(crewed ? { view: HERO_VIEW, shadow: 'none' as const } : {}),
+    update: () => false,
     pointer() {}, click() {}, touched() {}, lost() {},
     shown: () => { document.body.dataset.ready = ''; },
   });
-  if (name.startsWith('hero-')) {
-    // The hero's own cards, in the arrangement made for narrow screens.
-    const state = name.slice(5) as HeroState;
-    const cast = makeCast(true);
-    const poses = formations(true)[state](cast);
-    const cards = createCards(stage.group, faces, cast.map((card) => PAPER[card.tone]), poses, { tile: 640, anisotropy: 8, still: true });
-    let placed = false;
-    update = () => {
-      cards.update(100, 1, 0, state !== 'records', stage.camera);
-      const moved = !placed;
-      placed = true;
-      return moved;
-    };
-    stage.aimAt(frame(poses, 1.04), true);
+  if (crewed) {
+    const crew = crewSet();
+    crew.group.rotation.y = HERO_VIEW.azimuth;
+    light(stage);
+    crew.set(name === 'closing' ? closingPose() : pose(DURATION));
+    stage.group.add(crew.group);
+    const camera = name === 'closing' ? { target: [0, 0.9, -0.42], distance: 14.09, width: 480, height: 360 } as const
+      : name === 'crew-compact' ? CAMERA.compact : CAMERA.wide;
+    stage.aimAt(aim(camera as typeof CAMERA.wide, host.clientWidth / host.clientHeight), true);
     return;
   }
   const scene = scenes[name as keyof typeof scenes]();
@@ -91,7 +98,20 @@ async function draw() {
   }
   stage.group.add(model.group);
   if (scene.ring) stage.group.add(glass(scene.ring));
-  stage.aimAt(framing(object, host.clientWidth / host.clientHeight, 0), true);
+  if (scene.writer) {
+    const turn = new Group();
+    turn.rotation.y = VIEW.azimuth;
+    const writer = agent('writer');
+    writer.group.scale.setScalar(scene.writer.size);
+    writer.set(scene.writer.pose);
+    // The box tips about its foot; what it was lifted by grows with it.
+    turn.add(writer.group);
+    stage.group.add(turn);
+  }
+  if (scene.camera) {
+    const { u, y, w, distance } = scene.camera, c = Math.cos(VIEW.azimuth), s = Math.sin(VIEW.azimuth);
+    stage.aimAt({ x: u * c + w * s, y, z: w * c - u * s, distance }, true);
+  } else stage.aimAt(framing(object, host.clientWidth / host.clientHeight, 0), true);
 }
 
 void draw();

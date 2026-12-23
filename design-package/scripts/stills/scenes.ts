@@ -1,9 +1,17 @@
+import type { AgentPose } from '../../src/scripts/crew/agents.ts';
 // The still picture in each row of the list pages. These are only ever rendered
 // to files by render.mjs; none of this reaches a visitor.
 import type { Mark, Piece } from '../../src/scripts/objects/types.ts';
-import { at, bar, card, check, disc, dot, flat, head, LIGHT, NAVY, piece, plate, strip, turned, type Label } from './kit.ts';
+import { at, bar, card, check, disc, dot, flat, head, NAVY, piece, plate, strip, turned, type Label, LIGHT } from './kit.ts';
 
-export interface Scene { pieces: Piece[]; labels: Label[]; margin?: number; ring?: { u: number; w: number; y: number; radius: number } }
+export interface Scene {
+  pieces: Piece[]; labels: Label[]; margin?: number;
+  ring?: { u: number; w: number; y: number; radius: number };
+  /** A writer standing in the scene, `size` times its size on the hero. */
+  writer?: { size: number; pose: Partial<AgentPose> & { u: number; w: number } };
+  /** Where the camera looks and from how far, instead of fitting the pieces. */
+  camera?: { u: number; y: number; w: number; distance: number };
+}
 
 /** Three signals join one company, which moves onto a call list. */
 function sales(): Scene {
@@ -87,6 +95,10 @@ function patient(): Scene {
   ];
   const wide = 3.6, tall = 1.3, apart = 2.95;
   return {
+    // Inside 407 x 230 of the picture, so that a phone's crop keeps all of it.
+    margin: 1.11,
+    // The writer reads to the patient: its head is turned that way.
+    writer: { size: 1.3, pose: { u: -0.15, w: 0.1, body: 0, lean: 0, head: -24, chin: -2, eyes: [-0.13, -0.05], eyeHeight: 1, sheet: 0 } },
     pieces: [
       card('record', 'warm', 2, 3.2, -3, 0.2, {
         marks: [
@@ -94,10 +106,7 @@ function patient(): Scene {
           bar(0, 0.12, 1.45, 'pale', 0.14), bar(-0.22, -0.24, 1, 'pale', 0.14),
         ],
       }),
-      strip('feed', [-1.9, 0.2], [-1.3, 0.2], 'blue', 0.24), head('arrow', [-1.9, 0.2], [-1.12, 0.2]),
-      card('agent', 'blue', 1.85, 2.1, -0.25, 0.2, { radius: 0.45, size: [1.85, 2.1, 0.5], marks: [dot(-0.36, 0.34, 0.34, 'warm'), dot(0.36, 0.34, 0.34, 'warm')] }),
-      piece('antenna', 'blue', [0.12, 0.5, 0.12], at(-0.25, -0.1, 2.25)),
-      piece('bulb', 'orange', [0.36, 0.36, 0.3], at(-0.25, -0.1, 2.62), { shape: 'drum' }),
+      strip('feed', [-2, 0.2], [-1.6, 0.2], 'blue', 0.24), head('arrow', [-1.9, 0.2], [-1.42, 0.2]),
       ...roles.flatMap(([, icon], n) => {
         const w = 0.2 + (n - 1) * apart;
         return [
@@ -108,7 +117,6 @@ function patient(): Scene {
     ],
     labels: [
       { on: 'record', text: 'Patient', size: 0.52, y: -0.98 },
-      { on: 'agent', text: 'Agent', size: 0.5, y: -0.45, ink: LIGHT },
       // Every role starts its words at the same place, clear of its icon.
       ...roles.map(([text], n): Label => ({ on: `role-${n}`, text, size: 0.52, x: -1.04, start: true })),
     ],
@@ -246,4 +254,23 @@ function backup(): Scene {
   };
 }
 
-export const scenes = { sales, identity, attribution, patient, housing, schedule, voice, signals, backup };
+/** Three signals that never meet, and an answer that says so. */
+function lead(): Scene {
+  const thick = 0.34;
+  const signals = [-2.75, 0, 2.75].flatMap((w, n) => [
+    turned(card(`signal-${n}`, 'pale', 2.25, 1.05, -3.2, w, { size: [2.25, 1.05, thick] }), 0.3),
+    strip(`join-${n}`, [-2.2, w], [-1.33, [-0.95, 0.09, 1.14][n]!], 'pale', 0.32),
+  ]);
+  return {
+    camera: { u: -0.22, y: 1, w: -0.1, distance: 15.4 },
+    writer: { size: 1.5, pose: { u: 3.05, w: -0.7, body: 6, lean: 0, head: 8, chin: 4, eyes: [0, 0], eyeHeight: 1, sheet: 0 } },
+    pieces: [...signals, card('answer', 'warm', 3.1, 1.5, 2.65, 1.75)],
+    labels: [
+      ...['Pricing', 'Demo', 'Order'].map((text, n): Label => ({ on: `signal-${n}`, text, size: 0.48 })),
+      { on: 'answer', text: 'Nothing', size: 0.5, y: 0.29 },
+      { on: 'answer', text: 'to report', size: 0.5, y: -0.29 },
+    ],
+  };
+}
+
+export const scenes = { lead, sales, identity, attribution, patient, housing, schedule, voice, signals, backup };
