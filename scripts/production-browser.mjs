@@ -13,6 +13,11 @@ import { checkPlayables } from '../design-package/scripts/playable-checks.mjs';
 const base=process.env.PRODUCTION_TEST_URL ?? 'http://127.0.0.1:4322';
 const routes=['/','/work/ai-chat/','/work/data-platform/','/work/argus/','/work/freshprobe/','/work/gtm-agents/','/work/customer-identity/','/work/affiliate-pipeline/','/work/','/ai/','/projects/'];
 const result={timestamp:new Date().toISOString(),base,browsers:[]};
+// Engine names as arguments run those alone, each writing its own evidence, so
+// that two can run at once. Without a name all three run, as one file.
+const engines={chromium,firefox,webkit};
+const named=process.argv.slice(2);
+for(const name of named) assert.ok(Object.hasOwn(engines,name),`unknown engine ${name}; use ${Object.keys(engines).join(', ')}`);
 
 // Which navigation entry each route marks, and how.
 const lists = { '/work/': ['/work/gtm-agents/', '/work/customer-identity/', '/work/affiliate-pipeline/'],
@@ -177,7 +182,7 @@ async function checkStillPage(page, moves) {
   assert.equal(state.bob, moves ? state.tools : 0, 'bobbing stack tools');
 }
 
-for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
+for(const [name,engine] of Object.entries(engines).filter(([name])=>!named.length||named.includes(name))) {
   let browser;try{browser=await engine.launch();}catch(error){result.browsers.push({name,status:'unavailable',reason:error.message.slice(0,1200)});continue;}
   const item={name,status:'passed',layouts:0,axeScans:0,violations:[],externalRequests:[],pageErrors:[],checks:[]};
   try{
@@ -365,8 +370,9 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
   }catch(error){item.status='failed';item.error=error.stack;}
   finally{await browser.close();result.browsers.push(item);}
 }
-await writeFile('design-package/evidence/production-browser.json',JSON.stringify(result,null,2)+'\n');
+for(const [file,browsers] of named.length ? result.browsers.map(item=>[`production-browser-${item.name}.json`,[item]]) : [['production-browser.json',result.browsers]])
+  await writeFile(`design-package/evidence/${file}`,JSON.stringify({...result,browsers},null,2)+'\n');
 for(const item of result.browsers)console.log(`${item.name}: ${item.status}; ${item.layouts??0} layouts; ${item.axeScans??0} axe scans${item.error?'\n'+item.error:''}`);
 assert.equal(result.browsers.filter(b=>b.status==='failed').length,0);
-assert.ok(result.browsers.find(b=>b.name==='chromium'&&b.status==='passed'));
-assert.ok(result.browsers.find(b=>b.name==='firefox'&&b.status==='passed'));
+// Chromium and Firefox must pass; a named engine must pass too, WebKit included.
+for(const name of named.length ? named : ['chromium','firefox']) assert.ok(result.browsers.find(b=>b.name===name&&b.status==='passed'),`${name} did not pass`);
