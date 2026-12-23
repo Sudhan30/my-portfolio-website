@@ -82,7 +82,7 @@ export async function checkHeaders(browser, base, trackCspViolations) {
     await settled(hidden);
     await hidden.done();
 
-    const below = await open(route, { viewport: { width: 390, height: 400 } });
+    const below = await open(route, { viewport: { width: 390, height: 360 } });
     await expect(below.stage).toHaveAttribute('data-action', 'rest', { timeout: 30000 });
     await below.page.waitForTimeout(1500);
     await expect(below.stage).toHaveAttribute('data-action', 'rest');
