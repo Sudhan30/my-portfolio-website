@@ -161,6 +161,18 @@ const home = Astro.url.pathname === '/';
       if (menu && 'hidePopover' in menu) {
         const close = () => { if (menu.matches(':popover-open')) menu.hidePopover(); };
         menu.addEventListener('click', (event) => { if ((event.target as Element).closest('a')) close(); });
+        // A press outside only closes the menu. The styles keep what lies under
+        // it from being hit, but a finger's click is aimed after the menu has
+        // gone, so that click is dropped here.
+        let outside = false;
+        document.addEventListener('pointerdown', (event) => {
+          outside = menu.matches(':popover-open') && !(event.target as Element).closest('.site-header');
+        }, true);
+        for (const type of ['pointercancel', 'keydown']) document.addEventListener(type, () => { outside = false; }, true);
+        document.addEventListener('click', (event) => {
+          if (outside) { event.preventDefault(); event.stopPropagation(); }
+          outside = false;
+        }, true);
         matchMedia('(min-width: 961px)').addEventListener('change', (event) => { if (event.matches) close(); });
       }
     </script>

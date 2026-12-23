@@ -607,6 +607,13 @@
         cursor: pointer;
       }
 
+      /* A press outside the open menu closes it and does nothing else: what lies
+         under it cannot be pressed meanwhile. The header goes on working. */
+      body:has(.site-nav:popover-open) > :is(main, footer),
+      body:has(.site-nav:popover-open) > :is(main, footer) * {
+        pointer-events: none !important;
+      }
+
       .menu-button svg {
         overflow: visible;
       }

@@ -98,6 +98,52 @@ export async function checkMenu(browser, base, trackCspViolations) {
     await expect(page.locator(hash)).toBeInViewport();
   }
 
+  // A press outside closes the menu and does nothing else; the header's own
+  // links and button need one press as before. By mouse and by finger.
+  for (const finger of [false, true]) {
+    const touch = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 390, height: 700 }, hasTouch: finger });
+    const phone = await touch.newPage();
+    await phone.goto(base);
+    await phone.evaluate(() => document.fonts.ready);
+    await phone.evaluate(() => {
+      window.__pressed = [];
+      // Record what a press would follow, and stay on the page.
+      document.addEventListener('click', (event) => {
+        const link = event.target.closest('a');
+        // A press the page has already dropped does not follow the link.
+        if (link && !event.defaultPrevented) { window.__pressed.push(link.textContent.trim()); event.preventDefault(); }
+      }, true);
+    });
+    const press = async (locator) => {
+      const box = await locator.boundingBox();
+      const point = [box.x + box.width / 2, box.y + box.height / 2];
+      await (finger ? phone.touchscreen.tap(...point) : phone.mouse.click(...point));
+      // A tap's click follows the lift of the finger.
+      await phone.waitForTimeout(400);
+    };
+    const open = phone.locator('.site-nav');
+    const opener = phone.locator('.menu-button');
+    const under = phone.locator('#person').getByRole('link', { name: /Connect on LinkedIn/ });
+    const by = finger ? 'finger' : 'mouse';
+    await press(opener);
+    await press(under);
+    await expect(open).toBeHidden();
+    assert.deepEqual(await phone.evaluate(() => window.__pressed), [], `${by}: a press outside does nothing else`);
+    await press(under);
+    assert.equal((await phone.evaluate(() => window.__pressed.splice(0))).length, 1, `${by}: the link works once the menu is closed`);
+    await press(opener);
+    await press(opener);
+    await expect(open).toBeHidden();
+    for (const link of [phone.locator('.site-header .wordmark'), phone.locator('.site-social a').first()]) {
+      await press(opener);
+      await expect(open).toBeVisible();
+      await press(link);
+      assert.equal((await phone.evaluate(() => window.__pressed.splice(0))).length, 1, `${by}: the header works with one press`);
+      await expect(open).toBeHidden();
+    }
+    await touch.close();
+  }
+
   // A window that grows past 960 closes the menu and gets the row back.
   await page.setViewportSize({ width: 390, height: 700 });
   await page.goto(base);
