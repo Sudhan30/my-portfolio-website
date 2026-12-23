@@ -32,7 +32,8 @@
     color: inherit;
   }
 
-  [hidden] {
+  /* The hero caption holds room for its hidden words: home.css. */
+  [hidden]:not([data-crew-press]) {
     display: none !important;
   }
 }

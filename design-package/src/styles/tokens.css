@@ -3,6 +3,48 @@
  */
 @layer reset, base, components, responsive, print;
 
+/*
+ * What shows while Geist loads: fonts already on the device, sized to take the
+ * same room, so that no line breaks differently when Geist arrives. Measured on
+ * the headline and body text. Arial is metric twin to Liberation Sans.
+ */
+@font-face {
+  font-family: 'Geist Fallback Arial';
+  font-weight: 100 500;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans');
+  size-adjust: 102.5%;
+  ascent-override: 98.05%;
+  descent-override: 28.78%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Geist Fallback Arial';
+  font-weight: 600 900;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold');
+  size-adjust: 99.9%;
+  ascent-override: 100.6%;
+  descent-override: 29.53%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Geist Fallback Roboto';
+  font-weight: 100 500;
+  src: local('Roboto'), local('Roboto-Regular');
+  size-adjust: 102.8%;
+  ascent-override: 97.76%;
+  descent-override: 28.7%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Geist Fallback Roboto';
+  font-weight: 600 900;
+  src: local('Roboto Bold'), local('Roboto-Bold');
+  size-adjust: 105.9%;
+  ascent-override: 94.9%;
+  descent-override: 27.86%;
+  line-gap-override: 0%;
+}
+
 :root {
   color-scheme: light;
 
@@ -38,7 +80,7 @@
   --wash-gold: rgba(217, 119, 6, 0.05);
 
   /* Typography */
-  --font-sans: 'Geist', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Geist', 'Geist Fallback Arial', 'Geist Fallback Roboto', system-ui, -apple-system, sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, monospace;
 
   /* Strict 4px Spacing Scale */

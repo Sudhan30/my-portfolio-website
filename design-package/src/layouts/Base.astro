@@ -10,6 +10,10 @@ import '@fontsource/geist/latin-500.css';
 import '@fontsource/geist/latin-600.css';
 import '@fontsource/geist-mono/latin-400.css';
 import '@fontsource/geist-mono/latin-500.css';
+// The same files the stylesheets above name, so that each is fetched once.
+import geist400 from '@fontsource/geist/files/geist-latin-400-normal.woff2?url';
+import geist500 from '@fontsource/geist/files/geist-latin-500-normal.woff2?url';
+import geist600 from '@fontsource/geist/files/geist-latin-600-normal.woff2?url';
 import { site, projects } from '../content/site';
 import { homeOf, pages } from '../content/portfolio';
 
@@ -109,6 +113,7 @@ const home = Astro.url.pathname === '/';
         />
       </>
     )}
+    {[geist400, geist500, geist600].map((font) => <link rel="preload" as="font" type="font/woff2" href={font} crossorigin />)}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <slot name="head" />
