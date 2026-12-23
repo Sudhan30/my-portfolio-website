@@ -278,8 +278,9 @@ export async function checkFocus(browser, name, base, trackCspViolations) {
       await route.continue();
     }));
     // The hero fills the first screen, so the building's code is only asked for
-    // once the reader comes near it.
-    await run.show();
+    // once the reader comes near. Near, with no room on screen yet: the two
+    // seconds a room is waited for start only when the check shows the building.
+    await run.room(0).evaluate((article) => scrollTo({ top: article.getBoundingClientRect().top + scrollY - innerHeight - 100, behavior: 'instant' }));
     await asked;
     return { ...run, release };
   };
