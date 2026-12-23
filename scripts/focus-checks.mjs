@@ -80,8 +80,8 @@ export async function checkFocus(browser, name, base, trackCspViolations) {
     return { page, room, stage, button, result, plays, played, show, top, reach, picture, fetched, log, live, done };
   };
 
-  /** The hero shares the stage and names a chunk `scene` too, so only a page without any 3D can rule those out. */
-  const no3d = (run, why, also = ['scene', 'stage', 'room']) => {
+  /** The hero shares the stage and has a chunk of its own, so only a page without any 3D can rule those out. */
+  const no3d = (run, why, also = ['live', 'stage', 'room']) => {
     for (const chunk of [...also, ...ROOMS.map((object) => object.id)]) assert.equal(run.fetched(chunk), false, `${why}: ${chunk} is not downloaded`);
   };
   /** Every room shows its finished picture, named, with nothing to press. */
