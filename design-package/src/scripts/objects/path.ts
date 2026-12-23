@@ -36,11 +36,13 @@ const seal: Piece = {
   marks: [{ x: 0, y: 0, w: 0.36, h: 0.36, ink: 'warm', round: true }],
 };
 
-// The file that was late: it slides in from the side, its flag standing.
+// The file that was late: it drops into its place, its flag standing.
 const FILE = { u: -2.3, w: 1.6 };
+/** How far above its place it appears. From the side, the room would cut it. */
+const DROP = 0.9;
 const late = (id: string, ink: Piece['ink'], size: Piece['size'], du: number, dw: number, y: number, more: Partial<Piece> = {}): Piece => ({
   id, ink, size, from: 1.2, delay: 1.2, seconds: 0.55, light: true,
-  keys: [at(FILE.u + du - 1.6, FILE.w + dw + 0.3, y, { rx: more.radius === 0.08 ? FLAT : 0 }), at(FILE.u + du, FILE.w + dw, y, { rx: more.radius === 0.08 ? FLAT : 0 })],
+  keys: [at(FILE.u + du, FILE.w + dw, y + DROP, { rx: more.radius === 0.08 ? FLAT : 0 }), at(FILE.u + du, FILE.w + dw, y, { rx: more.radius === 0.08 ? FLAT : 0 })],
   ...more,
 });
 

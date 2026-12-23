@@ -24,7 +24,7 @@ const replay = (n: number, delay: number): Piece => ({
   id: `replay-${n}`, ink: 'orange', size: [TILE, TILE, THICK], radius: 0.12, delay, light: true,
   keys: [
     { x: slot(n), y: BOX.high + TILE / 2 + 0.002, z: BOX.z },
-    { x: slot(n), y: 2.3, z: BOX.z / 2, rx: FLAT / 2 },
+    { x: slot(n), y: 2, z: BOX.z / 2, rx: FLAT / 2 },
     { x: slot(n), y: 1.55, z: 0, rx: FLAT },
     { x: slot(n), y: LIE, z: 0, rx: FLAT },
   ],
