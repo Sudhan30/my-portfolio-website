@@ -54,8 +54,9 @@
 .cases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 24px; margin-top: 48px; }
 .cases a { text-decoration: none; }
 .case-picture { aspect-ratio: 3 / 2; margin-bottom: 20px; }
-/* Two pictures do not sit in the middle of their own file: centre what is drawn.
-   Contain at every width, so that a phone crops nothing from the first. */
+/* Three pictures do not sit in the middle of their own file: centre what is drawn.
+   Contain for Hearth at every width, so that a phone crops nothing from it. */
+.case-picture[data-project='healthforce'] img { translate: -2.55% 0; }
 .case-picture[data-project='hearth'] img { object-fit: contain; translate: 0 -4.8%; }
 .case-picture[data-project='babblescribe'] img { translate: -4.8% 0; }
 .home .cases h3, .home .cases .meta { margin-bottom: 8px; }
