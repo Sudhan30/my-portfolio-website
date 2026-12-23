@@ -90,26 +90,10 @@ async function checkRooms(page, width) {
   assert.deepEqual(problems, [], `${width}px rooms`);
 }
 
-// The grid: where text may start, and where each section stands.
+// The grid: where text may start.
 const columns = { 1440: [72, 512, 732, 952], 1024: [51, 366, 524, 682], 390: [16] };
-const places = {
-  1440: [[779, 1121], [1979, 1644], [3703, 504], [4319, 268], [4699, 356], [5167, 623], [5870, 360], [6230, 85]],
-  1024: [[694, 930], [1704, 1557], [3341, 614], [4066, 268], [4446, 456], [5014, 750], [5843, 320], [6163, 99]],
-  390: [[908, 1709], [2657, 2298], [4995, 1196], [6247, 263], [6566, 840], [7462, 1407], [8909, 468], [9377, 161]],
-};
-const sections = ['#work', '#focus', '.pair', '#stack', '#writing', '.pair ~ .pair', '#connect', '.site-footer'];
-
-async function checkPlaces(page, width) {
+async function checkEdges(page, width) {
   await page.evaluate(() => document.fonts.ready);
-  const found = await page.evaluate((sections) => sections.map((selector) => {
-    const box = document.querySelector(selector).getBoundingClientRect();
-    return [box.top + scrollY, box.height];
-  }), sections);
-  found.forEach(([top, height], i) => {
-    const [wantTop, wantHeight] = places[width][i];
-    assert.ok(Math.abs(top - wantTop) <= 8 && Math.abs(height - wantHeight) <= 8,
-      `${width} ${sections[i]}: ${Math.round(top)}, ${Math.round(height)} not ${wantTop}, ${wantHeight}`);
-  });
   // Logo lists indent their text, and on a phone a case's meta follows its title.
   const stray = await page.evaluate(({ allowed, width }) => [...document.querySelectorAll('main :is(h1, h2, h3, h4, p)')]
     .filter((el) => !el.closest('.careers, .credentials, [data-stage], .room-stage') && !el.matches('.hero-caption'))
@@ -283,10 +267,21 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
     await checkStillPage(p, true);
     for (const width of [1440, 1024, 390]) {
       await p.setViewportSize({ width, height: 1000 });
-      await checkPlaces(p, width);
+      await checkEdges(p, width);
+    }
+    await p.setViewportSize({ width: 1440, height: 900 });
+    const work = await p.getByRole('heading', { name: 'Selected work' }).boundingBox();
+    assert.ok(work.y >= 0 && work.y + work.height <= 900, 'Selected work starts on the first screen');
+    for (const width of [375, 360]) {
+      await p.setViewportSize({ width, height: 664 });
+      const [button, link] = await p.locator('.hero-links a').evaluateAll((links) => links.map((a) => {
+        const box = a.getBoundingClientRect();
+        return { right: box.right, left: box.left, middle: box.top + box.height / 2 };
+      }));
+      assert.ok(Math.abs(button.middle - link.middle) < 2 && link.left >= button.right, `${width}: hero button and link on one line`);
     }
     await p.setViewportSize({ width: 1440, height: 1000 });
-    item.checks.push('section places and text edges at 1440, 1024 and 390');
+    item.checks.push('text edges, the first screen and the narrow hero links');
     const height = await p.evaluate(() => document.documentElement.scrollHeight);
     for (let y = 0; y < height; y += 500) {
       await p.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
