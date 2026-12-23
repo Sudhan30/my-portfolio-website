@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { expect } from '../design-package/node_modules/@playwright/test/index.mjs';
 
 export async function checkHero(browser, name, base, trackCspViolations) {
-  const open = async (options = {}, init) => {
+  const open = async (options = {}, init, before) => {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
     const page = await context.newPage();
     const errors = [], scripts = [];
@@ -12,6 +12,7 @@ export async function checkHero(browser, name, base, trackCspViolations) {
     page.on('request', (request) => { if (request.url().endsWith('.js')) scripts.push(request.url()); });
     await page.addInitScript(trackCspViolations);
     if (init) await page.addInitScript(init);
+    await before?.(page);
     await page.goto(base);
     const hero = page.locator('[data-crew]');
     const stage = hero.locator('[data-stage]');
@@ -122,6 +123,49 @@ export async function checkHero(browser, name, base, trackCspViolations) {
   await still(first);
   await first.done();
 
+  const chunk = /\/live\.[\w-]+\.js$/;
+
+  // Code that arrives late takes over from the still without a jump.
+  let asked = false;
+  const late = await open({}, undefined, (page) => page.route(chunk, async (route) => {
+    asked = true;
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  }));
+  const waiting = await late.stage.boundingBox();
+  await expect.poll(() => asked).toBe(true);
+  await still(late);
+  await live(late);
+  assert.deepEqual(await late.stage.boundingBox(), waiting, 'no jump when late code takes over');
+  await expect(late.stage).toHaveAttribute('data-argument', 'done', { timeout: 30000 });
+  await expect(late.stage).toHaveAttribute('data-plays', '1');
+  await late.done();
+
+  // Code that never arrives, or cannot start, leaves the still and nothing else.
+  let lost = false;
+  const never = await open({}, undefined, (page) => page.route(chunk, (route) => { lost = true; return route.abort(); }));
+  const throwing = await open({}, () => {
+    // The probe gets its context; the stage, asking next, gets none.
+    const real = HTMLCanvasElement.prototype.getContext;
+    let asked = 0;
+    HTMLCanvasElement.prototype.getContext = function (type, ...rest) { return /webgl/.test(type) && asked++ ? null : real.call(this, type, ...rest); };
+  });
+  // The renderer reports the refused context on the console, not as a page error.
+  for (const run of [never, throwing]) {
+    await expect(run.hero).toHaveAttribute('data-failed', '', { timeout: 30000 });
+    await still(run);
+    await run.done();
+  }
+  assert.equal(lost, true, 'the chunk was asked for and refused');
+
+  // A context lost in the middle of the argument goes back to the still.
+  const cut = await open();
+  await live(cut);
+  await expect(cut.stage).toHaveAttribute('data-argument', 'playing', { timeout: 30000 });
+  await cut.stage.locator('canvas').evaluate((canvas) => canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+  await still(cut);
+  await cut.done();
+
   // A device that cannot keep up gets fewer pixels, then smaller shadows, and
   // gets them back once it does. A display capped at thirty frames is not slow.
   // Frame timestamps are dictated, so the result does not depend on this machine.
@@ -173,5 +217,5 @@ export async function checkHero(browser, name, base, trackCspViolations) {
     await expect.poll(() => phone.page.evaluate(() => scrollY)).toBeGreaterThan(before + 100);
     await phone.done();
   }
-  return 'hero plays once, press, keyboard, drag, leaving early, idle, quality down and up, touch and fallbacks';
+  return 'hero plays once, press, keyboard, drag, leaving early, idle, quality down and up, late, missing and broken code, lost context, touch and fallbacks';
 }

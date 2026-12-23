@@ -2,5 +2,5 @@ html, body { margin: 0; }
 svg { display: block; font-family: 'Geist', sans-serif; }
 .name { font-size: 30px; font-weight: 600; fill: #18335c; }
 .site { font-size: 30px; font-weight: 500; fill: #204fc7; }
-.headline { font-size: 56px; font-weight: 600; letter-spacing: -0.02em; fill: #12213a; }
+.headline { font-size: 56px; font-weight: 600; letter-spacing: -0.04em; fill: #12213a; }
 .headline tspan { fill: #204fc7; }
