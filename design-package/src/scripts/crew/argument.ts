@@ -109,7 +109,7 @@ const finderRows: Row<Finder>[] = [
   [0.9, 1.2, SETTLE, { head: 38, eyeX: 0.18, eyeY: 0 }],
   [1.7, 2.02, SETTLE, { head: 30, chin: -6, eyeX: 0.1, eyeY: -0.1 }],
   [2.2, 2.45, SETTLE, { head: 38, chin: 6, eyeX: 0.16, eyeY: 0.02 }],
-  [2.6, 2.78, SETTLE, { head: 24, chin: 8, eyeX: -0.15, eyeY: 0 }],
+  [2.46, 2.64, SETTLE, { head: 24, chin: 8, eyeX: -0.15, eyeY: 0 }],
   [2.98, 3.08, SETTLE, { head: 34, eyeX: 0.12, eyeY: -0.1 }],
   ...nod(3.04), ...nod(3.3), ...nod(3.56),
   [4.12, 4.38, SETTLE, { chin: 2, eyeX: 0.12, eyeY: -0.04 }],
@@ -219,7 +219,7 @@ function glass(t: number): Glass {
   }
   if (t >= 1.46) {
     const hit: Spot = [0.76, 0.06, 0.58], bounce: Spot = [1.62, 1, 0.74];
-    const strike = ease(STRIKE, (t - 1.46) / 0.16), off = ease(GIVE, (t - 1.62) / 0.1), home = ease(SETTLE, (t - 1.9) / 0.3);
+    const strike = ease(STRIKE, (t - 1.46) / 0.12), off = ease(GIVE, (t - 1.62) / 0.1), home = ease(SETTLE, (t - 1.9) / 0.3);
     at = t < 1.62 ? between(hanging(1.46), hit, strike, 0, 0.16) : between(between(hit, bounce, off, 0.12), hanging(t), home);
     const flat = t < 1.62 ? strike : 1 - off;
     turn = 30 * flat;

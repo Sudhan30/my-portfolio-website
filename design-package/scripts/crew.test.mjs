@@ -128,11 +128,13 @@ test('the answer on the writer’s chest touches the checker’s foot at 1.08 an
   for (let t = 0.8; t <= 1.06; t += 1 / 120) assert.ok(gap(t) > 0.04, `touches early at ${t.toFixed(3)}: ${gap(t)}`);
 });
 
-test('the ring lies on the answer at 1.62', () => {
-  show(1.62);
-  const card = named('answer');
-  const least = Math.min(...vertices(named('ring')).map((point) => outside(card, point)));
-  assert.ok(least < 0.02 && least > -0.06, `ring is ${least} from the answer`);
+test('the ring lies on the answer from 1.58 to 1.62', () => {
+  for (const t of [1.58, 1.59, 1.6, 1.61, 1.62]) {
+    show(t);
+    const card = named('answer');
+    const least = Math.min(...vertices(named('ring')).map((point) => outside(card, point)));
+    assert.ok(least < 0.02 && least > -0.06, `at ${t} the ring is ${least} from the answer`);
+  }
 });
 
 test('no corner of the writer goes under the platform', () => {
