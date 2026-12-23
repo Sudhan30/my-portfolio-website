@@ -349,6 +349,8 @@ for(const [name,engine] of Object.entries(engines).filter(([name])=>!named.lengt
     await nojs.mouse.move(0, 0);
     await checkStillPage(nojs, true);
     await nojs.setViewportSize({ width: 320, height: 700 });
+    // Chromium without page scripts never finds a link "stable" if it is pressed while the menu slides in.
+    await nojs.emulateMedia({ reducedMotion: 'reduce' });
     await nojs.goto(base);
     for (const [label, path] of [['AI projects', '/ai/'], ['Projects', '/projects/'], ['Work', '/work/']]) {
       await nojs.getByRole('button', { name: 'Menu', exact: true }).click();
