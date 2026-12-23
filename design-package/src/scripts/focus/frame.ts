@@ -43,7 +43,9 @@ export interface RoomFraming {
   wide: number;
 }
 
-export function roomFraming(model: { group: Object3D; set(seconds: number): void; seconds: number }): RoomFraming {
+export function roomFraming(model: { group: Object3D; set(seconds: number): void; seconds: number; under?: number }): RoomFraming {
+  // Room made under an object comes out of its height, so the top stays put.
+  const under = model.under ?? FILL.under, height = FILL.height - (under - FILL.under);
   const points = [0, model.seconds].flatMap((at) => {
     model.set(at);
     return solids(model.group);
@@ -52,13 +54,13 @@ export function roomFraming(model: { group: Object3D; set(seconds: number): void
   const seen = points.map((point) => [point.dot(RIGHT), point.dot(UP), point.dot(BACK)] as const);
   const across = seen.map((p) => p[0]), back = seen.map((p) => p[2]);
   const middle = (Math.min(...back) + Math.max(...back)) / 2;
-  const floor = 0.5 - FILL.under;
+  const floor = 0.5 - under;
   const depth = (p: (typeof seen)[number], distance: number) => distance - (p[2] - middle);
   /** The height the camera aims at, which stands the lowest point on its line. */
   const lift = (distance: number) => Math.min(...seen.map((p) => p[1] + (floor * depth(p, distance)) / LENS));
   const distance = root((d) => {
     const up = lift(d);
-    return Math.max(...seen.map((p) => (LENS * (p[1] - up)) / depth(p, d))) + floor - FILL.height;
+    return Math.max(...seen.map((p) => (LENS * (p[1] - up)) / depth(p, d))) + floor - height;
   }, Math.max(...back) - middle + 1, 200);
   const up = lift(distance);
   const spread = (side: number) => seen.map((p) => (LENS * (p[0] - side)) / depth(p, distance));

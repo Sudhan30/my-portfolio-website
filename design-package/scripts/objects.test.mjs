@@ -3,7 +3,7 @@ import { PerspectiveCamera, Raycaster, Vector2, Vector3 } from 'three';
 import assert from 'node:assert/strict';
 import { corners, overlaps, VIEW } from '../src/scripts/stage/formation.ts';
 import { buildRoom } from '../src/scripts/focus/room-model.ts';
-import { FILL, fit, roomFraming, solids } from '../src/scripts/focus/frame.ts';
+import { FILL, fit, roomFraming, shrink, solids } from '../src/scripts/focus/frame.ts';
 import { length, poseAt, poseOf, sizeOf, visible } from '../src/scripts/objects/types.ts';
 import { focusObjects } from '../src/content/focus-objects.ts';
 import { pageObjects } from '../src/content/page-objects.ts';
@@ -80,9 +80,10 @@ for (const { id } of focusObjects) {
   const { object } = await import(`../src/scripts/objects/${id}.ts`);
   const model = buildRoom(object);
   const framed = roomFraming(model);
+  const under = object.under ?? FILL.under, most = FILL.height - (under - FILL.under);
 
   test(`${id}: has the designed shape`, () => {
-    const shape = framed.wide * FILL.width / FILL.height;
+    const shape = framed.wide * FILL.width / most;
     assert.ok(Math.abs(shape / SEEN[id] - 1) < 0.03, `${shape.toFixed(3)} for ${SEEN[id].toFixed(3)}`);
   });
 
@@ -96,10 +97,12 @@ for (const { id } of focusObjects) {
       };
       const size = `${width} by ${height}`;
       const high = box.bottom - box.top, across = box.right - box.left;
-      assert.ok(high <= FILL.height * height + 0.5 && across <= FILL.width * width + 0.5, `${size}: ${across} by ${high}`);
-      assert.ok(Math.max(high / (FILL.height * height), across / (FILL.width * width)) > 0.995, `${size}: one side is filled`);
+      assert.ok(high <= most * height + 0.5 && across <= FILL.width * width + 0.5, `${size}: ${across} by ${high}`);
+      assert.ok(Math.max(high / (most * height), across / (FILL.width * width)) > 0.995, `${size}: one side is filled`);
       assert.ok(Math.abs((box.left + box.right) / 2 - width / 2) < 1, `${size}: centred`);
-      assert.ok(Math.abs(height - box.bottom - FILL.under * height) < 1, `${size}: ${height - box.bottom} px above the slab`);
+      // As the still does it: a picture scaled by `by`, 91% of the way down its box.
+      const by = shrink(framed.wide, width, height), gap = (FILL.under * (1 - by) + under * by) * height;
+      assert.ok(Math.abs(height - box.bottom - gap) < 1, `${size}: ${height - box.bottom} px above the slab`);
       for (let i = 0; i <= 60; i++) {
         model.set((i / 60) * model.seconds);
         const now = falls(model, camera, width, height);

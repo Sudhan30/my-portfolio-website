@@ -72,6 +72,8 @@ export function headAt({ keys }: AgentPart, seconds: number): Omit<AgentKey, 'at
 
 export interface PaperObject {
   agents?: AgentPart[];
+  /** The part of a room's stage left under its lowest point, where its shadow needs more than the usual. */
+  under?: number;
   /** Room around it in its frame, where the usual would leave it small. */
   margin?: number;
   /** Room kept under it for its shadow, which raises it in the frame. */

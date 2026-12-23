@@ -34,5 +34,5 @@ export function buildRoom(object: PaperObject) {
     for (const one of cast) one.set(seconds);
   };
   set(0);
-  return { ...model, set };
+  return { ...model, set, under: object.under };
 }

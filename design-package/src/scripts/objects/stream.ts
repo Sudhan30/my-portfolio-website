@@ -44,6 +44,8 @@ const roller = (id: string, x: number): Piece =>
 
 export const object: PaperObject = {
   turn: 0.1,
+  // The belt stands high, so its shadow falls well below it.
+  under: 0.15,
   margin: 1.08,
   seconds: 1.2,
   pieces: [
