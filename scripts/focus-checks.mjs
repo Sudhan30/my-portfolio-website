@@ -1,6 +1,7 @@
 // Engineering focus: the six rooms, one conductor, one WebGL context, and every
 // fallback. How a room looks while it moves is checked in look-checks.mjs.
 import assert from 'node:assert/strict';
+import { fallbacksOnly } from './no-webgl.mjs';
 import { expect } from '../design-package/node_modules/@playwright/test/index.mjs';
 import AxeBuilder from '../design-package/node_modules/@axe-core/playwright/dist/index.mjs';
 import { focusObjects } from '../design-package/src/content/focus-objects.ts';
@@ -117,7 +118,7 @@ export async function checkFocus(browser, name, base, trackCspViolations) {
   const probe = await browser.newPage();
   const webgl = await probe.evaluate(() => !!document.createElement('canvas').getContext('webgl2'));
   await probe.close();
-  if (!webgl) return 'focus fallbacks only: this engine has no WebGL here';
+  if (!webgl) return fallbacksOnly('focus');
 
   // Far from the building, none of its code is fetched.
   const above = await open();

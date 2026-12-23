@@ -1,6 +1,7 @@
 // The 3D hero: it plays once by itself, answers a press, the keyboard and a
 // drag, rests without drawing, and leaves its still wherever it cannot run.
 import assert from 'node:assert/strict';
+import { fallbacksOnly } from './no-webgl.mjs';
 import { screenshot } from './screenshot.mjs';
 import { expect } from '../design-package/node_modules/@playwright/test/index.mjs';
 
@@ -114,7 +115,7 @@ export async function checkHero(browser, name, base, trackCspViolations) {
   const probe = await browser.newPage();
   const webgl = await probe.evaluate(() => !!document.createElement('canvas').getContext('webgl2'));
   await probe.close();
-  if (!webgl) return 'hero fallbacks only: this engine has no WebGL here';
+  if (!webgl) return fallbacksOnly('hero');
 
   // It plays once by itself, and never again.
   const first = await open();

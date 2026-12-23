@@ -1,6 +1,7 @@
 // The closing band: its picture goes live, watches the mouse over the band and
 // the footer, and stays a picture wherever there is no mouse to watch.
 import assert from 'node:assert/strict';
+import { fallbacksOnly } from './no-webgl.mjs';
 import { expect } from '../design-package/node_modules/@playwright/test/index.mjs';
 import { read } from './hero-checks.mjs';
 import { screenshot } from './screenshot.mjs';
@@ -55,7 +56,7 @@ export async function checkClosing(browser, name, base, trackCspViolations) {
   const probe = await browser.newPage();
   const webgl = await probe.evaluate(() => !!document.createElement('canvas').getContext('webgl2'));
   await probe.close();
-  if (!webgl) return 'closing band fallbacks only: this engine has no WebGL here';
+  if (!webgl) return fallbacksOnly('closing band');
 
   // The picture first, with the live band held back.
   let release;
