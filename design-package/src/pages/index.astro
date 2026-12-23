@@ -27,9 +27,9 @@ const credentialMarks = { gcp, utd, anna };
 const employerMarks = { walmart, google, ericsson, cognizant };
 const notes = (await getCollection('notes')).sort((a, b) => a.data.order - b.data.order);
 const cases = [
-  { item: entries.healthforce, picture: patient },
-  { item: entries.hearth, picture: housing },
-  { item: entries.babblescribe, picture: voice },
+  { id: 'healthforce', item: entries.healthforce, picture: patient },
+  { id: 'hearth', item: entries.hearth, picture: housing },
+  { id: 'babblescribe', item: entries.babblescribe, picture: voice },
 ];
 // Two floors of rooms, in rows of two. The numbers are places in focusPillars.
 const floors = [
@@ -76,9 +76,9 @@ const leadAlt = 'Three cards, Pricing, Demo and Order, trail loose strips that c
       </div>
     </a>
     <div class="cases">
-      {cases.map(({ item, picture }) => (
+      {cases.map(({ id, item, picture }) => (
         <a href={item.href}>
-          <span class="case-picture">
+          <span class="case-picture" data-project={id}>
             <Image src={picture} alt={item.alt} widths={[480, 960]} sizes="(max-width: 740px) 100vw, 30vw" />
           </span>
           <h3>{item.name} <Arrow direction="up-right" /></h3>
