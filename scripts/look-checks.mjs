@@ -88,8 +88,9 @@ const margins = (width, height) => Array.from({ length: 81 }, (_, i) => 0.01 + (
 ]);
 
 /** Where an element's picture is painted, and how two pictures of it differ. */
-async function compare(page, one, two) {
-  return page.evaluate(async ({ shots, paper }) => {
+// `slack`: how many device pixels the second picture may sit higher or lower.
+async function compare(page, one, two, slack = 0) {
+  return page.evaluate(async ({ shots, paper, slack }) => {
     const read = async (shot) => {
       const picture = await createImageBitmap(new Blob([Uint8Array.from(atob(shot), (letter) => letter.charCodeAt(0))], { type: 'image/png' }));
       const canvas = new OffscreenCanvas(picture.width, picture.height);
@@ -108,14 +109,21 @@ async function compare(page, one, two) {
       }
       return at;
     };
-    let off = 0, painted = 0;
+    let painted = 0;
     for (let i = 0; i < a.data.length; i += 4) {
-      const far = Math.max(...[0, 1, 2].map((n) => Math.abs(a.data[i + n] - b.data[i + n])));
-      if (far > 48) off++;
       if (Math.max(...paper.map((value, n) => Math.abs(a.data[i + n] - value))) > 16) painted++;
     }
+    let off = Infinity;
+    for (let shift = -slack; shift <= slack; shift++) {
+      let apart = 0;
+      for (let i = 0; i < a.data.length; i += 4) {
+        const j = Math.min(b.data.length - 4 + (i % 4), Math.max(i % 4, i + shift * a.width * 4));
+        if (Math.max(...[0, 1, 2].map((n) => Math.abs(a.data[i + n] - b.data[j + n]))) > 48) apart++;
+      }
+      off = Math.min(off, apart);
+    }
     return { boxes: [box(a), box(b)], differs: off / Math.max(1, painted) };
-  }, { shots: [one.toString('base64'), two.toString('base64')], paper: PAPER });
+  }, { shots: [one.toString('base64'), two.toString('base64')], paper: PAPER, slack });
 }
 
 export async function checkLook(browser, base, trackCspViolations) {
@@ -164,7 +172,9 @@ export async function checkLook(browser, base, trackCspViolations) {
         element.querySelectorAll('canvas').forEach((canvas) => { canvas.style.visibility = ''; });
         element.classList.add('is-pictured');
       });
-      const { boxes: [a, b], differs } = await compare(jump.page, still, live);
+      // WebKit puts the canvas half a CSS pixel above the still it covers: one
+      // device pixel here, which nobody sees and which alone differs by over 4%.
+      const { boxes: [a, b], differs } = await compare(jump.page, still, live, browser.browserType().name() === 'webkit' ? 1 : 0);
       a.forEach((value, i) => assert.ok(Math.abs(value - b[i]) <= 2 * ratio, `${id} at ${width}: the object jumps from ${a} to ${b}`));
       assert.ok(differs < 0.04, `${id} at ${width}: ${(differs * 100).toFixed(1)}% of the picture changes`);
       // Let it run on and leave the screen, so that the next one is alone.
