@@ -1,0 +1,189 @@
+---
+// A room's object: a picture of its start and of its finish, and over them the
+// live stage that plays between the two. One script runs all six rooms.
+import answer from '../assets/focus/answer.webp';
+import stream from '../assets/focus/stream.webp';
+import signals from '../assets/focus/signals.webp';
+import records from '../assets/focus/records.webp';
+import path from '../assets/focus/path.webp';
+import phone from '../assets/focus/phone.webp';
+import answerDone from '../assets/focus/answer-done.webp';
+import streamDone from '../assets/focus/stream-done.webp';
+import signalsDone from '../assets/focus/signals-done.webp';
+import recordsDone from '../assets/focus/records-done.webp';
+import pathDone from '../assets/focus/path-done.webp';
+import phoneDone from '../assets/focus/phone-done.webp';
+import { focusObjects, type ObjectId } from '../content/focus-objects';
+import { focusPillars } from '../content/site';
+
+interface Props { id: ObjectId }
+const { id } = Astro.props;
+const stills = {
+  answer: [answer, answerDone], stream: [stream, streamDone], signals: [signals, signalsDone],
+  records: [records, recordsDone], path: [path, pathDone], phone: [phone, phoneDone],
+} as const;
+const [start, done] = stills[id];
+const index = focusObjects.findIndex((object) => object.id === id);
+const { alt, caption } = focusObjects[index]!;
+---
+<div class="room-view" data-room-view>
+  <div class="room-live" data-stage data-action="rest">
+    <img class="start" src={start.src} width={start.width} height={start.height} alt="" loading="lazy" decoding="async" />
+    <img class="done" src={done.src} width={done.width} height={done.height} alt={alt} loading="lazy" decoding="async" />
+    <button type="button" data-play aria-label={`Play again: ${focusPillars[index]!.title}`} hidden></button>
+  </div>
+  <span class="room-result" aria-live="polite" data-result={caption}></span>
+</div>
+
+<style>
+  .room-view { position: relative; width: 100%; height: 100%; }
+  .room-live {
+    position: absolute;
+    inset: 0;
+    cursor: pointer;
+    user-select: none;
+    touch-action: pan-y;
+    touch-action: pan-y pinch-zoom;
+  }
+  /* The pictures were drawn to stand 91% of the way down a box of any shape,
+     which is where the live object stands too. */
+  .room-live img, .room-live :global(canvas) { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .room-live img { object-fit: contain; object-position: 50% 91%; }
+  /* Unseen rather than hidden, so that the description stays readable. With no
+     script, or nothing to play, the finished picture is all there is. */
+  .room-live .start { opacity: 0; }
+  .room-live:global(.is-armed):not([data-action='done']) .start { opacity: 1; }
+  .room-live:global(.is-armed):not([data-action='done']) .done { opacity: 0; }
+  .room-live:global(.is-pictured) img.start, .room-live:global(.is-pictured) img.done { opacity: 0; }
+  /* A canvas that has just arrived still holds another room's picture. */
+  .room-live[data-live]:not(:global(.is-drawn)) :global(canvas:last-child) { visibility: hidden; }
+  .room-live[data-dragging] { cursor: grabbing; }
+  /* For the keyboard and screen readers: a mouse press goes to the stage itself. */
+  .room-live button {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .room-live button[hidden] { display: none; }
+  .room-live button:focus-visible { outline: 2px solid #204fc7; outline-offset: -4px; }
+  .room-result { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  @media print {
+    .room-live img.start { opacity: 0 !important; }
+    .room-live img.done { opacity: 1 !important; }
+    .room-live :global(canvas), .room-live button, .room-result { display: none; }
+  }
+</style>
+
+<script>
+  import { capable } from '../scripts/stage/capable';
+  import { conduct, DRAWN, DUE } from '../scripts/focus/rooms';
+  import type { ObjectId } from '../content/focus-objects';
+
+  /** How far ahead of the reader a room's code is fetched. */
+  const NEAR = '600px';
+
+  function run(articles: HTMLElement[]) {
+    const hosts = articles.map((article) => article.querySelector<HTMLElement>('[data-stage]')!);
+    const buttons = hosts.map((host) => host.querySelector<HTMLButtonElement>('[data-play]')!);
+    const results = articles.map((article) => article.querySelector<HTMLElement>('[data-result]')!);
+    const live: (Awaited<ReturnType<typeof import('../scripts/focus/scene')['createRoom']>> | null)[] = articles.map(() => null);
+    const loading = new Set<number>();
+    let lost = false;
+
+    const conductor = conduct(articles.length, {
+      play(i, chosen) {
+        results[i]!.textContent = '';
+        live[i]!.play(chosen);
+      },
+      end: (i) => live[i]!.end(),
+      fold(i) {
+        results[i]!.textContent = '';
+        live[i]!.fold();
+      },
+      attend: (i) => live[i]!.attend(),
+    }, (ms, then) => {
+      const timer = setTimeout(then, ms);
+      return () => clearTimeout(timer);
+    });
+
+    /** Without its object, a room shows the finished picture and has nothing to press. */
+    function withdraw(i: number) {
+      conductor.fail(i);
+      live[i]?.dispose();
+      live[i] = null;
+      hosts[i]!.classList.remove('is-armed');
+      hosts[i]!.dataset.action = 'done';
+      buttons[i]!.hidden = true;
+    }
+
+    async function load(i: number) {
+      if (lost || live[i] || loading.has(i)) return;
+      loading.add(i);
+      try {
+        const { createRoom } = await import('../scripts/focus/scene');
+        const room = await createRoom(hosts[i]!, articles[i]!.dataset.room as ObjectId, {
+          finished(chosen) {
+            conductor.finished(i);
+            // Only a visitor who asked is told the result.
+            if (chosen) results[i]!.textContent = results[i]!.dataset.result!;
+          },
+          lost() {
+            lost = true;
+            articles.forEach((_, n) => withdraw(n));
+          },
+        });
+        if (lost) room.dispose();
+        else {
+          live[i] = room;
+          conductor.ready(i);
+        }
+      } catch {
+        withdraw(i);
+      }
+    }
+
+    const watch = (options: IntersectionObserverInit, then: (i: number, entry: IntersectionObserverEntry) => void) => {
+      const observer = new IntersectionObserver((entries) => {
+        for (const entry of entries) then(hosts.indexOf(entry.target as HTMLElement), entry);
+      }, options);
+      hosts.forEach((host) => observer.observe(host));
+    };
+    watch({ rootMargin: NEAR }, (i, entry) => { if (entry.isIntersecting) void load(i); });
+    watch({ threshold: [0, DRAWN, DUE] }, (i, entry) => conductor.seen(i, entry.isIntersecting ? entry.intersectionRatio : 0));
+
+    const fine = matchMedia('(hover: hover) and (pointer: fine)');
+    articles.forEach((article, i) => {
+      hosts[i]!.classList.add('is-armed');
+      buttons[i]!.hidden = false;
+      let down = { x: 0, y: 0 };
+      article.addEventListener('pointerdown', (event) => { down = { x: event.clientX, y: event.clientY }; });
+      article.addEventListener('click', (event) => {
+        const target = event.target as Element;
+        if (!buttons[i]!.hidden && !target.closest('a')) {
+          const pressed = target === buttons[i];
+          // Selecting words to copy is not a click, and neither is turning the object.
+          if (!pressed && (getSelection()?.toString() || Math.hypot(event.clientX - down.x, event.clientY - down.y) > 6)) return;
+          conductor.choose(i);
+          void load(i);
+        }
+      });
+      hosts[i]!.addEventListener('pointerenter', () => { if (fine.matches) conductor.attend(i); });
+      hosts[i]!.addEventListener('focusin', () => conductor.attend(i));
+    });
+  }
+
+  const articles = [...document.querySelectorAll<HTMLElement>('[data-room]')];
+  // With reduced motion, or nothing to draw with, the finished pictures are all
+  // there is, and no 3D code is downloaded.
+  if (articles.length && !matchMedia('(prefers-reduced-motion: reduce)').matches && capable()) {
+    if (document.readyState === 'complete') run(articles);
+    else window.addEventListener('load', () => run(articles), { once: true });
+  }
+</script>
