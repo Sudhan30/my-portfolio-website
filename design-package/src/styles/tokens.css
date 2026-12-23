@@ -65,6 +65,9 @@
   --ink-secondary: var(--grey);
   --ink-muted: var(--grey);
 
+  /* The phone menu's shadow: navy, thinned. */
+  --shadow-menu: 0 16px 32px rgba(24, 53, 92, 0.16);
+
   /* Hairlines */
   --border-subtle: rgba(15, 23, 42, 0.08);
   --border-strong: rgba(15, 23, 42, 0.16);

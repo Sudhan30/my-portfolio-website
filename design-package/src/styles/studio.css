@@ -214,6 +214,29 @@
     text-underline-offset: 8px;
   }
 
+  /* The menu button and the menu's arrows: narrow screens only. */
+  .menu-button,
+  .site-header .site-nav .arrow-icon {
+    display: none;
+  }
+
+  /* On a wide screen the links are a row in the header, open popover or not. */
+  @media (min-width: 961px) {
+    .site-header .site-nav[popover] {
+      position: static;
+      inset: auto;
+      display: flex;
+      width: auto;
+      height: auto;
+      margin: 0;
+      border: 0;
+      padding: 0;
+      overflow: visible;
+      color: inherit;
+      background: transparent;
+    }
+  }
+
   .arrow-icon {
     display: inline-block;
     flex: none;
@@ -550,6 +573,132 @@
   @media (max-width: 340px) {
     .site-header .wordmark {
       font-size: 15px;
+    }
+  }
+
+  /* One row of 56: the name, the three marks, the menu button. The five links
+     are a menu that hangs under it. */
+  @supports selector(:popover-open) {
+    @media (max-width: 960px) {
+      .site-header-inner {
+        --target: clamp(28px, (100vw - 252px) / 3, 44px);
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        grid-template-areas: 'name social button';
+        min-height: 56px;
+        align-items: center;
+      }
+
+      .site-header .site-social a,
+      .menu-button {
+        width: var(--target);
+        min-width: var(--target);
+        height: 44px;
+      }
+
+      .menu-button {
+        grid-area: button;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        border: 0;
+        padding: 0;
+        color: var(--ink);
+        background: transparent;
+        cursor: pointer;
+      }
+
+      .menu-button svg {
+        overflow: visible;
+      }
+
+      .menu-button path {
+        transform-box: fill-box;
+        transform-origin: center;
+      }
+
+      .site-header-inner:has(.site-nav:popover-open) .menu-button path:nth-child(1) {
+        transform: translateY(6px) rotate(45deg);
+      }
+
+      .site-header-inner:has(.site-nav:popover-open) .menu-button path:nth-child(2) {
+        opacity: 0;
+      }
+
+      .site-header-inner:has(.site-nav:popover-open) .menu-button path:nth-child(3) {
+        transform: translateY(-6px) rotate(-45deg);
+      }
+
+      /* In the page, directly under the header, so that it scrolls with it. */
+      .site-header .site-nav[popover] {
+        position: absolute;
+        inset: 56px 0 auto auto;
+        display: none;
+        width: min(100%, 480px);
+        height: auto;
+        margin: 0;
+        border: 0;
+        border-radius: 0 0 20px 20px;
+        padding: 0 0 8px;
+        overflow: visible;
+        color: var(--ink);
+        background: var(--bg-solid);
+        box-shadow: var(--shadow-menu);
+      }
+
+      .site-header .site-nav:popover-open {
+        display: block;
+      }
+
+      .site-header .site-nav[popover] a {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--space-4);
+        min-height: 56px;
+        padding-inline: 5vw;
+        color: var(--ink);
+        font-size: 20px;
+        font-weight: 500;
+        outline-offset: -3px;
+      }
+
+      .site-header .site-nav[popover] a + a {
+        border-top: 1px solid var(--border-subtle);
+      }
+
+      .site-header .site-nav .arrow-icon {
+        display: block;
+        width: 16px;
+        height: 16px;
+        color: var(--grey);
+      }
+    }
+
+    @media (max-width: 740px) {
+      .site-header .site-nav[popover] {
+        width: 100%;
+      }
+
+      .site-header .site-nav[popover] a {
+        padding-inline: var(--space-4);
+      }
+    }
+
+    @media (max-width: 960px) and (prefers-reduced-motion: no-preference) {
+      .menu-button path {
+        transition: transform 200ms var(--ease-studio), opacity 200ms var(--ease-studio);
+      }
+
+      .site-header .site-nav:popover-open {
+        animation: menu-in 200ms var(--ease-studio);
+      }
+
+      @keyframes menu-in {
+        from {
+          opacity: 0;
+          transform: translateY(-8px);
+        }
+      }
     }
   }
 

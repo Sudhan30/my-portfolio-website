@@ -2,6 +2,7 @@
 import LinkedInMark from '../assets/icons/linkedin.svg';
 import GitHubMark from '../assets/icons/github.svg';
 import RedditMark from '../assets/icons/reddit.svg';
+import Arrow from '../components/Arrow.astro';
 import '../styles/tokens.css';
 import '../styles/studio.css';
 import '../styles/play.css';
@@ -125,14 +126,17 @@ const home = Astro.url.pathname === '/';
         <a class="wordmark" href="/" aria-label="Sudharsana Rajasekaran home">
           <span>{site.fullName}</span>
         </a>
-        <nav class="site-nav" aria-label="Main navigation">
-          {primary.map(({ href, label, current }) => <a href={href} aria-current={current}>{label}</a>)}
+        <nav id="site-menu" class="site-nav" aria-label="Main navigation" popover>
+          {primary.map(({ href, label, current }) => <a href={href} aria-current={current}><span>{label}</span><Arrow direction={href.startsWith('/') ? 'right' : 'up-right'} /></a>)}
         </nav>
         <nav class="site-social" aria-label="Social profiles">
           <a href={site.linkedin} rel="me"><LinkedInMark aria-hidden="true" /><span>LinkedIn</span></a>
           <a href={site.github} rel="me"><GitHubMark aria-hidden="true" /><span>GitHub</span></a>
           <a href={site.reddit} rel="me"><RedditMark aria-hidden="true" /><span>Reddit</span></a>
         </nav>
+        <button type="button" class="menu-button" popovertarget="site-menu" aria-label="Menu">
+          <svg aria-hidden="true" width="20" height="14" viewBox="0 0 20 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 1h18" /><path d="M1 7h18" /><path d="M1 13h18" /></svg>
+        </button>
       </div>
     </header>
     <main id="main"><slot /></main>
@@ -149,5 +153,15 @@ const home = Astro.url.pathname === '/';
         <a href={site.reddit} rel="me">Reddit</a>
       </div>
     </footer>
+    <script>
+      // The menu opens, closes and takes Escape by itself. This closes it when a
+      // link is pressed, About being on the same page, and on a wide window.
+      const menu = document.querySelector<HTMLElement>('.site-nav');
+      if (menu && 'hidePopover' in menu) {
+        const close = () => { if (menu.matches(':popover-open')) menu.hidePopover(); };
+        menu.addEventListener('click', (event) => { if ((event.target as Element).closest('a')) close(); });
+        matchMedia('(min-width: 961px)').addEventListener('change', (event) => { if (event.matches) close(); });
+      }
+    </script>
   </body>
 </html>

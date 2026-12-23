@@ -3,6 +3,7 @@ import { checkFocus } from './focus-checks.mjs';
 import { checkHeaders } from './header-checks.mjs';
 import { checkLook } from './look-checks.mjs';
 import { checkReview } from './review-checks.mjs';
+import { checkMenu } from './menu-checks.mjs';
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { chromium, firefox, webkit, expect } from '../design-package/node_modules/@playwright/test/index.mjs';
@@ -22,6 +23,12 @@ const current = { '/work/': ['Work', 'page'], '/ai/': ['AI projects', 'page'], '
   '/work/argus/': ['Projects', 'true'], '/work/data-platform/': ['Projects', 'true'] };
 
 async function checkNavigation(page, route, width) {
+  // Up to 960 the five links are a menu; from 961 they are a row and there is no button.
+  const phone = width <= 960;
+  if (phone) {
+    await expect(page.locator('.site-nav')).toBeHidden();
+    await page.locator('.menu-button').click();
+  } else await expect(page.locator('.menu-button')).toBeHidden();
   const nav = await page.locator('.site-nav a').evaluateAll((links) => links.map((link) => {
     const box = link.getBoundingClientRect();
     return { text: link.textContent.trim(), current: link.getAttribute('aria-current'), line: getComputedStyle(link).textDecorationLine,
@@ -33,10 +40,18 @@ async function checkNavigation(page, route, width) {
   for (const link of marked) assert.equal(link.line, 'underline', `${route}: the current page is underlined`);
   nav.forEach((link, i) => {
     assert.ok(link.left >= 0 && link.right <= width, `${width} ${link.text}: inside the screen`);
-    assert.ok(Math.abs(link.top - nav[0].top) < 1, `${width}: one row`);
-    if (i) assert.ok(link.left >= nav[i - 1].right, `${width}: no overlap`);
-    if (width <= 960) assert.ok(link.width >= 44 && link.height >= 44 && link.size >= 14, `${width} ${link.text}: ${link.width} by ${link.height}`);
+    if (!phone) {
+      assert.ok(Math.abs(link.top - nav[0].top) < 1, `${width}: one row`);
+      if (i) assert.ok(link.left >= nav[i - 1].right, `${width}: no overlap`);
+    } else {
+      if (i) assert.ok(link.top >= nav[i - 1].top + nav[i - 1].height - 0.5, `${width}: five rows`);
+      assert.ok(link.width >= 44 && link.height >= 44 && link.size >= 14, `${width} ${link.text}: ${link.width} by ${link.height}`);
+    }
   });
+  if (phone) {
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.site-nav')).toBeHidden();
+  }
 }
 
 async function checkList(page, route) {
@@ -115,13 +130,14 @@ async function checkProfiles(page, width) {
       return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
     }), `${name} must be visible and clickable at ${width}px`);
     if (width <= 960) {
+      // Narrower than 44 below 384, where the name needs the room.
       const box = await link.boundingBox();
-      assert.ok(box.width >= 44 && box.height >= 44, `${width} ${name}: ${box.width} by ${box.height}`);
+      assert.ok(box.width >= Math.min(44, Math.max(28, (width - 252) / 3)) - 0.5 && box.height >= 44, `${width} ${name}: ${box.width} by ${box.height}`);
       assert.ok(await link.locator('svg').isVisible(), `${name}: mark`);
     }
   }
   if (width <= 960) {
-    assert.equal(Math.round((await page.locator('.site-header').boundingBox()).height), 88, `${width}: header height`);
+    assert.equal(Math.round((await page.locator('.site-header').boundingBox()).height), 56, `${width}: header height`);
   }
 }
 
@@ -330,6 +346,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
     await nojs.setViewportSize({ width: 320, height: 700 });
     await nojs.goto(base);
     for (const [label, path] of [['AI projects', '/ai/'], ['Projects', '/projects/'], ['Work', '/work/']]) {
+      await nojs.getByRole('button', { name: 'Menu', exact: true }).click();
       await nojs.locator('.site-nav').getByRole('link', { name: label, exact: true }).click();
       assert.equal(new URL(nojs.url()).pathname, path);
       assert.equal(await nojs.locator('h1').count(), 1);
@@ -341,6 +358,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
     item.checks.push(await checkHeaders(browser,base,trackCspViolations));
     item.checks.push(await checkLook(browser,base,trackCspViolations));
     item.checks.push(await checkReview(browser,base,trackCspViolations));
+    item.checks.push(await checkMenu(browser,base,trackCspViolations));
     const playable=await checkPlayables(browser,base,routes,{cspViolations:true});assert.equal(playable.length,7);
     item.checks.push('playable figures on all seven stories under production CSP');
     assert.equal(item.violations.filter(v=>['critical','serious'].includes(v.impact)).length,0,JSON.stringify(item.violations));
