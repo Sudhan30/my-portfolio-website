@@ -11,7 +11,7 @@ const SECONDS = 1.5;
 
 /** Out of the slot, across to the tray, edge on over the tests, and down among them. */
 const WAY = [
-  { x: -1.49, y: 0.66, z: 1.53, rx: -55, ry: 14 },
+  { x: -1.49, y: 0.84, z: 1.53, rx: -55, ry: 14 },
   { x: -1.05, y: 1.2, z: 1.75, rx: -30, ry: 45 },
   { x: 0.1, y: 1.75, z: 1.5, rx: 0, ry: 100 },
   { x: 1.05, y: 1.4, z: 1.17, rx: 0, ry: 180 },
