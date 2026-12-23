@@ -1,6 +1,7 @@
 // The 3D hero: it plays once by itself, answers a press, the keyboard and a
 // drag, rests without drawing, and leaves its still wherever it cannot run.
 import assert from 'node:assert/strict';
+import { groupedReports } from './grouped-reports.mjs';
 import { fallbacksOnly } from './no-webgl.mjs';
 import { screenshot } from './screenshot.mjs';
 import { expect } from '../design-package/node_modules/@playwright/test/index.mjs';
@@ -116,6 +117,22 @@ export async function checkHero(browser, name, base, trackCspViolations) {
   const webgl = await probe.evaluate(() => !!document.createElement('canvas').getContext('webgl2'));
   await probe.close();
   if (!webgl) return fallbacksOnly('hero');
+
+  // Reports of what is on screen that arrive in a group: it still goes live and
+  // plays, and still rests once it has left. A pause never ends by itself.
+  const grouped = await open({}, groupedReports);
+  await live(grouped);
+  await expect(grouped.stage).toHaveAttribute('data-argument', 'done', { timeout: 60000 });
+  await grouped.stage.click({ position: { x: 200, y: 200 } });
+  await expect.poll(async () => Number(await attribute(grouped, 'time'))).toBeGreaterThan(0.5);
+  await grouped.stage.click({ position: { x: 200, y: 200 } });
+  await expect(grouped.stage).toHaveAttribute('data-argument', 'paused');
+  await away(grouped.page);
+  await expect(grouped.stage).toHaveAttribute('data-argument', 'done');
+  await expect(grouped.stage).not.toHaveAttribute('data-live', '');
+  await back(grouped.page);
+  await expect(grouped.stage).toHaveAttribute('data-live', '');
+  await grouped.done();
 
   // It plays once by itself, and never again.
   const first = await open();

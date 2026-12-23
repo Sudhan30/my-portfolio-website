@@ -150,7 +150,9 @@ export function mount(root: HTMLElement) {
   const signal = abort.signal;
   const look = () => stage.aimAt(aim(narrow.matches ? CAMERA.compact : CAMERA.wide, host.clientWidth / host.clientHeight || 1), true);
   const resize = new ResizeObserver(look);
-  const sight = new IntersectionObserver(([entry]) => {
+  const sight = new IntersectionObserver((entries) => {
+    // Several reports can arrive together, oldest first: the last one is true.
+    const entry = entries[entries.length - 1];
     share = entry?.isIntersecting ? entry.intersectionRatio : 0;
     consider();
   }, { threshold: [0, 0.25, 0.6] });

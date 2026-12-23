@@ -85,7 +85,8 @@ export function playable(kind: string, render: (root: HTMLElement, run: Run) => 
     // Play the opening scenario once, the first time most of it is on screen.
     if ('IntersectionObserver' in window) {
       const observer = new IntersectionObserver((entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
+        // The last report is true: an older one could play it off screen.
+        if (!entries[entries.length - 1]?.isIntersecting) return;
         observer.disconnect();
         start(true, root.dataset.choice);
       }, { threshold: 0.45 });

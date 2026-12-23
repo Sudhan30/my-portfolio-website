@@ -343,7 +343,9 @@ export function createStage(options: StageOptions) {
 
   const resize = new ResizeObserver(size);
   resize.observe(host);
-  const watch = new IntersectionObserver(([entry]) => {
+  const watch = new IntersectionObserver((entries) => {
+    // Several reports can arrive together, oldest first: the last one is true.
+    const entry = entries[entries.length - 1];
     member.ratio = entry?.isIntersecting ? entry.intersectionRatio : 0;
     if (member.ratio < 0.15 && preferred === member) preferred = null;
     last = 0;

@@ -1,6 +1,7 @@
 // The closing band: its picture goes live, watches the mouse over the band and
 // the footer, and stays a picture wherever there is no mouse to watch.
 import assert from 'node:assert/strict';
+import { groupedReports } from './grouped-reports.mjs';
 import { fallbacksOnly } from './no-webgl.mjs';
 import { expect } from '../design-package/node_modules/@playwright/test/index.mjs';
 import { read } from './hero-checks.mjs';
@@ -57,6 +58,18 @@ export async function checkClosing(browser, name, base, trackCspViolations) {
   const webgl = await probe.evaluate(() => !!document.createElement('canvas').getContext('webgl2'));
   await probe.close();
   if (!webgl) return fallbacksOnly('closing band');
+
+  // Reports that arrive in a group: the band still goes live, and gives the canvas
+  // up to the hero once it has left.
+  const grouped = await open({}, groupedReports);
+  await grouped.show();
+  await expect(grouped.host).toHaveClass(/is-live/, { timeout: 60000 });
+  await grouped.page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(grouped.page.locator('[data-crew] [data-stage]')).toHaveAttribute('data-live', '', { timeout: 60000 });
+  await expect(grouped.host).not.toHaveAttribute('data-live', '');
+  await grouped.show();
+  await expect(grouped.host).toHaveAttribute('data-live', '', { timeout: 60000 });
+  await grouped.done();
 
   // The picture first, with the live band held back.
   let release;

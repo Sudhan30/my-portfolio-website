@@ -89,7 +89,9 @@ export async function mount(box: HTMLElement, id: HeaderId, { choose, lost }: { 
     aim();
     resize = new ResizeObserver(aim);
     resize.observe(host);
-    watch = new IntersectionObserver(([entry]) => {
+    watch = new IntersectionObserver((entries) => {
+      // Several reports can arrive together, oldest first: the last one is true.
+      const entry = entries[entries.length - 1];
       inView = !!entry && entry.intersectionRatio >= 0.6;
       if (inView) stage.invalidate();
     }, { threshold: [0, 0.6] });
