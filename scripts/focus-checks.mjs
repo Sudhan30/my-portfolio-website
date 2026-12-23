@@ -247,31 +247,40 @@ export async function checkFocus(browser, name, base, trackCspViolations) {
   const chunkOf = (id) => new RegExp(`/_astro/${id}\\.[\\w-]+\\.js$`);
   const order2 = async (run) => (await run.log()).filter(({ action }) => action === 'playing').map(({ room }) => room);
 
+  /** Open with one room's code held back until the check lets it go, so that no check races a clock. */
+  const holding = async (id) => {
+    let release, ask;
+    const gate = new Promise((resolve) => { release = resolve; });
+    const asked = new Promise((resolve) => { ask = resolve; });
+    const run = await open({ viewport: TALL }, undefined, (page) => page.route(chunkOf(id), async (route) => {
+      ask();
+      await gate;
+      await route.continue();
+    }));
+    await asked;
+    return { ...run, release };
+  };
+
   // Code a little late: the start stays, the room keeps its turn and plays when it arrives.
-  const slow = await open({ viewport: TALL }, undefined, (page) => page.route(chunkOf('answer'), async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    await route.continue();
-  }));
+  const slow = await holding('answer');
   await slow.show();
-  await slow.page.waitForTimeout(800);
+  // Long enough for a beat to pass, well short of the two seconds a room is waited for.
+  await slow.page.waitForTimeout(300);
   assert.equal(await slow.picture(0), 'start');
   assert.equal(await slow.stage(0).getAttribute('data-action'), 'rest');
+  slow.release();
   for (const i of all) await slow.played(i, 1);
   assert.deepEqual(await order2(slow), all);
   await slow.done();
 
   // Code very late: the others stop waiting for it, and it plays once it is there.
-  let release;
-  const gate = new Promise((resolve) => { release = resolve; });
-  const held = await open({ viewport: TALL }, undefined, (page) => page.route(chunkOf('stream'), async (route) => {
-    await gate;
-    await route.continue();
-  }));
+  // The first room, so that little time goes by before the next one overtakes it.
+  const held = await holding('answer');
   await held.show();
-  await held.played(3, 1);
-  assert.equal(await held.plays(2), 0);
-  assert.equal(await held.picture(2), 'start');
-  release();
+  await held.played(1, 1);
+  assert.equal(await held.plays(0), 0);
+  assert.equal(await held.picture(0), 'start');
+  held.release();
   for (const i of all) await held.played(i, 1);
   await held.done();
 
