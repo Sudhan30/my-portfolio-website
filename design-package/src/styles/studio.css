@@ -615,8 +615,11 @@
         pointer-events: none !important;
       }
 
+      /* A press lands on the button, not on its drawing: WebKit would take Tab
+         on from the drawing, past the menu the button has opened. */
       .menu-button svg {
         overflow: visible;
+        pointer-events: none;
       }
 
       .menu-button path {
