@@ -160,9 +160,15 @@ export function createStage(options: StageOptions) {
     invalidate();
   }
 
+  /** Resizing clears the canvas, so a draw has to follow in the same task. */
+  function sharpen(ratio: number) {
+    if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
+    host.dataset.ratio = String(ratio);
+  }
+
   function applyQuality() {
     const { ratio, shadow } = quality(level);
-    if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
+    sharpen(ratio);
     if (key.shadow.mapSize.x !== shadow) {
       key.shadow.mapSize.set(shadow, shadow);
       key.shadow.map?.dispose();
@@ -170,7 +176,6 @@ export function createStage(options: StageOptions) {
       stale = true;
     }
     host.dataset.quality = String(level);
-    host.dataset.ratio = String(ratio);
   }
 
   /** Watch a few empty frames to learn how often this display offers one. */
@@ -267,6 +272,10 @@ export function createStage(options: StageOptions) {
       renderer.shadowMap.needsUpdate = true;
       stale = false;
     }
+    // Motion gets the pixels this device can keep up with; the picture that
+    // stays gets all of them. Judging never sees its cost, as `last` restarts.
+    const still = !moving && !turning;
+    sharpen(quality(still ? 0 : level).ratio);
     draw();
     if (fresh) {
       fresh = false;

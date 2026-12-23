@@ -189,9 +189,39 @@ export async function checkHero(browser, name, base, trackCspViolations) {
     return quality();
   };
   await expect.poll(again, { timeout: 90000 }).toBe(4);
-  await expect(slow.stage).toHaveAttribute('data-ratio', '1');
-  const drawn = await slow.stage.locator('canvas').evaluate((canvas) => [canvas.width, canvas.clientWidth]);
-  assert.ok(Math.abs(drawn[0] - drawn[1]) <= 1, `one device pixel per CSS pixel, got ${drawn}`);
+  // Motion is drawn with one device pixel per CSS pixel, the picture that stays
+  // with all of them. Every frame is looked at in the task that drew it.
+  await expect(slow.stage).toHaveAttribute('data-argument', 'done', { timeout: 60000 });
+  await expect(slow.stage).toHaveAttribute('data-idle', 'true');
+  await expect(slow.stage).toHaveAttribute('data-ratio', '2');
+  await slow.stage.evaluate((stage) => {
+    window.__frames = [];
+    const copy = document.createElement('canvas');
+    copy.width = copy.height = 32;
+    const pen = copy.getContext('2d', { willReadFrequently: true });
+    new MutationObserver(() => {
+      const canvas = stage.querySelector('canvas');
+      pen.clearRect(0, 0, 32, 32);
+      pen.drawImage(canvas, 0, 0, 32, 32);
+      window.__frames.push({
+        argument: stage.dataset.argument,
+        ratio: Number(stage.dataset.ratio),
+        drawn: canvas.width / canvas.clientWidth,
+        painted: pen.getImageData(0, 0, 32, 32).data.some((value, i) => i % 4 === 3 && value > 0),
+      });
+    }).observe(stage, { attributes: true, attributeFilter: ['data-frames'] });
+  });
+  await slow.button.dispatchEvent('click');
+  await expect(slow.stage).toHaveAttribute('data-argument', 'done', { timeout: 60000 });
+  await expect(slow.stage).toHaveAttribute('data-idle', 'true');
+  const seen = await slow.page.evaluate(() => window.__frames);
+  for (const frame of seen) {
+    assert.ok(frame.painted, 'no frame is blank');
+    assert.ok(Math.abs(frame.drawn - frame.ratio) < 0.01, `data-ratio ${frame.ratio} for a canvas at ${frame.drawn}`);
+  }
+  const playing = seen.filter((frame) => frame.argument === 'playing');
+  assert.ok(playing.length > 1 && playing.every((frame) => frame.ratio === 1), 'the next press starts at the lower ratio');
+  assert.equal(seen.at(-1).ratio, 2, 'the picture that stays is sharp');
   await slow.page.evaluate(() => { window.__step = 16.7; });
   await expect.poll(again, { timeout: 90000 }).toBeLessThan(4);
   await slow.done();
