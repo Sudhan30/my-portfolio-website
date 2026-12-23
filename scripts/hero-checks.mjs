@@ -157,26 +157,50 @@ export async function checkHero(browser, name, base, trackCspViolations) {
   await first.page.waitForTimeout(1800);
   await expect(first.stage).toHaveAttribute('data-plays', '1');
 
-  // A press plays it; a press during the story does nothing.
-  await first.stage.click({ position: { x: 200, y: 200 } });
+  // A press plays it, the next stops it where it is, the next carries it on.
+  const at = async () => Number(await attribute(first, 'time'));
+  const spot = { position: { x: 200, y: 200 } };
+  await first.stage.click(spot);
   await expect(first.stage).toHaveAttribute('data-argument', 'playing');
-  await expect.poll(async () => Number(await attribute(first, 'time'))).toBeGreaterThan(0.3);
-  await first.stage.click({ position: { x: 200, y: 200 } });
+  await expect(first.button).toHaveAccessibleName('Pause the argument');
+  await expect.poll(at).toBeGreaterThan(0.5);
+  await first.stage.click(spot);
+  await expect(first.stage).toHaveAttribute('data-argument', 'paused');
+  await expect(first.button).toHaveAccessibleName('Continue the argument');
+  await settled(first);
+  const stopped = { time: await attribute(first, 'time'), frames: await attribute(first, 'frames') };
+  await first.page.waitForTimeout(1500);
+  assert.deepEqual({ time: await attribute(first, 'time'), frames: await attribute(first, 'frames') }, stopped, 'paused, time stands still and nothing is drawn');
+  await first.stage.click(spot);
+  await expect(first.stage).toHaveAttribute('data-argument', 'playing');
+  await expect.poll(at).toBeGreaterThan(Number(stopped.time));
+  await expect(first.stage).toHaveAttribute('data-argument', 'done', { timeout: 60000 });
   await expect(first.stage).toHaveAttribute('data-plays', '2');
-  assert.ok(Number(await attribute(first, 'time')) > 0.3, 'the story does not start over');
-  // Leaving lands on the resting pose.
+  await expect(first.button).toHaveAccessibleName('Play the argument again');
+  // A double click plays it, and leaving while paused lands on the resting pose.
+  await first.stage.dblclick(spot);
+  await expect(first.stage).toHaveAttribute('data-plays', '3');
+  await expect(first.stage).toHaveAttribute('data-argument', 'playing');
+  await expect.poll(at).toBeGreaterThan(0.5);
+  await first.stage.click(spot);
+  await expect(first.stage).toHaveAttribute('data-argument', 'paused');
   await away(first.page);
   await expect(first.stage).toHaveAttribute('data-argument', 'done');
   await back(first.page);
   await expect(first.stage).toHaveAttribute('data-time', '0.00');
+  await first.page.mouse.move(0, 0);
 
-  // The keyboard reaches it once and plays it.
+  // The keyboard reaches it once, plays it, stops it and carries it on.
   await first.button.focus();
   await first.page.keyboard.press('Enter');
-  await expect(first.stage).toHaveAttribute('data-plays', '3');
+  await expect(first.stage).toHaveAttribute('data-plays', '4');
+  await expect.poll(at).toBeGreaterThan(0.5);
+  await first.page.keyboard.press('Enter');
+  await expect(first.stage).toHaveAttribute('data-argument', 'paused');
+  await first.page.keyboard.press(' ');
   await expect(first.stage).toHaveAttribute('data-argument', 'done', { timeout: 60000 });
   await first.page.keyboard.press(' ');
-  await expect(first.stage).toHaveAttribute('data-plays', '4');
+  await expect(first.stage).toHaveAttribute('data-plays', '5');
   await expect(first.stage).toHaveAttribute('data-argument', 'done', { timeout: 60000 });
 
   // A sideways drag turns the stage, which swings back; it is not a press.
@@ -189,7 +213,7 @@ export async function checkHero(browser, name, base, trackCspViolations) {
   assert.ok(await yaw() <= 0.27, 'turning stops at 15 degrees');
   await first.page.mouse.up();
   await expect.poll(yaw).toBe(0);
-  await expect(first.stage).toHaveAttribute('data-plays', '4');
+  await expect(first.stage).toHaveAttribute('data-plays', '5');
   assert.equal(await first.stage.evaluate((el) => getComputedStyle(el).touchAction), 'pan-y pinch-zoom');
   await first.stage.locator('canvas').evaluate((canvas) => canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
   await still(first);
@@ -322,5 +346,5 @@ export async function checkHero(browser, name, base, trackCspViolations) {
     await expect.poll(() => phone.page.evaluate(() => scrollY)).toBeGreaterThan(before + 100);
     await phone.done();
   }
-  return 'hero plays once, gaze, press, keyboard, drag, leaving early, idle, quality down and up, late, missing and broken code, lost context, touch and fallbacks';
+  return 'hero plays once, gaze, press, pause, keyboard, drag, leaving early, idle, quality down and up, late, missing and broken code, lost context, touch and fallbacks';
 }
