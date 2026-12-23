@@ -8,8 +8,8 @@ import { VIEW } from '../../src/scripts/stage/formation.ts';
 import { paper } from '../../src/scripts/stage/paper.ts';
 import { createStage } from '../../src/scripts/stage/stage.ts';
 import { agent } from '../../src/scripts/crew/agents.ts';
-import { DURATION, pose, type Pose } from '../../src/scripts/crew/argument.ts';
-import { aim, CAMERA, crewSet, HERO_VIEW, light } from '../../src/scripts/crew/set.ts';
+import { DURATION, pose } from '../../src/scripts/crew/argument.ts';
+import { aim, CAMERA, closingPose, crewSet, HERO_VIEW, light } from '../../src/scripts/crew/set.ts';
 import { at, NAVY, type Label } from './kit.ts';
 import { scenes, type Scene } from './scenes.ts';
 
@@ -58,16 +58,6 @@ function glass({ u, w, y, radius }: NonNullable<Scene['ring']>) {
   return whole;
 }
 
-/** The resting pose, but all three look at the words under the closing band. */
-function closingPose(): Pose {
-  const at = pose(DURATION);
-  const look = { chin: 2, eyes: [-0.14, 0.01] as [number, number] };
-  Object.assign(at.finder, { body: -6, head: -30 }, look);
-  Object.assign(at.writer, { u: -0.2, w: -0.95, body: -6, lean: 0, head: -30 }, look);
-  Object.assign(at.checker, { lean: -9, forward: 5, head: -32 }, look);
-  return at;
-}
-
 async function draw() {
   await Promise.all(['500', '600'].map((weight) => document.fonts.load(`${weight} 64px Geist`)));
   const crewed = name.startsWith('crew-') || name === 'closing';
@@ -84,9 +74,8 @@ async function draw() {
     light(stage);
     crew.set(name === 'closing' ? closingPose() : pose(DURATION));
     stage.group.add(crew.group);
-    const camera = name === 'closing' ? { target: [0, 0.9, -0.42], distance: 14.09, width: 480, height: 360 } as const
-      : name === 'crew-compact' ? CAMERA.compact : CAMERA.wide;
-    stage.aimAt(aim(camera as typeof CAMERA.wide, host.clientWidth / host.clientHeight), true);
+    const camera = name === 'closing' ? CAMERA.closing : name === 'crew-compact' ? CAMERA.compact : CAMERA.wide;
+    stage.aimAt(aim(camera, host.clientWidth / host.clientHeight), true);
     return;
   }
   const scene = scenes[name as keyof typeof scenes]();

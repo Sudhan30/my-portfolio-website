@@ -1,0 +1,59 @@
+# The complete browser run, one job per engine and group of parts, each on its own
+# machine. It reports on a pull request and is not a condition of the deploy.
+name: Browser checks
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: browser-checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  browser:
+    name: ${{ matrix.engine }} ${{ matrix.group }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      # One job's failure says nothing about the others.
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+        group: [pages, hero, focus, look, 'headers,review,playables,menu,closing']
+    container:
+      # The tag is v1.63.0-noble, the version of @playwright/test: move both together.
+      image: mcr.microsoft.com/playwright@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27
+    env:
+      # The container runs as root, and Firefox refuses a home that another user owns.
+      HOME: /root
+      # WebGL from llvmpipe instead of SwiftShader; only Chromium reads it.
+      FULL_CHROMIUM: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: design-package/package-lock.json
+      # The build reads the commit and its date, from files another user owns.
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - run: npm ci --prefix design-package --ignore-scripts
+      - run: npm run check && npm run build && npm test
+      - name: Run the browser checks against the built site
+        run: |
+          SITE_ROOT=build DESIGN_PORT=4322 node design-package/scripts/serve.mjs &
+          curl -fsS -o /dev/null --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:4322/
+          # A display, because headless Firefox has no WebGL without one.
+          xvfb-run -a node scripts/production-browser.mjs "${{ matrix.engine }}" "${{ matrix.group }}" 2>&1 | tee design-package/evidence/production-browser-run.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: browser-evidence-${{ matrix.engine }}-${{ matrix.group }}-${{ github.sha }}
+          # The run's own log, and the evidence it names after engine and parts.
+          path: |
+            design-package/evidence/production-browser-${{ matrix.engine }}-*.json
+            design-package/evidence/production-browser-run.log
+          retention-days: 14

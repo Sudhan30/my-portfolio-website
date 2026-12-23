@@ -29,3 +29,6 @@
 
 # archived documentation (exclude from build but allow in repo)
 # /archived-docs
+
+# one run of the browser checks per engine and part
+design-package/evidence/production-browser-*

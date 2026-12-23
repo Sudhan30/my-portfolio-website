@@ -1,15 +1,17 @@
 // The 3D hero: it plays once by itself, answers a press, the keyboard and a
 // drag, rests without drawing, and leaves its still wherever it cannot run.
 import assert from 'node:assert/strict';
+import { groupedReports } from './grouped-reports.mjs';
+import { fallbacksOnly } from './no-webgl.mjs';
 import { screenshot } from './screenshot.mjs';
 import { expect } from '../design-package/node_modules/@playwright/test/index.mjs';
 
 /**
- * In a screenshot of the stage: the middle of each head's pair of eyes, left to
+ * In a screenshot of a stage, whose eyes start no lower than `top` of it: the middle of each head's pair of eyes, left to
  * right, and how many pixels differ from a second screenshot.
  */
-async function read(page, shot, other) {
-  return page.evaluate(async ([first, second]) => {
+export async function read(page, shot, other, top = 0.34, apart = 24) {
+  return page.evaluate(async ([first, second, top, apart]) => {
     const pixels = async (data) => {
       const image = new Image();
       image.src = `data:image/png;base64,${data}`;
@@ -22,13 +24,13 @@ async function read(page, shot, other) {
     let changed = 0;
     if (second) {
       const b = await pixels(second);
-      for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - b.d[i]) + Math.abs(d[i + 1] - b.d[i + 1]) + Math.abs(d[i + 2] - b.d[i + 2]) > 24) changed++;
+      for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - b.d[i]) + Math.abs(d[i + 1] - b.d[i + 1]) + Math.abs(d[i + 2] - b.d[i + 2]) > apart) changed++;
     }
     // An eye is a patch of white with the dark plate all round it.
     const white = (i) => d[i * 4] > 180 && d[i * 4 + 1] > 180 && d[i * 4 + 2] > 180;
     const dark = (i) => d[i * 4] < 70 && d[i * 4 + 2] < 120;
     const seen = new Uint8Array(w * h), eyes = [];
-    for (let start = 0; start < w * h * 0.34; start++) {
+    for (let start = 0; start < w * h * top; start++) {
       if (seen[start] || !white(start)) continue;
       const patch = [start];
       seen[start] = 1;
@@ -51,7 +53,7 @@ async function read(page, shot, other) {
     eyes.sort((a, b) => a.x - b.x);
     const heads = [0, 2, 4].map((i) => eyes[i + 1] && { x: (eyes[i].x + eyes[i + 1].x) / 2, y: (eyes[i].y + eyes[i + 1].y) / 2 });
     return { count: eyes.length, heads, changed };
-  }, [shot.toString('base64'), other?.toString('base64')]);
+  }, [shot.toString('base64'), other?.toString('base64'), top, apart]);
 }
 
 export async function checkHero(browser, name, base, trackCspViolations) {
@@ -114,7 +116,23 @@ export async function checkHero(browser, name, base, trackCspViolations) {
   const probe = await browser.newPage();
   const webgl = await probe.evaluate(() => !!document.createElement('canvas').getContext('webgl2'));
   await probe.close();
-  if (!webgl) return 'hero fallbacks only: this engine has no WebGL here';
+  if (!webgl) return fallbacksOnly('hero');
+
+  // Reports of what is on screen that arrive in a group: it still goes live and
+  // plays, and still rests once it has left. A pause never ends by itself.
+  const grouped = await open({}, groupedReports);
+  await live(grouped);
+  await expect(grouped.stage).toHaveAttribute('data-argument', 'done', { timeout: 60000 });
+  await grouped.stage.click({ position: { x: 200, y: 200 } });
+  await expect.poll(async () => Number(await attribute(grouped, 'time'))).toBeGreaterThan(0.5);
+  await grouped.stage.click({ position: { x: 200, y: 200 } });
+  await expect(grouped.stage).toHaveAttribute('data-argument', 'paused');
+  await away(grouped.page);
+  await expect(grouped.stage).toHaveAttribute('data-argument', 'done');
+  await expect(grouped.stage).not.toHaveAttribute('data-live', '');
+  await back(grouped.page);
+  await expect(grouped.stage).toHaveAttribute('data-live', '');
+  await grouped.done();
 
   // It plays once by itself, and never again.
   const first = await open();

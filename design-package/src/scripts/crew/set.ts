@@ -5,7 +5,7 @@ import {
 } from 'three';
 import { PAPER, paper } from '../stage/paper.ts';
 import { agent, part, record, RECORDS, RAD, slab, slabShape, stock } from './agents.ts';
-import { ANSWER, pose, STACK, trayed, type Card, type Pose } from './argument.ts';
+import { ANSWER, DURATION, pose, STACK, trayed, type Card, type Pose } from './argument.ts';
 
 export const PLATFORM = { across: 5.4, disc: 0.24, gap: 0.04, top: 0.8 } as const;
 const TOP = PLATFORM.top;
@@ -13,6 +13,7 @@ const TOP = PLATFORM.top;
 export const CAMERA = {
   wide: { target: [0.04, 0.87, -0.41], distance: 14.46, width: 700, height: 622 },
   compact: { target: [0.02, 0.84, -0.4], distance: 13.35, width: 390, height: 330 },
+  closing: { target: [0, 0.9, -0.42], distance: 14.09, width: 480, height: 360 },
 } as const;
 export const HERO_VIEW = { azimuth: 0.47, elevation: 0.44 } as const;
 export const FOV = 24;
@@ -27,11 +28,24 @@ export function light({ renderer, camera, key }: { renderer: WebGLRenderer; came
 }
 
 /** The world point under a place on the reader's stage, and how far to stand back. */
-export function aim(camera: (typeof CAMERA)['wide' | 'compact'], aspect: number) {
+export function aim(camera: (typeof CAMERA)[keyof typeof CAMERA], aspect: number) {
   const [u, y, w] = camera.target, c = Math.cos(HERO_VIEW.azimuth), s = Math.sin(HERO_VIEW.azimuth);
   // The canvas was drawn for one shape; a narrower box pulls the camera back.
   const distance = camera.distance * Math.max(1, camera.width / camera.height / aspect);
   return { x: u * c + w * s, y, z: w * c - u * s, distance };
+}
+
+/** In the band they rest turned to the left, so they come round further to the right. */
+export const CLOSING_REACH = { left: 14, right: 34 } as const;
+
+/** The resting pose, but all three look at the words of the closing band. */
+export function closingPose(): Pose {
+  const at = pose(DURATION);
+  const look = { chin: 2, eyes: [-0.14, 0.01] as [number, number] };
+  Object.assign(at.finder, { body: -6, head: -30 }, look);
+  Object.assign(at.writer, { u: -0.2, w: -0.95, body: -6, lean: 0, head: -30 }, look);
+  Object.assign(at.checker, { lean: -9, forward: 5, head: -32 }, look);
+  return at;
 }
 
 /** A soft painted shadow with a rounded rectangle for its shape. */

@@ -1,6 +1,8 @@
 // Engineering focus: the six rooms, one conductor, one WebGL context, and every
 // fallback. How a room looks while it moves is checked in look-checks.mjs.
 import assert from 'node:assert/strict';
+import { groupedReports } from './grouped-reports.mjs';
+import { fallbacksOnly } from './no-webgl.mjs';
 import { expect } from '../design-package/node_modules/@playwright/test/index.mjs';
 import AxeBuilder from '../design-package/node_modules/@axe-core/playwright/dist/index.mjs';
 import { focusObjects } from '../design-package/src/content/focus-objects.ts';
@@ -117,13 +119,31 @@ export async function checkFocus(browser, name, base, trackCspViolations) {
   const probe = await browser.newPage();
   const webgl = await probe.evaluate(() => !!document.createElement('canvas').getContext('webgl2'));
   await probe.close();
-  if (!webgl) return 'focus fallbacks only: this engine has no WebGL here';
+  if (!webgl) return fallbacksOnly('focus');
 
   // Far from the building, none of its code is fetched.
   const above = await open();
   await above.page.waitForTimeout(800);
   no3d(above, 'before the building is near', ['room']);
   await above.done();
+
+  // Reports that arrive in a group: a room still plays, one that is still partly
+  // on screen keeps its finish, and one that has left folds back.
+  const grouped = await open({}, groupedReports);
+  await grouped.reach(0);
+  await expect(grouped.stage(0)).toHaveAttribute('data-action', 'done', { timeout: 60000 });
+  const reports = () => grouped.page.evaluate(() => window.__reports);
+  const before = await reports();
+  await grouped.stage(0).evaluate((stage) => {
+    const box = stage.getBoundingClientRect();
+    scrollBy({ top: box.top + box.height / 2, behavior: 'instant' });
+  });
+  await expect.poll(reports).toBeGreaterThan(before);
+  await grouped.page.waitForTimeout(300);
+  await expect(grouped.stage(0)).toHaveAttribute('data-action', 'done');
+  await grouped.top();
+  await expect(grouped.stage(0)).toHaveAttribute('data-action', 'rest');
+  await grouped.done();
 
   // Every waiting room shows its start.
   const tall = await open({ viewport: TALL }, countContexts);
