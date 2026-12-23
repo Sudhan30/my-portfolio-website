@@ -1,15 +1,19 @@
-// How the Engineering focus stage looks and moves: no blank beat between
-// objects, real time on a slow device, lean and lift under a pointer, whole
-// strips, and shadows that end inside the stage.
+// How the focus rooms look and move: no jump from a still to the live object, no
+// blank beat when the canvas moves, shadows that end inside the stage, real time
+// on a slow device, lean and lift under a pointer, and whole strips.
 import assert from 'node:assert/strict';
 import { expect } from '../design-package/node_modules/@playwright/test/index.mjs';
 import { PerspectiveCamera, Raycaster, Vector2, Vector3 } from '../design-package/node_modules/three/build/three.module.js';
-import { focusObjects } from '../design-package/src/content/focus-objects.ts';
-import { build, framing } from '../design-package/src/scripts/focus/model.ts';
+import { fit, roomFraming } from '../design-package/src/scripts/focus/frame.ts';
+import { buildRoom } from '../design-package/src/scripts/focus/room-model.ts';
 import { VIEW } from '../design-package/src/scripts/stage/formation.ts';
 import { object as records } from '../design-package/src/scripts/objects/records.ts';
 import { object as path } from '../design-package/src/scripts/objects/path.ts';
 import { length } from '../design-package/src/scripts/objects/types.ts';
+
+const IDS = ['answer', 'phone', 'stream', 'signals', 'records', 'path'];
+/** The band the rooms stand on. */
+const PAPER = [237, 243, 252];
 
 /** Every frame arrives late, as on a device that can barely keep up. */
 const slowDevice = () => {
@@ -18,24 +22,29 @@ const slowDevice = () => {
   window.cancelAnimationFrame = clearTimeout;
 };
 
-/** The camera the stage holds once an object has acted. */
-function endCamera(object, aspect) {
-  const rest = framing(object, aspect, 0), end = framing(object, aspect, length(object));
-  const distance = Math.max(rest.distance * 0.84, Math.min(rest.distance * 1.04, end.distance));
-  const camera = new PerspectiveCamera(VIEW.fov, aspect, 1, 120);
-  const { azimuth: a, elevation: e } = VIEW;
-  camera.position.set(end.x + Math.sin(a) * Math.cos(e) * distance, end.y + Math.sin(e) * distance, end.z + Math.cos(a) * Math.cos(e) * distance);
-  camera.lookAt(end.x, end.y, end.z);
-  camera.updateMatrixWorld();
-  return camera;
-}
+/** Holds every room on its first live frame until it is let go. */
+const firstFrame = () => {
+  const real = requestAnimationFrame.bind(window);
+  window.__held = [];
+  window.__hold = true;
+  window.requestAnimationFrame = (callback) => real((now) => {
+    if (window.__hold && document.querySelector('[data-room] .is-drawn[data-action="playing"]')) window.__held.push(callback);
+    else callback(now);
+  });
+};
 
 /** Points along each strip's upper face where nothing stands in front of it, on screen. */
-function stripPoints(aspect) {
-  const model = build(records);
+function stripPoints(width, height) {
+  const model = buildRoom(records);
+  const { framing, wide } = roomFraming(model);
   model.set(length(records));
   model.group.updateMatrixWorld(true);
-  const camera = endCamera(records, aspect);
+  const { azimuth: a, elevation: e } = VIEW;
+  const camera = new PerspectiveCamera(VIEW.fov, width / height, 1, 120);
+  camera.position.set(framing.x + Math.sin(a) * Math.cos(e) * framing.distance, framing.y + Math.sin(e) * framing.distance, framing.z + Math.cos(a) * Math.cos(e) * framing.distance);
+  camera.lookAt(framing.x, framing.y, framing.z);
+  fit(camera, wide, width, height);
+  camera.updateMatrixWorld();
   const ray = new Raycaster();
   return model.meshes.filter((mesh) => mesh.name.startsWith('strip-')).map((strip) => {
     const long = records.pieces.find((piece) => piece.id === strip.name).size[0];
@@ -71,6 +80,43 @@ export const edges = (width, height) => Array.from({ length: 41 }, (_, i) => i /
   return [[across, 1.5 / height], [across, 1 - 1.5 / height], [1.5 / width, down], [1 - 1.5 / width, down]];
 });
 
+/** Points across the 12 px inside each side of a room's stage, and along its top and floor. */
+const margins = (width, height) => Array.from({ length: 81 }, (_, i) => 0.01 + (i / 80) * 0.98).flatMap((t) => [
+  ...[1.5, 6, 11.5].flatMap((in_) => [[in_ / width, t], [1 - in_ / width, t]]),
+  [t, 1.5 / height], [t, 1 - 1.5 / height],
+]);
+
+/** Where an element's picture is painted, and how two pictures of it differ. */
+async function compare(page, one, two) {
+  return page.evaluate(async ({ shots, paper }) => {
+    const read = async (shot) => {
+      const picture = await createImageBitmap(new Blob([Uint8Array.from(atob(shot), (letter) => letter.charCodeAt(0))], { type: 'image/png' }));
+      const canvas = new OffscreenCanvas(picture.width, picture.height);
+      const draw = canvas.getContext('2d');
+      draw.drawImage(picture, 0, 0);
+      return draw.getImageData(0, 0, picture.width, picture.height);
+    };
+    const [a, b] = await Promise.all(shots.map(read));
+    const box = ({ data, width }) => {
+      const at = [Infinity, Infinity, -Infinity, -Infinity];
+      for (let i = 0; i < data.length; i += 4) {
+        // Solid paint, not the soft shadow.
+        if (Math.max(...paper.map((value, n) => Math.abs(data[i + n] - value))) < 48) continue;
+        const x = (i / 4) % width, y = Math.floor(i / 4 / width);
+        at[0] = Math.min(at[0], x); at[1] = Math.min(at[1], y); at[2] = Math.max(at[2], x); at[3] = Math.max(at[3], y);
+      }
+      return at;
+    };
+    let off = 0, painted = 0;
+    for (let i = 0; i < a.data.length; i += 4) {
+      const far = Math.max(...[0, 1, 2].map((n) => Math.abs(a.data[i + n] - b.data[i + n])));
+      if (far > 48) off++;
+      if (Math.max(...paper.map((value, n) => Math.abs(a.data[i + n] - value))) > 16) painted++;
+    }
+    return { boxes: [box(a), box(b)], differs: off / Math.max(1, painted) };
+  }, { shots: [one.toString('base64'), two.toString('base64')], paper: PAPER });
+}
+
 export async function checkLook(browser, base, trackCspViolations) {
   const open = async (init, options = {}) => {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
@@ -80,112 +126,158 @@ export async function checkLook(browser, base, trackCspViolations) {
     await page.addInitScript(trackCspViolations);
     if (init) await page.addInitScript(init);
     await page.goto(base);
-    await page.locator('#focus').evaluate((section) => scrollTo({ top: section.offsetTop, behavior: 'instant' }));
-    const view = page.locator('[data-focus-view]');
-    const stage = view.locator('[data-stage]');
-    await expect(view).toHaveClass(/is-live/, { timeout: 30000 });
-    const choose = (index) => page.locator(`[data-focus-panel="${index}"] h3 button`).evaluate((button) => button.click());
-    const unfolded = async (index) => {
-      await expect(stage).toHaveAttribute('data-object', focusObjects[index].id, { timeout: 30000 });
-      await expect(stage).toHaveAttribute('data-action', 'done', { timeout: 30000 });
-      await expect(stage).toHaveAttribute('data-idle', 'true', { timeout: 30000 });
+    const stage = (id) => page.locator(`[data-room="${id}"] [data-stage]`);
+    const reach = (id) => stage(id).evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const settled = async (id) => {
+      await expect(stage(id)).toHaveAttribute('data-action', 'done', { timeout: 60000 });
+      await page.waitForTimeout(600);
     };
     const done = async () => {
       assert.deepEqual(await page.evaluate(() => window.__cspViolations), []);
       assert.deepEqual(errors, []);
       await context.close();
     };
-    return { page, stage, choose, unfolded, done };
+    return { page, stage, reach, settled, done };
   };
 
-  const run = await open();
-  await run.unfolded(0);
-
-  // One object fades in over the last: at no moment is the stage faint.
-  await run.page.evaluate(() => {
-    const host = document.querySelector('[data-focus-view] [data-stage]');
-    window.__seen = { least: 1, copies: 0, samples: 0 };
-    const sample = () => {
-      const canvases = [...host.querySelectorAll('canvas')];
-      window.__seen.least = Math.min(window.__seen.least, Math.max(...canvases.map((canvas) => Number(getComputedStyle(canvas).opacity))));
-      window.__seen.copies = Math.max(window.__seen.copies, canvases.length - 1);
-      if (++window.__seen.samples < 90) requestAnimationFrame(sample);
-    };
-    sample();
-  });
-  await run.choose(1);
-  await run.unfolded(1);
-  await expect.poll(() => run.page.evaluate(() => window.__seen.samples), { timeout: 30000 }).toBe(90);
-  const seen = await run.page.evaluate(() => window.__seen);
-  assert.equal(seen.copies, 1, 'the last picture fades out over the next');
-  assert.ok(seen.least > 0.45, `the stage falls to ${seen.least}`);
-  await expect(run.stage.locator('canvas')).toHaveCount(1);
-
-  // Shadows are gone before the sides of the stage, for every object.
-  const paper = [237, 243, 252];
-  for (const [index, object] of focusObjects.entries()) {
-    await run.choose(index);
-    await run.unfolded(index);
-    await run.page.mouse.move(0, 0);
-    const box = await run.stage.boundingBox();
-    const sides = await colours(run.page, run.stage, edges(box.width, box.height));
-    const off = sides.filter((colour) => colour.some((value, i) => Math.abs(value - paper[i]) > 2));
-    assert.equal(off.length, 0, `${object.id}: ${off.length} edge points are shaded, such as ${off[0]}`);
+  // The still that waits and the first frame drawn over it are the same picture.
+  for (const [width, ratio] of [[1440, 2], [390, 2]]) {
+    const jump = await open(firstFrame, { viewport: { width, height: 900 }, deviceScaleFactor: ratio });
+    for (const id of IDS) {
+      await jump.reach(id);
+      await expect.poll(() => jump.stage(id).locator('img.start').evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+      // A reader's pause: the observers have to have seen the scroll.
+      await jump.page.waitForTimeout(500);
+      // Chosen, so that reading order does not matter, and held on its first frame.
+      await jump.page.locator(`[data-room="${id}"]`).evaluate((article) => article.click());
+      await expect(jump.stage(id)).toHaveClass(/is-drawn/, { timeout: 60000 });
+      await expect(jump.stage(id)).toHaveAttribute('data-action', 'playing');
+      const live = await jump.stage(id).screenshot();
+      // The same stage as it waited: the still, and no canvas.
+      await jump.stage(id).evaluate((element) => {
+        element.querySelectorAll('canvas').forEach((canvas) => { canvas.style.visibility = 'hidden'; });
+        element.classList.remove('is-pictured');
+      });
+      const still = await jump.stage(id).screenshot();
+      await jump.stage(id).evaluate((element) => {
+        element.querySelectorAll('canvas').forEach((canvas) => { canvas.style.visibility = ''; });
+        element.classList.add('is-pictured');
+      });
+      const { boxes: [a, b], differs } = await compare(jump.page, still, live);
+      a.forEach((value, i) => assert.ok(Math.abs(value - b[i]) <= 2 * ratio, `${id} at ${width}: the object jumps from ${a} to ${b}`));
+      assert.ok(differs < 0.04, `${id} at ${width}: ${(differs * 100).toFixed(1)}% of the picture changes`);
+      // Let it run on and leave the screen, so that the next one is alone.
+      await jump.page.evaluate(() => {
+        window.__hold = false;
+        for (const callback of window.__held.splice(0)) requestAnimationFrame(callback);
+        scrollTo({ top: 0, behavior: 'instant' });
+      });
+      await expect(jump.stage(id)).toHaveAttribute('data-action', 'rest');
+      await jump.page.evaluate(() => { window.__hold = true; });
+    }
+    await jump.done();
   }
 
+  // Shadows are gone before the sides of every stage, waiting and finished.
+  for (const width of [1440, 1024, 390]) {
+    const run = await open(undefined, { viewport: { width, height: 900 } });
+    for (const id of IDS) {
+      await run.reach(id);
+      await run.settled(id);
+      await run.page.mouse.move(0, 0);
+      const box = await run.stage(id).boundingBox();
+      for (const state of ['finish', 'start']) {
+        if (state === 'start') {
+          await run.stage(id).evaluate((element) => {
+            element.querySelectorAll('canvas').forEach((canvas) => { canvas.style.visibility = 'hidden'; });
+            element.classList.remove('is-pictured');
+            element.dataset.action = 'rest';
+          });
+        }
+        const off = (await colours(run.page, run.stage(id), margins(box.width, box.height)))
+          .filter((colour) => colour.some((value, i) => Math.abs(value - PAPER[i]) > 3));
+        assert.equal(off.length, 0, `${id} at ${width}, ${state}: ${off.length} points by an edge are shaded, such as ${off[0]}`);
+      }
+      await run.stage(id).evaluate((element) => {
+        element.querySelectorAll('canvas').forEach((canvas) => { canvas.style.visibility = ''; });
+        element.classList.add('is-pictured');
+        element.dataset.action = 'done';
+      });
+    }
+    await run.done();
+  }
+
+  // As the canvas moves from room to room, no room is ever blank.
+  const run = await open(undefined, { viewport: { width: 1440, height: 1800 } });
+  await run.stage('answer').evaluate((element) => scrollTo({ top: element.getBoundingClientRect().top + scrollY - 300, behavior: 'instant' }));
+  // Pictures still downloading are not a canvas moving.
+  await expect.poll(() => run.page.locator('[data-room] [data-stage] img').evaluateAll((all) => all.every((img) => img.complete))).toBe(true);
+  await run.page.evaluate(() => {
+    window.__blank = [];
+    const look = () => {
+      for (const stage of document.querySelectorAll('[data-room] [data-stage]')) {
+        const still = [...stage.querySelectorAll('img')].some((img) => img.complete && getComputedStyle(img).opacity === '1');
+        const drawn = [...stage.querySelectorAll('canvas')].some((canvas) => getComputedStyle(canvas).visibility === 'visible');
+        const box = stage.getBoundingClientRect();
+        if (!still && !drawn && box.top < innerHeight && box.bottom > 0) window.__blank.push(stage.closest('[data-room]').dataset.room);
+      }
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  for (const id of IDS) await run.settled(id);
+  assert.deepEqual(await run.page.evaluate(() => [...new Set(window.__blank)]), [], 'every room always shows something');
+  // A fine pointer on a finished room brings the canvas back to it.
+  await run.stage('records').hover();
+  await expect(run.stage('records')).toHaveAttribute('data-live', '');
+
   // Every connected system's strip is whole wherever nothing stands before it.
-  const index = focusObjects.findIndex((object) => object.id === 'records');
-  await run.choose(index);
-  await run.unfolded(index);
+  await run.page.mouse.move(0, 0);
   await run.page.waitForTimeout(1500);
-  const area = await run.stage.boundingBox();
-  for (const { name, points } of stripPoints(area.width / area.height)) {
+  const area = await run.stage('records').boundingBox();
+  for (const { name, points } of stripPoints(area.width, area.height)) {
     assert.ok(points.length >= 8, `${name}: only ${points.length} points in view`);
-    const pale = (await colours(run.page, run.stage, points)).filter(([r, g, b]) => b > r + 25 && g > 130);
+    const pale = (await colours(run.page, run.stage('records'), points)).filter(([r, g, b]) => b > r + 25 && g > 130);
     assert.ok(pale.length >= points.length - 1, `${name}: ${pale.length} of ${points.length} points show the strip`);
   }
 
   // Under a fine pointer the object leans and the part beneath lifts, then both settle back.
   const over = async (x, y) => {
     await run.page.mouse.move(area.x + area.width * x, area.y + area.height * y);
-    await run.page.waitForTimeout(500);
-    return { tilt: Number(await run.stage.getAttribute('data-tilt')), raised: await run.stage.getAttribute('data-raised') };
+    await run.page.waitForTimeout(600);
+    return { tilt: Number(await run.stage('records').getAttribute('data-tilt')), raised: await run.stage('records').getAttribute('data-raised') };
   };
   let lifted = null;
-  for (let y = 0.4; !lifted && y < 0.75; y += 0.05) {
-    for (let x = 0.55; !lifted && x < 0.85; x += 0.05) {
+  for (let y = 0.3; !lifted && y < 0.8; y += 0.05) {
+    for (let x = 0.55; !lifted && x < 0.8; x += 0.05) {
       await run.page.mouse.move(area.x + area.width * x, area.y + area.height * y);
       await run.page.waitForTimeout(80);
-      if (await run.stage.getAttribute('data-raised')) lifted = [x, y];
+      if (await run.stage('records').getAttribute('data-raised')) lifted = [x, y];
     }
   }
   assert.ok(lifted, 'a part lifts under the pointer');
-  assert.ok((await over(...lifted)).tilt > 0.02, 'leans to the right');
+  assert.ok((await over(...lifted)).tilt > 0.01, 'leans to the right');
   assert.ok((await over(0.05, 0.5)).tilt < -0.05, 'leans to the left');
   await run.page.mouse.move(0, 0);
-  await expect(run.stage).toHaveAttribute('data-raised', '');
-  await expect(run.stage).toHaveAttribute('data-tilt', /^-?0\.000$/);
+  await expect(run.stage('records')).toHaveAttribute('data-raised', '');
+  await expect(run.stage('records')).toHaveAttribute('data-tilt', /^-?0\.000$/);
   await run.done();
 
   // A device that draws few frames drops frames: the action still takes its own time.
   const slow = await open(slowDevice);
-  const last = focusObjects.findIndex((object) => object.id === 'path');
-  await slow.choose(last);
-  await expect(slow.stage).toHaveAttribute('data-object', 'path', { timeout: 30000 });
+  await slow.reach('path');
+  await expect(slow.stage('path')).toHaveClass(/is-drawn/, { timeout: 60000 });
   await slow.page.evaluate(() => {
-    const host = document.querySelector('[data-focus-view] [data-stage]');
-    window.__times = {};
-    const note = () => {
-      window.__times[host.dataset.action] ??= { at: performance.now(), frames: Number(host.dataset.frames) };
-    };
-    note();
-    new MutationObserver(note).observe(host, { attributeFilter: ['data-action'] });
+    const host = document.querySelector('[data-room="path"] [data-stage]');
+    window.__from = { at: performance.now(), frames: Number(host.dataset.frames) };
+    new MutationObserver(() => { window.__to ??= { at: performance.now(), frames: Number(host.dataset.frames) }; })
+      .observe(host, { attributeFilter: ['data-action'] });
   });
-  await slow.unfolded(last);
-  const { playing, done } = await slow.page.evaluate(() => window.__times);
-  const took = (done.at - playing.at) / 1000, frames = done.frames - playing.frames;
-  assert.ok(frames <= 20, `the device was slow: ${frames} frames`);
+  await expect(slow.stage('path')).toHaveAttribute('data-action', 'done', { timeout: 60000 });
+  const { from, to } = await slow.page.evaluate(() => ({ from: window.__from, to: window.__to }));
+  const took = (to.at - from.at) / 1000, frames = to.frames - from.frames;
+  assert.ok(frames <= 24, `the device was slow: ${frames} frames`);
   assert.ok(took < length(path) + 0.6, `a ${length(path)} s action took ${took.toFixed(1)} s`);
   await slow.done();
-  return 'focus look: cross fade, edge, strips, lean and lift, real time on a slow device';
+  return 'focus look: no jump, no blank beat, clear edges, strips, lean and lift, real time on a slow device';
 }

@@ -1,8 +1,9 @@
 // A paper object is a list of thick pieces, each with the poses it passes through
 // when its action plays. Pure data (no three.js), so every pose can be tested.
+import type { Kind } from '../crew/agents.ts';
 import type { Pose, Size } from '../stage/formation.ts';
 
-export type Ink = 'blue' | 'pale' | 'warm' | 'mist' | 'orange';
+export type Ink = 'blue' | 'pale' | 'warm' | 'mist' | 'orange' | 'navy';
 
 export interface At { x: number; y: number; z: number; rx?: number; ry?: number; rz?: number }
 
@@ -23,6 +24,8 @@ export interface Piece {
   /** Shown only from this second of the action, or only until that one. */
   from?: number;
   until?: number;
+  /** Held by an agent until this second of the action, and casting nothing on the table. */
+  held?: number;
   /** A light part: it lands a little past its place and lifts under a pointer. */
   light?: boolean;
   /** Pieces of one part are raised and chosen together. */
@@ -36,7 +39,43 @@ export interface Piece {
   delay?: number;
 }
 
+/** Where an agent's head and eyes are at one second of the action. */
+export interface AgentKey {
+  at: number;
+  /** Degrees past the body's turn, and the chin. */
+  head: number;
+  chin: number;
+  eyes: [number, number];
+}
+
+/** A paper agent standing among the pieces, hero size. */
+export interface AgentPart {
+  id: string;
+  kind: Kind;
+  /** Where its feet are, and its turn in degrees, as for a piece. */
+  x: number;
+  z: number;
+  body: number;
+  /** The resting pose first, the pose after the action last. */
+  keys: AgentKey[];
+}
+
+/** An agent's head and eyes when the action has run for `seconds`, eased from key to key. */
+export function headAt({ keys }: AgentPart, seconds: number): Omit<AgentKey, 'at'> {
+  const next = keys.findIndex((key) => key.at > seconds);
+  if (next < 1) {
+    const { head, chin, eyes } = keys[next ? keys.length - 1 : 0]!;
+    return { head, chin, eyes: [...eyes] };
+  }
+  const a = keys[next - 1]!, b = keys[next]!, raw = (seconds - a.at) / (b.at - a.at);
+  const mix = (u: number, v: number) => u + (v - u) * raw * raw * (3 - 2 * raw);
+  return { head: mix(a.head, b.head), chin: mix(a.chin, b.chin), eyes: [mix(a.eyes[0], b.eyes[0]), mix(a.eyes[1], b.eyes[1])] };
+}
+
 export interface PaperObject {
+  agents?: AgentPart[];
+  /** The part of a room's stage left under its lowest point, where its shadow needs more than the usual. */
+  under?: number;
   /** Room around it in its frame, where the usual would leave it small. */
   margin?: number;
   /** Room kept under it for its shadow, which raises it in the frame. */

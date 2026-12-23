@@ -1,4 +1,4 @@
-// Renders the list page pictures and the share image from the paper scenes.
+// Renders the pictures of the paper scenes and the hero, and the share image.
 // Run with `npm run stills`, or name some: `npm run stills -- voice social`.
 import { writeFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -7,7 +7,15 @@ import { createServer } from 'vite';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const rows = ['sales', 'identity', 'attribution', 'patient', 'housing', 'schedule', 'voice', 'signals', 'backup'];
-const wanted = process.argv.slice(2).length ? process.argv.slice(2) : [...rows, 'social'];
+/** Name, size in CSS pixels, and file. All are drawn at twice the size. */
+const pictures = [
+  ...rows.map((name) => [name, 480, 320, `list/${name}`]),
+  ['lead', 856, 482, 'list/lead'],
+  ['crew-wide', 700, 622, 'crew/rest'],
+  ['crew-compact', 390, 330, 'crew/rest-compact'],
+  ['closing', 480, 360, 'crew/closing'],
+];
+const wanted = process.argv.slice(2).length ? process.argv.slice(2) : [...pictures.map(([name]) => name), 'social'];
 
 const server = await createServer({ configFile: false, root, logLevel: 'warn', server: { host: '127.0.0.1', port: 0 } });
 await server.listen();
@@ -40,24 +48,21 @@ const webp = async (png) => Buffer.from(await tools.evaluate(async (source) => {
 }, `data:image/png;base64,${png.toString('base64')}`), 'base64');
 
 try {
-  await mkdir(`${root}/src/assets/list`, { recursive: true });
-  for (const name of wanted.filter((name) => name !== 'social')) {
-    const bytes = await webp(await shoot(name, 480, 320));
-    await writeFile(`${root}/src/assets/list/${name}.webp`, bytes);
+  for (const folder of ['list', 'crew']) await mkdir(`${root}/src/assets/${folder}`, { recursive: true });
+  for (const [name, width, height, file] of pictures.filter(([name]) => wanted.includes(name))) {
+    const bytes = await webp(await shoot(name, width, height));
+    await writeFile(`${root}/src/assets/${file}.webp`, bytes);
     console.log(`${name}: ${(bytes.length / 1024).toFixed(1)} KB`);
   }
   if (wanted.includes('social')) {
-    const stills = {};
-    for (const state of ['records', 'matched', 'answer']) stills[state] = (await shoot(`hero-${state}`, 360, 330)).toString('base64');
+    const hero = (await shoot('crew-wide', 577, 512)).toString('base64');
     const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
     await page.goto(`${base}social.html`);
-    for (const [state, data] of Object.entries(stills)) {
-      await page.locator(`img[data-state=${state}]`).evaluate((image, source) => { image.src = source; return image.decode(); }, `data:image/png;base64,${data}`);
-    }
+    await page.locator('image').evaluate((image, source) => new Promise((done) => { image.addEventListener('load', done); image.setAttribute('href', source); }), `data:image/png;base64,${hero}`);
     await page.evaluate(() => document.fonts.ready);
     const png = await page.screenshot();
-    // Two names: the versioned one that pages point at, and the old one for links already shared.
-    for (const name of ['social-cards.png', 'social.png']) await writeFile(`${root}/public/${name}`, png);
+    // Previews are stored by address: the new name for the pages, and the old ones for links already shared.
+    for (const name of ['social-crew.png', 'social-cards.png', 'social.png']) await writeFile(`${root}/public/${name}`, png);
     console.log(`social: ${(png.length / 1024).toFixed(1)} KB`);
   }
 } finally {

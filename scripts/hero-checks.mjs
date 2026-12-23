@@ -1,15 +1,10 @@
-// The 3D hero: states, keyboard, motion settings, touch and every fallback.
+// The 3D hero: it plays once by itself, answers a press, the keyboard and a
+// drag, rests without drawing, and leaves its still wherever it cannot run.
 import assert from 'node:assert/strict';
 import { expect } from '../design-package/node_modules/@playwright/test/index.mjs';
 
-const CAPTIONS = {
-  records: 'The same buyer, under three names.',
-  matched: 'Linked into one account.',
-  answer: 'Now the agent has someone to call.',
-};
-
 export async function checkHero(browser, name, base, trackCspViolations) {
-  const open = async (options = {}, init) => {
+  const open = async (options = {}, init, before) => {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
     const page = await context.newPage();
     const errors = [], scripts = [];
@@ -17,103 +12,159 @@ export async function checkHero(browser, name, base, trackCspViolations) {
     page.on('request', (request) => { if (request.url().endsWith('.js')) scripts.push(request.url()); });
     await page.addInitScript(trackCspViolations);
     if (init) await page.addInitScript(init);
+    await before?.(page);
     await page.goto(base);
-    const hero = page.locator('[data-hero-cards]');
+    const hero = page.locator('[data-crew]');
     const stage = hero.locator('[data-stage]');
-    const scene = () => scripts.some((url) => /\/scene\.[\w-]+\.js$/.test(url));
+    const button = hero.locator('[data-play]');
+    const press = page.locator('[data-crew-press]');
+    const scene = () => scripts.some((url) => /\/(live|stage)\.[\w-]+\.js$/.test(url));
     const done = async () => {
       if (options.javaScriptEnabled !== false) assert.deepEqual(await page.evaluate(() => window.__cspViolations), []);
       assert.deepEqual(errors, []);
       await context.close();
     };
-    return { page, hero, stage, scene, done };
+    return { page, hero, stage, button, press, scene, done };
   };
-  const still = async ({ page, hero }) => {
+  const still = async ({ page, hero, button, press }) => {
     await expect(hero.locator('img')).toBeVisible();
     await expect.poll(() => hero.locator('img').evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
-    await expect(hero.locator('canvas')).toHaveCount(0);
-    await expect(hero.locator('[data-controls]')).toBeHidden();
-    await expect(hero.locator('[data-captions] p')).toHaveText(Object.values(CAPTIONS));
-    for (const line of await hero.locator('[data-captions] p').all()) await expect(line).toBeVisible();
+    assert.match(await hero.locator('img').getAttribute('alt'), /^Three paper agents/);
+    await expect(page.locator('canvas')).toHaveCount(0);
+    await expect(button).toBeHidden();
+    await expect(press).toBeHidden();
   };
+  const live = async ({ hero }) => expect(hero).toHaveClass(/is-live/, { timeout: 30000 });
+  const attribute = async ({ stage }, key) => stage.getAttribute(`data-${key}`);
+  const away = (page) => page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  const back = (page) => page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
 
   // Fallbacks work in every engine, with or without a GPU.
   const plain = await open({ javaScriptEnabled: false });
   await still(plain);
   await plain.done();
 
-  const noWebgl = await open({}, () => {
-    const real = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (type, ...rest) { return /webgl/.test(type) ? null : real.call(this, type, ...rest); };
-  });
-  await noWebgl.page.waitForTimeout(1000);
-  await still(noWebgl);
-  assert.equal(noWebgl.scene(), false, 'no WebGL: the 3D code is not downloaded');
-  await noWebgl.done();
-
-  const saving = await open({}, () => Object.defineProperty(Navigator.prototype, 'connection', { get: () => ({ saveData: true }) }));
-  await saving.page.waitForTimeout(1000);
-  await still(saving);
-  assert.equal(saving.scene(), false, 'Save-Data: the 3D code is not downloaded');
-  await saving.done();
+  const fallbacks = [
+    ['no WebGL', {}, () => {
+      const real = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...rest) { return /webgl/.test(type) ? null : real.call(this, type, ...rest); };
+    }],
+    ['Save-Data', {}, () => Object.defineProperty(Navigator.prototype, 'connection', { get: () => ({ saveData: true }) })],
+    ['reduced motion', { reducedMotion: 'reduce' }],
+  ];
+  for (const [what, options, init] of fallbacks) {
+    const run = await open(options, init);
+    await run.page.waitForTimeout(1000);
+    await still(run);
+    assert.equal(run.scene(), false, `${what}: the 3D code is not downloaded`);
+    await run.done();
+  }
 
   const probe = await browser.newPage();
   const webgl = await probe.evaluate(() => !!document.createElement('canvas').getContext('webgl2'));
   await probe.close();
   if (!webgl) return 'hero fallbacks only: this engine has no WebGL here';
 
-  const reduced = await open({ reducedMotion: 'reduce' });
-  const size = await reduced.stage.boundingBox();
-  await expect(reduced.hero).toHaveClass(/is-live/, { timeout: 30000 });
-  assert.deepEqual(await reduced.stage.boundingBox(), size, 'no layout shift when the scene arrives');
-  await reduced.page.waitForTimeout(2500);
-  await expect(reduced.stage).toHaveAttribute('data-state', 'records');
-  await expect(reduced.stage).toHaveAttribute('data-idle', 'true');
-  await expect(reduced.stage).toHaveAttribute('data-quality', '0');
-  for (const [state, label] of [['matched', 'Matched'], ['answer', 'Answer'], ['records', 'Records']]) {
-    await reduced.hero.getByRole('button', { name: label }).click();
-    await expect(reduced.stage).toHaveAttribute('data-state', state);
-    await expect(reduced.hero.locator('[aria-live="polite"]')).toHaveText(CAPTIONS[state]);
-    await expect(reduced.hero.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'true');
-  }
-  await reduced.stage.focus();
-  const yaw = async () => Number(await reduced.stage.getAttribute('data-yaw'));
-  assert.equal(await yaw(), 0);
-  await reduced.page.keyboard.press('ArrowRight');
-  await expect.poll(yaw).toBeGreaterThan(0.1);
-  for (let i = 0; i < 12; i++) await reduced.page.keyboard.press('ArrowLeft');
-  await expect.poll(yaw).toBeLessThan(-0.3);
-  assert.ok(await yaw() >= -0.43, 'turning stops at its limit');
-  const box = await reduced.stage.boundingBox();
-  await reduced.page.mouse.move(box.x + 100, box.y + 200);
-  await reduced.page.mouse.down();
-  await reduced.page.mouse.move(box.x + 500, box.y + 200, { steps: 5 });
-  await reduced.page.mouse.up();
-  await expect.poll(yaw).toBeGreaterThan(0.3);
-  assert.equal(await reduced.stage.evaluate((el) => getComputedStyle(el).touchAction), 'pan-y pinch-zoom');
-  await reduced.stage.locator('canvas').evaluate((canvas) => canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
-  await still(reduced);
-  await reduced.done();
+  // It plays once by itself, and never again.
+  const first = await open();
+  const size = await first.stage.boundingBox();
+  await live(first);
+  assert.deepEqual(await first.stage.boundingBox(), size, 'no layout shift when the scene arrives');
+  await expect(first.button).toHaveAccessibleName('Play the argument again');
+  await expect(first.press).toBeVisible();
+  await expect(first.stage).toHaveAttribute('data-argument', 'done', { timeout: 30000 });
+  await expect(first.stage).toHaveAttribute('data-plays', '1');
+  await expect(first.stage).toHaveAttribute('data-time', '0.00');
+  await expect(first.stage).toHaveAttribute('data-idle', 'true');
+  const frames = await attribute(first, 'frames');
+  await first.page.waitForTimeout(1500);
+  assert.equal(await attribute(first, 'frames'), frames, 'nothing is drawn while nothing moves');
+  await away(first.page);
+  await first.page.waitForTimeout(400);
+  await back(first.page);
+  await first.page.waitForTimeout(1800);
+  await expect(first.stage).toHaveAttribute('data-plays', '1');
 
-  const playing = await open();
-  await expect(playing.hero).toHaveClass(/is-live/, { timeout: 30000 });
-  await expect(playing.stage).toHaveAttribute('data-state', 'matched', { timeout: 15000 });
-  await expect(playing.hero.locator('[aria-live="polite"]')).toHaveText(CAPTIONS.matched);
-  await expect(playing.stage).toHaveAttribute('data-idle', 'true', { timeout: 15000 });
-  await playing.done();
+  // A press plays it; a press during the story does nothing.
+  await first.stage.click({ position: { x: 200, y: 200 } });
+  await expect(first.stage).toHaveAttribute('data-argument', 'playing');
+  await expect.poll(async () => Number(await attribute(first, 'time'))).toBeGreaterThan(0.3);
+  await first.stage.click({ position: { x: 200, y: 200 } });
+  await expect(first.stage).toHaveAttribute('data-plays', '2');
+  assert.ok(Number(await attribute(first, 'time')) > 0.3, 'the story does not start over');
+  // Leaving lands on the resting pose.
+  await away(first.page);
+  await expect(first.stage).toHaveAttribute('data-argument', 'done');
+  await back(first.page);
+  await expect(first.stage).toHaveAttribute('data-time', '0.00');
 
-  // Crossing the phone width rebuilds the other composition and keeps the state.
-  const resized = await open({ reducedMotion: 'reduce' });
-  await expect(resized.hero).toHaveClass(/is-live/, { timeout: 30000 });
-  await expect(resized.stage).toHaveAttribute('data-cards', '44');
-  await resized.hero.getByRole('button', { name: 'Matched' }).click();
-  for (const [width, cards] of [[390, '30'], [1440, '44']]) {
-    await resized.page.setViewportSize({ width, height: 900 });
-    await expect(resized.stage).toHaveAttribute('data-cards', cards, { timeout: 30000 });
-    await expect(resized.stage).toHaveAttribute('data-state', 'matched');
-    await expect(resized.stage.locator('canvas')).toHaveCount(1);
+  // The keyboard reaches it once and plays it.
+  await first.button.focus();
+  await first.page.keyboard.press('Enter');
+  await expect(first.stage).toHaveAttribute('data-plays', '3');
+  await expect(first.stage).toHaveAttribute('data-argument', 'done', { timeout: 30000 });
+  await first.page.keyboard.press(' ');
+  await expect(first.stage).toHaveAttribute('data-plays', '4');
+  await expect(first.stage).toHaveAttribute('data-argument', 'done', { timeout: 30000 });
+
+  // A sideways drag turns the stage, which swings back; it is not a press.
+  const box = await first.stage.boundingBox();
+  const yaw = async () => Number(await attribute(first, 'yaw'));
+  await first.page.mouse.move(box.x + 100, box.y + 200);
+  await first.page.mouse.down();
+  await first.page.mouse.move(box.x + 500, box.y + 200, { steps: 8 });
+  await expect.poll(yaw).toBeGreaterThan(0.2);
+  assert.ok(await yaw() <= 0.27, 'turning stops at 15 degrees');
+  await first.page.mouse.up();
+  await expect.poll(yaw).toBe(0);
+  await expect(first.stage).toHaveAttribute('data-plays', '4');
+  assert.equal(await first.stage.evaluate((el) => getComputedStyle(el).touchAction), 'pan-y pinch-zoom');
+  await first.stage.locator('canvas').evaluate((canvas) => canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+  await still(first);
+  await first.done();
+
+  const chunk = /\/live\.[\w-]+\.js$/;
+
+  // Code that arrives late takes over from the still without a jump.
+  let asked = false;
+  const late = await open({}, undefined, (page) => page.route(chunk, async (route) => {
+    asked = true;
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  }));
+  const waiting = await late.stage.boundingBox();
+  await expect.poll(() => asked).toBe(true);
+  await still(late);
+  await live(late);
+  assert.deepEqual(await late.stage.boundingBox(), waiting, 'no jump when late code takes over');
+  await expect(late.stage).toHaveAttribute('data-argument', 'done', { timeout: 30000 });
+  await expect(late.stage).toHaveAttribute('data-plays', '1');
+  await late.done();
+
+  // Code that never arrives, or cannot start, leaves the still and nothing else.
+  let lost = false;
+  const never = await open({}, undefined, (page) => page.route(chunk, (route) => { lost = true; return route.abort(); }));
+  const throwing = await open({}, () => {
+    // The probe gets its context; the stage, asking next, gets none.
+    const real = HTMLCanvasElement.prototype.getContext;
+    let asked = 0;
+    HTMLCanvasElement.prototype.getContext = function (type, ...rest) { return /webgl/.test(type) && asked++ ? null : real.call(this, type, ...rest); };
+  });
+  // The renderer reports the refused context on the console, not as a page error.
+  for (const run of [never, throwing]) {
+    await expect(run.hero).toHaveAttribute('data-failed', '', { timeout: 30000 });
+    await still(run);
+    await run.done();
   }
-  await resized.done();
+  assert.equal(lost, true, 'the chunk was asked for and refused');
+
+  // A context lost in the middle of the argument goes back to the still.
+  const cut = await open();
+  await live(cut);
+  await expect(cut.stage).toHaveAttribute('data-argument', 'playing', { timeout: 30000 });
+  await cut.stage.locator('canvas').evaluate((canvas) => canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+  await still(cut);
+  await cut.done();
 
   // A device that cannot keep up gets fewer pixels, then smaller shadows, and
   // gets them back once it does. A display capped at thirty frames is not slow.
@@ -128,40 +179,62 @@ export async function checkHero(browser, name, base, trackCspViolations) {
         callback(time);
       });
     }`);
-    await expect(run.hero).toHaveClass(/is-live/, { timeout: 60000 });
-    // Keep the cards drifting: taking control cancels the step to Matched.
-    await run.stage.focus();
-    await run.page.keyboard.press('ArrowLeft');
+    await live(run);
     return run;
   };
-  const frames = async ({ stage }) => Number(await stage.getAttribute('data-frames'));
-
   const slow = await paced(40);
-  await expect(slow.stage).toHaveAttribute('data-quality', '4', { timeout: 60000 });
-  await expect(slow.stage).toHaveAttribute('data-ratio', '1');
-  const drawn = await slow.stage.locator('canvas').evaluate((canvas) => [canvas.width, canvas.clientWidth]);
-  assert.ok(Math.abs(drawn[0] - drawn[1]) <= 1, `one device pixel per CSS pixel, got ${drawn}`);
+  const quality = async () => Number(await attribute(slow, 'quality'));
+  const again = async () => {
+    if (await attribute(slow, 'argument') !== 'playing') await slow.button.dispatchEvent('click');
+    return quality();
+  };
+  await expect.poll(again, { timeout: 90000 }).toBe(4);
+  // Motion is drawn with one device pixel per CSS pixel, the picture that stays
+  // with all of them. Every frame is looked at in the task that drew it.
+  await expect(slow.stage).toHaveAttribute('data-argument', 'done', { timeout: 60000 });
+  await expect(slow.stage).toHaveAttribute('data-idle', 'true');
+  await expect(slow.stage).toHaveAttribute('data-ratio', '2');
+  await slow.stage.evaluate((stage) => {
+    window.__frames = [];
+    const copy = document.createElement('canvas');
+    copy.width = copy.height = 32;
+    const pen = copy.getContext('2d', { willReadFrequently: true });
+    new MutationObserver(() => {
+      const canvas = stage.querySelector('canvas');
+      pen.clearRect(0, 0, 32, 32);
+      pen.drawImage(canvas, 0, 0, 32, 32);
+      window.__frames.push({
+        argument: stage.dataset.argument,
+        ratio: Number(stage.dataset.ratio),
+        drawn: canvas.width / canvas.clientWidth,
+        painted: pen.getImageData(0, 0, 32, 32).data.some((value, i) => i % 4 === 3 && value > 0),
+      });
+    }).observe(stage, { attributes: true, attributeFilter: ['data-frames'] });
+  });
+  await slow.button.dispatchEvent('click');
+  await expect(slow.stage).toHaveAttribute('data-argument', 'done', { timeout: 60000 });
+  await expect(slow.stage).toHaveAttribute('data-idle', 'true');
+  const seen = await slow.page.evaluate(() => window.__frames);
+  for (const frame of seen) {
+    assert.ok(frame.painted, 'no frame is blank');
+    assert.ok(Math.abs(frame.drawn - frame.ratio) < 0.01, `data-ratio ${frame.ratio} for a canvas at ${frame.drawn}`);
+  }
+  const playing = seen.filter((frame) => frame.argument === 'playing');
+  assert.ok(playing.length > 1 && playing.every((frame) => frame.ratio === 1), 'the next press starts at the lower ratio');
+  assert.equal(seen.at(-1).ratio, 2, 'the picture that stays is sharp');
   await slow.page.evaluate(() => { window.__step = 16.7; });
-  await expect.poll(async () => Number(await slow.stage.getAttribute('data-quality')), { timeout: 90000 }).toBeLessThan(4);
+  await expect.poll(again, { timeout: 90000 }).toBeLessThan(4);
   await slow.done();
 
   const capped = await paced(33.4);
-  await expect.poll(() => frames(capped), { timeout: 60000 }).toBeGreaterThan(90);
+  await expect(capped.stage).toHaveAttribute('data-argument', 'done', { timeout: 60000 });
   await expect(capped.stage).toHaveAttribute('data-quality', '0');
   await capped.done();
 
-  const taken = await open();
-  await expect(taken.hero).toHaveClass(/is-live/, { timeout: 30000 });
-  await taken.stage.focus();
-  await taken.page.keyboard.press('ArrowLeft');
-  await taken.page.waitForTimeout(3000);
-  await expect(taken.stage).toHaveAttribute('data-state', 'records');
-  await taken.done();
-
   if (name === 'chromium') {
-    const phone = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const phone = await open({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
     await phone.stage.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-    await expect(phone.hero).toHaveClass(/is-live/, { timeout: 30000 });
+    await live(phone);
     const area = await phone.stage.boundingBox();
     const before = await phone.page.evaluate(() => scrollY);
     const input = await phone.page.context().newCDPSession(phone.page);
@@ -174,5 +247,5 @@ export async function checkHero(browser, name, base, trackCspViolations) {
     await expect.poll(() => phone.page.evaluate(() => scrollY)).toBeGreaterThan(before + 100);
     await phone.done();
   }
-  return 'hero states, keyboard, drag, resize, motion settings, quality down and up, touch and fallbacks';
+  return 'hero plays once, press, keyboard, drag, leaving early, idle, quality down and up, late, missing and broken code, lost context, touch and fallbacks';
 }

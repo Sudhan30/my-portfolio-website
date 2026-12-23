@@ -1,146 +1,205 @@
 ---
 import { Image } from 'astro:assets';
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Arrow from '../components/Arrow.astro';
+import Crew from '../components/Crew.astro';
+import RoomStage from '../components/RoomStage.astro';
+import StackStream from '../components/StackStream.astro';
 import gcp from '../assets/credentials/google-cloud.png';
 import utd from '../assets/credentials/ut-dallas.png';
 import anna from '../assets/credentials/anna-university.png';
-import Arrow from '../components/Arrow.astro';
 import walmart from '../assets/employers/walmart.png';
 import google from '../assets/employers/google.png';
 import ericsson from '../assets/employers/ericsson.png';
 import cognizant from '../assets/employers/cognizant.png';
-import StackStream from '../components/StackStream.astro';
-import FocusBoard from '../components/FocusBoard.astro';
-import { getCollection } from 'astro:content';
-import Base from '../layouts/Base.astro';
-import PortfolioIntro from '../components/PortfolioIntro.astro';
-import {
-  site,
-  operatingPrinciples,
-  careerHorizon,
-  credentialsList,
-  recognition,
-  publications,
-} from '../content/site';
+import leadPicture from '../assets/list/lead.webp';
+import patient from '../assets/list/patient.webp';
+import housing from '../assets/list/housing.webp';
+import voice from '../assets/list/voice.webp';
+import closingPicture from '../assets/crew/closing.webp';
+import { site, operatingPrinciples, focusPillars, careerHorizon, credentialsList, recognition, publications } from '../content/site';
+import { entries, pages } from '../content/portfolio';
+import { focusObjects } from '../content/focus-objects';
+import '../styles/home.css';
 
 const credentialMarks = { gcp, utd, anna };
 const employerMarks = { walmart, google, ericsson, cognizant };
 const notes = (await getCollection('notes')).sort((a, b) => a.data.order - b.data.order);
+const cases = [
+  { id: 'healthforce', item: entries.healthforce, picture: patient },
+  { id: 'hearth', item: entries.hearth, picture: housing },
+  { id: 'babblescribe', item: entries.babblescribe, picture: voice },
+];
+// Two floors of rooms, in rows of two. The numbers are places in focusPillars.
+const floors = [
+  { name: 'AI systems', rows: [[0, 5]] },
+  { name: 'Data platform', rows: [[1, 2], [3, 4]] },
+];
+const intro = 'My work spans enterprise consulting, telecommunications, data center infrastructure and commerce. Today, I focus on distributed data systems and applied AI, building agents that use trusted data and business context to help teams make better decisions.';
+const story = [
+  'Early on, I had to decide how we’d identify a business and what to do when an event arrived late. Every engineer who joined after me would inherit those choices. That’s why I care as much about explaining a decision as I do about making it.',
+  'I still like starting with a problem I can test. If I dictate “Tuesday, sorry, Thursday,” BabbleScribe should keep Thursday. If I say “Sorry I’m late,” it should leave every word alone. I test corrections in English and Tamil.',
+  'Hackathons are where I try new generative AI models with a team and a deadline. For Recall Storm, we asked Gemini to build a scheduling system. Our verifier caught it assigning people to overlapping shifts.',
+];
+const leadAlt = 'Three cards, Pricing, Demo and Order, trail loose strips that connect to nothing. Beside them a paper agent holds a card that says Nothing to report.';
 ---
 <Base>
   <script is:inline slot="head" src="/has-js.js"></script>
-  <PortfolioIntro />
 
-  <section id="focus" class="wrap section-space" aria-labelledby="focus-title">
-    <div class="section-heading">
-      <h2 id="focus-title">Engineering focus</h2>
-      <p>
-        I stay responsible for what happens after launch, from a missed event to an agent’s answer.
-      </p>
+  <section id="person" class="hero" aria-labelledby="hero-title">
+    <div class="wrap hero-head">
+      <p class="role">{site.role} · Enterprise Data &amp; AI</p>
+      <h1 id="hero-title">I build data platforms and the <span class="accent">AI systems</span> that run on top of them.</h1>
     </div>
-
-    <FocusBoard />
+    <div class="hero-stage"><Crew /></div>
+    <p class="hero-caption">Two agents argue. The data settles it.<span data-crew-press hidden> Press them.</span></p>
+    <div class="wrap hero-links">
+      <a class="button" href="#work">Explore my work</a>
+      <a class="text-link" href={site.linkedin}>Connect on LinkedIn</a>
+    </div>
+    <div class="wrap hero-intro"><p>{intro}</p></div>
   </section>
 
-  <section id="decisions" class="wrap section-space" aria-labelledby="decisions-title">
-    <h2 id="decisions-title">How I make engineering decisions</h2>
-    <div class="rows">
-      {operatingPrinciples.map((principle) => (
-        <div class="principle-item axis-row">
-          <h3>{principle.title}</h3>
-          <div>
-            <p>{principle.summary}</p>
-            {'href' in principle && (
-              <a class="text-link" href={principle.href}>{principle.action} <Arrow /></a>
-            )}
-          </div>
-        </div>
+  <section id="work" class="wrap block" aria-labelledby="work-title">
+    <h2 id="work-title">Selected work</h2>
+    <a class="lead" href={entries.sales.href}>
+      <span class="lead-picture">
+        <Image src={leadPicture} alt={leadAlt} widths={[428, 856, 1712]} sizes="(max-width: 960px) 90vw, 60vw" />
+      </span>
+      <div class="lead-words">
+        <h3>A buyer asked for a demo. Why was the call list empty?</h3>
+        <p class="meta">Enterprise AI</p>
+        <p>“Who should I call this morning?” a seller asks. The agent replies, “Nothing to report.”</p>
+        <p>The buyer had also checked pricing and placed a larger order. I linked the records, then asked the same question.</p>
+        <span class="more">See who the agent missed <Arrow /></span>
+      </div>
+    </a>
+    <div class="cases">
+      {cases.map(({ id, item, picture }) => (
+        <a href={item.href}>
+          <span class="case-picture" data-project={id}>
+            <Image src={picture} alt={item.alt} widths={[480, 960]} sizes="(max-width: 740px) 100vw, 30vw" />
+          </span>
+          <h3>{item.name} <Arrow direction="up-right" /></h3>
+          <p class="meta">{item.pages.ai.meta}</p>
+          <p>{item.pages.ai.text}</p>
+        </a>
       ))}
     </div>
+    <p class="more-work">{Object.values(pages).map(({ path, title }) => <a class="text-link" href={path}>{title} <Arrow /></a>)}</p>
   </section>
+
+  <section id="focus" class="building" aria-labelledby="focus-title">
+    <div class="wrap heading">
+      <h2 id="focus-title">Engineering focus</h2>
+      <p class="section-intro">I stay responsible for what happens after launch, from a missed event to an agent’s answer.</p>
+    </div>
+    {floors.map((floor) => (
+      <div class="floor">
+        {floor.rows.map((row, r) => (
+          <div class="floor-row wrap">
+            {row.map((index, n) => {
+              const topic = focusPillars[index]!;
+              const { id } = focusObjects[index]!;
+              return (
+                <article class="room" data-room={id}>
+                  {r === 0 && n === 0 && <h3 class="floor-name">{floor.name}</h3>}
+                  <h4>{topic.title}</h4>
+                  <p>{topic.summary}</p>
+                  <p class="tags">{topic.tags.join(', ')}</p>
+                  <div class="room-stage"><RoomStage id={id} /></div>
+                </article>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    ))}
+  </section>
+
+  <div class="wrap block pair">
+    <section id="about" aria-labelledby="about-title">
+      <h2 id="about-title">Building from scratch</h2>
+      {story.map((text) => <p>{text}</p>)}
+      <a class="text-link" href={site.blog}>Read my build notes</a>
+    </section>
+    <section id="decisions" aria-labelledby="decisions-title">
+      <h2 id="decisions-title">How I make engineering decisions</h2>
+      {operatingPrinciples.map((principle) => (
+        <div class="principle-item">
+          <h3>{principle.title}</h3>
+          <p>{principle.summary}</p>
+          {'href' in principle && <a class="text-link" href={principle.href}>{principle.action} <Arrow /></a>}
+        </div>
+      ))}
+    </section>
+  </div>
 
   <StackStream />
 
-  <section id="writing" class="wrap section-space" aria-labelledby="writing-title">
-    <div class="section-heading section-heading--rows">
-      <h2 id="writing-title">Build notes</h2>
-      <a class="text-link" href={site.blog}>Visit blog.sudharsana.dev</a>
-    </div>
-    <ul class="rows">
+  <section id="writing" class="wrap block" aria-labelledby="writing-title">
+    <h2 id="writing-title">Build notes</h2>
+    <ul class="notes">
       {notes.map(({ data: note }) => (
-        <li class="note axis-row">
-          <h3>
-            <a href={note.url} target="_blank" rel="noopener noreferrer">
-              {note.title} <Arrow direction="up-right" />
-            </a>
-          </h3>
+        <li class="note">
+          <h3><a href={note.url} target="_blank" rel="noopener noreferrer">{note.title} <Arrow direction="up-right" /></a></h3>
           <p>{note.summary}</p>
         </li>
       ))}
+      <li class="notes-blog"><a class="text-link" href={site.blog}>Visit blog.sudharsana.dev</a></li>
     </ul>
   </section>
 
-  <section id="background" class="wrap section-space" aria-labelledby="horizon-title">
-    <div class="section-heading section-heading--rows">
-      <h2 id="horizon-title">Background</h2>
-      <p>My work has taken me from enterprise data warehouses to network planning, data center operations and applied AI.</p>
-    </div>
-
-    <ol class="rows">
-      {careerHorizon.map((item) => (
-        <li class="career-item axis-row">
-          <h3>
+  <div class="wrap block pair">
+    <section id="background" aria-labelledby="horizon-title">
+      <div class="heading">
+        <h2 id="horizon-title">Background</h2>
+        <p class="section-intro">My work has taken me from enterprise data warehouses to network planning, data center operations and applied AI.</p>
+      </div>
+      <ol class="careers">
+        {careerHorizon.map((item) => (
+          <li class="career-item">
             <Image class="employer-logo" src={employerMarks[item.id]} alt="" width={108} format="webp" quality={100} />
-            {item.company}
-          </h3>
-          <div>
+            <h3>{item.company}</h3>
             <p class="career-role">{item.role}</p>
             <p>{item.domain}</p>
-          </div>
-        </li>
-      ))}
-    </ol>
-  </section>
-
-  <section id="credentials" class="wrap section-space" aria-labelledby="credentials-title">
-    <div class="section-heading">
+          </li>
+        ))}
+      </ol>
+    </section>
+    <section id="credentials" aria-labelledby="credentials-title">
       <h2 id="credentials-title">Credentials &amp; education</h2>
-    </div>
-
-    <div class="credentials-grid">
-      {credentialsList.map((cred) => (
-        <article class="credential">
-          <div class="credential-head">
-            <Image class="credential-logo" src={credentialMarks[cred.id]} alt=""
-              width={credentialMarks[cred.id].width} format="webp" quality={100} />
-            <span class="credential-meta">{cred.institution}</span>
-          </div>
-          <h3>{cred.title}</h3>
-          <p class="small-note">{cred.subtitle}</p>
-        </article>
-      ))}
-    </div>
-    <div class="distinctions">
-      <h3>Awards</h3>
-      <ul>
-        {recognition.map(item => (
-          <li>{item.href ? <a href={item.href}>{item.label} <Arrow direction="up-right" /></a> : item.label}</li>
+      <ul class="credentials">
+        {credentialsList.map((cred) => (
+          <li class="credential">
+            <Image class="credential-logo" src={credentialMarks[cred.id]} alt="" width={credentialMarks[cred.id].width} format="webp" quality={100} />
+            <p class="meta">{cred.institution}</p>
+            <h3>{cred.title}</h3>
+            <p class="meta">{cred.subtitle}</p>
+          </li>
         ))}
       </ul>
-      <h3>Publications</h3>
-      <ul>
-        {publications.map(item => (
-          <li><a href={item.href}>{item.label} <Arrow direction="up-right" /></a></li>
-        ))}
-      </ul>
-    </div>
-  </section>
+      <div class="distinctions">
+        <h3>Awards</h3>
+        <ul>{recognition.map((item) => <li>{item.href ? <a href={item.href}>{item.label} <Arrow direction="up-right" /></a> : item.label}</li>)}</ul>
+        <h3>Publications</h3>
+        <ul>{publications.map((item) => <li><a href={item.href}>{item.label} <Arrow direction="up-right" /></a></li>)}</ul>
+      </div>
+    </section>
+  </div>
 
-  <section id="connect" class="wrap section-space exec-closing" aria-labelledby="connect-title">
-    <h2 id="connect-title">Building a data platform or putting AI into production? Let’s talk.</h2>
-    <div class="exec-closing-actions">
-      <a class="button" href={site.linkedin}>Connect on LinkedIn</a>
-      <a class="button button-secondary" href={site.github}>GitHub</a>
-      <a class="button button-secondary" href={site.blog}>Engineering Blog</a>
+  <section id="connect" class="closing" aria-labelledby="connect-title">
+    <div class="wrap closing-inner">
+      <div class="closing-words">
+        <h2 id="connect-title">Building a data platform or putting AI into production? Let’s talk.</h2>
+        <div class="closing-actions">
+          <a class="button" href={site.linkedin}>Connect on LinkedIn</a>
+          <a class="text-link" href={site.github}>GitHub</a>
+          <a class="text-link" href={site.blog}>Engineering Blog</a>
+        </div>
+      </div>
+      <Image src={closingPicture} alt="" widths={[480, 960]} sizes="480px" />
     </div>
   </section>
 </Base>

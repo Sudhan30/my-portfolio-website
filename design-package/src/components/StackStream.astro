@@ -68,17 +68,15 @@ const rows = [
   ],
 ] satisfies Skill[][];
 ---
-<section id="stack" class="wrap section-space" aria-labelledby="stack-title">
+<section id="stack" class="wrap" aria-labelledby="stack-title">
   <div class="stack-heading">
-    <div>
-      <h2 id="stack-title">Stack stream</h2>
-      <p>Tools I use for data engineering, AI and infrastructure. Follow an arrow to see a project.</p>
-    </div>
+    <h2 id="stack-title">Stack stream</h2>
     <label class="toggle">
       <input type="checkbox" aria-label="Pause stack stream and show all tools" />
       <span class="stack-pause-label">Ⅱ &nbsp; Pause</span>
       <span class="stack-play-label">▷ &nbsp; Play</span>
     </label>
+    <p>Tools I use for data engineering, AI and infrastructure. Follow an arrow to see a project.</p>
   </div>
   <div class="ribbons">
     {rows.map(row => (
@@ -106,19 +104,21 @@ const rows = [
 
 <style>
   .stack-heading {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 24px;
+    column-gap: 16px;
+    row-gap: 12px;
+    margin-bottom: 32px;
   }
-  .stack-heading p { margin-top: 8px; }
+  .stack-heading p { grid-column: 1 / -1; }
   .toggle {
     position: relative;
     font-size: 14px;
     cursor: pointer;
     color: var(--ink-secondary);
-    padding: 10px;
+    padding: 10px 0;
+    margin-block: -10px;
     white-space: nowrap;
   }
   .toggle input {
@@ -155,15 +155,13 @@ const rows = [
     box-shadow: 0 4px 10px #23375a09;
     white-space: nowrap;
   }
-  .arrow { color: #204fc7; }
-  svg { color: #2357ce; }
-  .tool:nth-child(3n) svg { color: #117563; }
-  .tool:nth-child(4n) svg { color: #ab521d; }
-  a:hover, a:focus-visible { border-color: currentColor; color: #204fc7; }
+  .arrow { color: var(--blue); }
+  svg { color: var(--blue); }
+  a:hover, a:focus-visible { border-color: currentColor; color: var(--blue); }
   @media (prefers-reduced-motion: no-preference) {
     #stack:not(:has(input:checked, a:focus-visible)) .ribbons {
       overflow: clip;
-      mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
+      margin-inline: calc(50% - 50vw);
       padding-block: 6px;
     }
     #stack:not(:has(input:checked, a:focus-visible)) .track {
@@ -195,8 +193,6 @@ const rows = [
     .toggle { display: none; }
   }
   @media (max-width: 600px) {
-    .stack-heading { align-items: flex-start; }
-    .stack-heading p { font-size: 14px; }
     .group { gap: 8px; }
     .tool { padding: 10px 13px; font-size: 14px; gap: 8px; }
   }

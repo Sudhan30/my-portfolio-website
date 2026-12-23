@@ -3,6 +3,48 @@
  */
 @layer reset, base, components, responsive, print;
 
+/*
+ * What shows while Geist loads: fonts already on the device, sized to take the
+ * same room, so that no line breaks differently when Geist arrives. Measured on
+ * the headline and body text. Arial is metric twin to Liberation Sans.
+ */
+@font-face {
+  font-family: 'Geist Fallback Arial';
+  font-weight: 100 500;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans');
+  size-adjust: 102.5%;
+  ascent-override: 98.05%;
+  descent-override: 28.78%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Geist Fallback Arial';
+  font-weight: 600 900;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold');
+  size-adjust: 99.9%;
+  ascent-override: 100.6%;
+  descent-override: 29.53%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Geist Fallback Roboto';
+  font-weight: 100 500;
+  src: local('Roboto'), local('Roboto-Regular');
+  size-adjust: 102.8%;
+  ascent-override: 97.76%;
+  descent-override: 28.7%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Geist Fallback Roboto';
+  font-weight: 600 900;
+  src: local('Roboto Bold'), local('Roboto-Bold');
+  size-adjust: 105.9%;
+  ascent-override: 94.9%;
+  descent-override: 27.86%;
+  line-gap-override: 0%;
+}
+
 :root {
   color-scheme: light;
 
@@ -12,17 +54,23 @@
   --bg-elevated: #f3f5f9;
   --bg-inset: #eef1f6;
 
-  /* Clean Gradient-Free Obsidian & Slate Ink */
-  --ink-primary: #0f172a;
-  --ink-secondary: #475569;
-  --ink-muted: #526075;
+  /* Each colour is written once, here. Everything else names it. */
+  --blue: #204fc7;
+  --ink: #12213a;
+  --grey: #465977;
+  --navy: #18335c;
+  --pale: #edf3fc;
+  --slab: #c9d8f2;
+  --ink-primary: var(--ink);
+  --ink-secondary: var(--grey);
+  --ink-muted: var(--grey);
 
   /* Hairlines */
   --border-subtle: rgba(15, 23, 42, 0.08);
   --border-strong: rgba(15, 23, 42, 0.16);
 
   /* Accents and washes */
-  --accent-sapphire: #2563eb;
+  --accent-sapphire: var(--blue);
   --accent-sky: #0284c7;
   --accent-gold: #d97706;
   --accent-ink: #ffffff;
@@ -32,7 +80,7 @@
   --wash-gold: rgba(217, 119, 6, 0.05);
 
   /* Typography */
-  --font-sans: 'Geist', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Geist', 'Geist Fallback Arial', 'Geist Fallback Roboto', system-ui, -apple-system, sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, monospace;
 
   /* Strict 4px Spacing Scale */
@@ -50,7 +98,48 @@
   --space-24: 96px;
   --space-32: 128px;
 
+  /* Homepage rhythm: between sections on white, inside a band, under a heading. */
+  --gap-section: 112px;
+  --gap-band: 80px;
+  --gap-head: 32px;
+
+  /* Homepage type: size and line height. */
+  --size-h2: 36px;
+  --line-h2: 39px;
+  --size-lead: 36px;
+  --line-lead: 39px;
+  --size-title: 22px;
+  --line-title: 26px;
+  --size-topic: 18px;
+  --line-topic: 22px;
+  --size-intro: 18px;
+  --line-intro: 28px;
+  --size-lede: 18px;
+  --line-lede: 28px;
+  --size-body: 16px;
+  --line-body: 24.8px;
+  --size-meta: 14px;
+  --line-meta: 21.7px;
+  --line-list: 27px;
+
   /* Radii & Motion Curves */
   --radius-sm: 8px;
   --ease-studio: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (max-width: 1100px) {
+  :root { --size-lead: 28px; --line-lead: 30px; --size-lede: 16px; --line-lede: 25px; }
+}
+@media (max-width: 960px) {
+  :root { --gap-section: 72px; --gap-band: 48px; --gap-head: 24px; }
+}
+@media (max-width: 740px) {
+  :root {
+    --gap-section: 56px; --gap-band: 40px;
+    --size-h2: 30px; --line-h2: 32px;
+    --size-lead: 24px; --line-lead: 27px;
+    --size-title: 20px; --line-title: 24px;
+    --size-intro: 16px; --line-intro: 24px;
+    --line-lede: 24px; --line-body: 24px; --line-meta: 20px; --line-list: 24px;
+  }
 }

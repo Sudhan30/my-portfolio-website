@@ -1,5 +1,5 @@
-// A formation arranges one cast of cards. This module is pure (no three.js), so
-// every arrangement can be unit tested.
+// Shared geometry of the paper scenes: the resting view, overlaps and framing.
+// This module is pure (no three.js), so it can be unit tested.
 
 export const CARD = { width: 2, height: 1.25, depth: 0.14 } as const;
 
@@ -13,9 +13,6 @@ export interface Pose {
   /** Which printed face the card shows. */
   tile: number;
 }
-
-/** Target pose for every card, in cast order. */
-export type Formation<Card> = (cast: readonly Card[]) => Pose[];
 
 type Vec = [number, number, number];
 
@@ -49,35 +46,6 @@ export function overlaps(p: Pose, q: Pose, sp: Size = CARD, sq: Size = CARD): bo
   });
 }
 
-/** Deterministic pseudo random numbers, so every visit sees the same arrangement. */
-export function random(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** Critically damped progress from 0 to 1: springs in without overshoot. */
-export function settle(seconds: number): number {
-  if (seconds <= 0) return 0;
-  const t = seconds * 10;
-  const p = 1 - (1 + t) * Math.exp(-t);
-  return p > 0.995 ? 1 : p;
-}
-
-export function mix(a: Pose, b: Pose, p: number): Pose {
-  const at = (from: number, to: number) => from + (to - from) * p;
-  return {
-    x: at(a.x, b.x), y: at(a.y, b.y), z: at(a.z, b.z),
-    rx: at(a.rx, b.rx), ry: at(a.ry, b.ry), rz: at(a.rz, b.rz),
-    scale: at(a.scale, b.scale),
-    tile: p < 0.4 ? a.tile : b.tile,
-  };
-}
-
 export function corners(pose: Pose, size: Size = CARD): Vec[] {
   const [right, up, out] = axes(pose);
   const half = [size.width, size.height, size.depth].map((side) => (side * pose.scale) / 2);
@@ -95,24 +63,9 @@ function basis(): [Vec, Vec, Vec] {
   ];
 }
 
-export interface Box { left: number; right: number; bottom: number; top: number; near: number }
-
-/** Where a card falls on screen at the resting view, ignoring perspective. */
-export function screenBox(pose: Pose): Box {
-  const [r, u, v] = basis();
-  const points = corners(pose);
-  const across = points.map((p) => dot(p, r)), high = points.map((p) => dot(p, u));
-  return { left: Math.min(...across), right: Math.max(...across), bottom: Math.min(...high), top: Math.max(...high), near: dot([pose.x, pose.y, pose.z], v) };
-}
-
 export interface Framing { x: number; y: number; z: number; distance: number }
 
-/** The closest camera that holds every card, and its shadow on the ground, in a square frame. */
-export function frame(poses: readonly Pose[], margin = 1.12): Framing {
-  return framePoints(poses.flatMap((pose) => [...corners(pose), [pose.x, 0, pose.z] as Vec]), margin);
-}
-
-/** The same for any points; a wide frame only needs its height and width checked against `aspect`. */
+/** The closest camera that holds every point; a wide frame only needs its height and width checked against `aspect`. */
 export function framePoints(points: readonly Vec[], margin = 1.12, aspect = 1): Framing {
   const [r, u, v] = basis();
   const seen = points.map((p) => [dot(p, r), dot(p, u), dot(p, v)] as Vec);

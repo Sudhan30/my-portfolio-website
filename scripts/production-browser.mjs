@@ -60,40 +60,69 @@ function trackCspViolations() {
   });
 }
 
-// With scripting the pictures share one stage and the topics are a single list;
-// without it every topic keeps its own picture in a grid.
-async function checkFocusLayout(page, width, scripted = true) {
-  const problems = await page.locator('#focus').evaluate((section, { width, scripted }) => {
-    const entries = [...section.querySelectorAll('[data-focus-panel]')];
+// Six rooms in two floors: two columns from 961 and one below. Every room keeps
+// its words and a picture at full opacity, with or without scripting.
+async function checkRooms(page, width) {
+  const problems = await page.locator('#focus').evaluate((section, width) => {
     const problems = [];
-    if (entries.length !== 6) problems.push('Expected six focus entries');
-    const bounds = entries.map((entry) => entry.getBoundingClientRect());
-    const columns = new Set(bounds.map((box) => Math.round(box.left))).size;
-    const expected = scripted ? 1 : width >= 1100 ? 3 : width >= 800 ? 2 : 1;
-    if (columns !== expected) problems.push(`Expected ${expected} columns, found ${columns}`);
-    const pictures = section.querySelectorAll('.focus-figure');
-    if (pictures.length !== 6) problems.push('Expected six pictures');
-    if (section.querySelectorAll('.focus-stage .focus-figure').length !== (scripted ? 6 : 0)) problems.push('Pictures are in the wrong place');
-    entries.forEach((entry, index) => {
-      const box = bounds[index];
-      const name = entry.querySelector('h3').textContent.trim();
-      const parts = [...entry.querySelectorAll('h3, p, img')];
-      if (entry.querySelectorAll('h3, p').length !== 3) problems.push(`${name}: missing text`);
-      for (const part of parts) {
-        const style = getComputedStyle(part);
-        const rects = [...(part.matches('h3, p') ? (() => { const range = document.createRange(); range.selectNodeContents(part); return range.getClientRects(); })() : part.getClientRects())];
-        if (style.visibility !== 'visible' || style.display === 'none' || !rects.length) problems.push(`${name}: hidden ${part.tagName}`);
-        if (rects.some((rect) => rect.left < box.left - 1 || rect.right > box.right + 1 || rect.top < box.top - 1 || rect.bottom > box.bottom + 1)) {
-          problems.push(`${name}: clipped ${part.tagName} "${part.textContent.trim()}"`);
-        }
+    const rooms = [...section.querySelectorAll('.room')];
+    if (rooms.map((room) => room.dataset.room).join() !== 'answer,phone,stream,signals,records,path') problems.push('wrong rooms or order');
+    const columns = new Set(rooms.map((room) => Math.round(room.getBoundingClientRect().left))).size;
+    if (columns !== (width >= 961 ? 2 : 1)) problems.push(`${columns} columns`);
+    for (const room of rooms) {
+      const name = room.dataset.room;
+      const box = room.getBoundingClientRect();
+      if (room.querySelectorAll('h4').length !== 1 || room.querySelectorAll('p:not([data-stage] p, .room-stage p)').length !== 2) problems.push(`${name}: missing text`);
+      for (const part of room.querySelectorAll('h3, h4, p:not(.room-stage p)')) {
+        const rect = part.getBoundingClientRect();
+        if (!rect.height || rect.left < box.left - 1 || rect.right > box.right + 1) problems.push(`${name}: hidden or clipped ${part.tagName}`);
       }
-      for (let node = entry; node; node = node.parentElement) {
-        if (getComputedStyle(node).opacity !== '1') problems.push(`${name}: faded`);
-      }
-    });
+      const picture = [...room.querySelectorAll('img')].find((img) => {
+        let opacity = 1;
+        for (let node = img; node && node !== document.body; node = node.parentElement) opacity *= Number(getComputedStyle(node).opacity);
+        return opacity === 1 && img.getBoundingClientRect().height > 0;
+      });
+      // A live stage hides its still under the canvas.
+      if (!picture && !room.querySelector('canvas')) problems.push(`${name}: no picture`);
+    }
     return problems;
-  }, { width, scripted });
-  assert.deepEqual(problems, [], `${width}px homepage focus entries`);
+  }, width);
+  assert.deepEqual(problems, [], `${width}px rooms`);
+}
+
+// The grid: where text may start.
+const columns = { 1440: [72, 512, 732, 952], 1024: [51, 366, 524, 682], 390: [16] };
+async function checkEdges(page, width) {
+  await page.evaluate(() => document.fonts.ready);
+  // Logo lists indent their text, and on a phone a case's meta follows its title.
+  const stray = await page.evaluate(({ allowed, width }) => [...document.querySelectorAll('main :is(h1, h2, h3, h4, p)')]
+    .filter((el) => !el.closest('.careers, .credentials, [data-stage], .room-stage') && !el.matches('.hero-caption'))
+    // Text for screen readers only has no place on the grid.
+    .filter((el) => el.getClientRects().length && el.getBoundingClientRect().width > 1 && getComputedStyle(el).clipPath === 'none')
+    .filter((el) => !(width <= 740 && el.matches('.cases .meta')))
+    .map((el) => ({ left: el.getBoundingClientRect().left, text: el.textContent.trim().slice(0, 30) }))
+    .filter(({ left }) => !allowed.some((x) => Math.abs(left - x) <= 1.5)), { allowed: columns[width], width });
+  assert.deepEqual(stray, [], `${width}px left edges`);
+}
+
+// The profile links stay in the header at every width, as marks up to 960.
+async function checkProfiles(page, width) {
+  for (const name of ['LinkedIn', 'GitHub', 'Reddit']) {
+    const link = page.locator('.site-header').getByRole('link', { name, exact: true });
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+    assert.ok(await link.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    }), `${name} must be visible and clickable at ${width}px`);
+    if (width <= 960) {
+      const box = await link.boundingBox();
+      assert.ok(box.width >= 44 && box.height >= 44, `${width} ${name}: ${box.width} by ${box.height}`);
+      assert.ok(await link.locator('svg').isVisible(), `${name}: mark`);
+    }
+  }
+  if (width <= 960) {
+    assert.equal(Math.round((await page.locator('.site-header').boundingBox()).height), 88, `${width}: header height`);
+  }
 }
 
 // Nothing on the homepage waits for a scroll. Only the stack stream moves: its two
@@ -106,11 +135,11 @@ async function checkStillPage(page, moves) {
   const state = await page.evaluate(() => {
     // The stack pause control is a transparent native checkbox laid over its visible label.
     const faded = [...document.querySelectorAll('body, body *')]
-      .filter((el) => !el.matches('#stack .toggle input, [data-hero-cards] .stage img, [data-hero-cards] .stage canvas, [data-focus-view] canvas') && Number(getComputedStyle(el).opacity) < 1)
+      .filter((el) => !el.matches('#stack .toggle input, [data-crew] [data-stage] *, [data-room] [data-stage] *, [data-crew] [data-play], [data-room] [data-play]') && Number(getComputedStyle(el).opacity) < 1)
       .map((el) => `${el.tagName.toLowerCase()}.${el.getAttribute('class') ?? ''}`);
     const moving = document.getAnimations()
-      // The stages fade between pictures once.
-      .filter((animation) => animation.playState === 'running' && !animation.effect.target.closest('[data-hero-cards], [data-focus-view]'))
+      // The stages move by their own rules.
+      .filter((animation) => animation.playState === 'running' && !animation.effect.target.closest('[data-crew], [data-room] .room-stage'))
       .map((animation) => {
         const target = animation.effect.target;
         if (animation.animationName === 'drift' && target.matches('#stack .track')) return 'drift';
@@ -141,9 +170,9 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
     page.on('pageerror',error=>item.pageErrors.push(error.message));
     page.on('request',req=>{if(!req.url().startsWith(base))item.externalRequests.push(req.url());});
     const internal=new Set();
-    for(const width of [320,390,768,799,800,1099,1100,1440]){
+    for(const width of [320,390,768,960,961,1024,1100,1440]){
       await page.setViewportSize({width,height:1000});
-      for(const route of [799,800,1099,1100].includes(width) ? ['/'] : routes){
+      for(const route of [960,961,1024,1100].includes(width) ? ['/'] : routes){
         const response=await page.goto(base+route);assert.equal(response.status(),200,route);
         await page.evaluate(()=>document.fonts.ready);
         if (route === '/work/gtm-agents/') {
@@ -158,20 +187,18 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
         if (lists[route]) await checkList(page, route);
         for (const link of await page.locator('a[href^="/"]').evaluateAll((links) => links.map((a) => a.getAttribute('href')))) internal.add(link);
         if (route === '/') {
-          await checkFocusLayout(page, width);
-          const reddit = page.locator('header').getByRole('link', { name: 'Reddit' });
-          assert.equal(await reddit.getAttribute('href'), 'https://www.reddit.com/user/sudhan03/');
-          assert.ok(await reddit.evaluate(link => {
-            const box = link.getBoundingClientRect();
-            return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === link;
-          }), `Reddit must be visible and clickable at ${width}px`);
+          await checkRooms(page, width);
+          await checkProfiles(page, width);
+          assert.equal(await page.locator('header').getByRole('link', { name: 'Reddit' }).getAttribute('href'), 'https://www.reddit.com/user/sudhan03/');
+          assert.deepEqual(await page.locator('main > *').evaluateAll(list => list.map(el => el.id || el.className).filter(name => name && name !== 'has-js')),
+            ['person', 'work', 'focus', 'wrap block pair', 'stack', 'writing', 'wrap block pair', 'connect']);
           assert.equal(await page.locator('h1').innerText(), 'I build data platforms and the AI systems that run on top of them.');
           assert.doesNotMatch(await page.locator('#person').innerText(), /Walmart/i);
-          assert.match(await page.locator('#person p').first().innerText(), /distributed data systems and applied AI/);
+          assert.match(await page.locator('.hero-intro p').innerText(), /distributed data systems and applied AI/);
           assert.deepEqual(await page.locator('#work a').evaluateAll(links => links.map(a => a.getAttribute('href'))),
             ['/work/gtm-agents/', 'https://blog.sudharsana.dev/post/healthforce-snowflake-anthropic-hackathon',
              'https://blog.sudharsana.dev/post/hearth-housing-navigator-hackathon', 'https://babblescribe.com/', '/work/', '/ai/', '/projects/']);
-          assert.equal(await page.locator('[data-hero-cards] img').count(), 1);
+          assert.equal(await page.locator('#person [data-crew]').count(), 1);
           const stack = await page.locator('#stack .tool:visible').allTextContents();
           assert.equal(new Set(stack).size, 46);
           assert.deepEqual(stack.slice(0, 4), ['Apache Spark', 'Kafka', 'Structured Streaming', 'CRM integration']);
@@ -187,16 +214,21 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
           assert.deepEqual(await page.locator('.principle-item a').evaluateAll(links => links.map(a => a.pathname)),
             ['/work/affiliate-pipeline/']);
           if (width === 390) {
+            const tops = await page.evaluate(() => ['.role', 'h1', '.hero-stage', '.hero-caption', '.hero-links', '.hero-intro']
+              .map((selector) => document.querySelector(`#person ${selector}`).getBoundingClientRect().top));
+            assert.deepEqual(tops, [...tops].sort((a, b) => a - b), 'phone order of the hero');
+            await page.setViewportSize({ width: 390, height: 664 });
             const action = page.getByRole('link', { name: 'Explore my work' });
             assert.equal(await action.getAttribute('href'), '#work');
             const link = await action.boundingBox();
-            assert.ok(link && link.y >= 0 && link.y + link.height <= 844, 'Work link visible on first phone screen');
+            assert.ok(link && link.y >= 0 && link.y + link.height <= 664, 'Work link visible on first phone screen');
+            await page.setViewportSize({ width: 390, height: 1000 });
           }
           const employers = page.locator('#background .employer-logo');
           await expect(employers).toHaveCount(4);
           await employers.last().scrollIntoViewIfNeeded();
           await expect.poll(() => employers.evaluateAll(images =>
-            images.every(img => img.complete && img.naturalWidth === 108 && img.alt === '' && img.getBoundingClientRect().width === 36)
+            images.every(img => img.complete && img.naturalWidth === 108 && img.alt === '' && img.getBoundingClientRect().width === 40)
           )).toBe(true);
           const marks = page.locator('#credentials .credential-logo');
           await expect(marks).toHaveCount(3);
@@ -233,8 +265,27 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
     p.on('pageerror', (error) => item.pageErrors.push(error.message));
     p.on('request', (req) => { if (!req.url().startsWith(base)) item.externalRequests.push(req.url()); });
     await p.goto(base);
+    // Left at the corner, the pointer rests on the stack as it passes and pauses it.
+    await p.mouse.move(-1, -1);
     await p.evaluate(() => document.fonts.ready);
     await checkStillPage(p, true);
+    for (const width of [1440, 1024, 390]) {
+      await p.setViewportSize({ width, height: 1000 });
+      await checkEdges(p, width);
+    }
+    await p.setViewportSize({ width: 1440, height: 900 });
+    const work = await p.getByRole('heading', { name: 'Selected work' }).boundingBox();
+    assert.ok(work.y >= 0 && work.y + work.height <= 900, 'Selected work starts on the first screen');
+    for (const width of [375, 360]) {
+      await p.setViewportSize({ width, height: 664 });
+      const [button, link] = await p.locator('.hero-links a').evaluateAll((links) => links.map((a) => {
+        const box = a.getBoundingClientRect();
+        return { right: box.right, left: box.left, middle: box.top + box.height / 2 };
+      }));
+      assert.ok(Math.abs(button.middle - link.middle) < 2 && link.left >= button.right, `${width}: hero button and link on one line`);
+    }
+    await p.setViewportSize({ width: 1440, height: 1000 });
+    item.checks.push('text edges, the first screen and the narrow hero links');
     const height = await p.evaluate(() => document.documentElement.scrollHeight);
     for (let y = 0; y < height; y += 500) {
       await p.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
@@ -267,10 +318,11 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
     await nojs.locator('footer a[href="/#focus"]').click();
     assert.equal(new URL(nojs.url()).hash, '#focus');
     assert.equal(await nojs.getByRole('heading', { name: 'Engineering focus' }).isVisible(), true);
-    assert.equal(await nojs.locator('.focus-entry:visible').count(), 6);
-    for (const width of [320, 390, 768, 799, 800, 1099, 1100, 1440]) {
+    assert.equal(await nojs.locator('.room:visible').count(), 6);
+    assert.equal(await nojs.locator('[data-crew] img').first().isVisible(), true);
+    for (const width of [320, 390, 768, 960, 961, 1100, 1440]) {
       await nojs.setViewportSize({ width, height: 1000 });
-      await checkFocusLayout(nojs, width, false);
+      await checkRooms(nojs, width);
     }
     // A pointer left resting on the stack stream pauses it, which is by design.
     await nojs.mouse.move(0, 0);
@@ -282,7 +334,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})) {
       assert.equal(new URL(nojs.url()).pathname, path);
       assert.equal(await nojs.locator('h1').count(), 1);
     }
-    item.checks.push('no-JavaScript focus navigation and readable entries at every width');
+    item.checks.push('no-JavaScript navigation, pictures and readable rooms at every width');
     await plain.close();
     item.checks.push(await checkHero(browser,name,base,trackCspViolations));
     item.checks.push(await checkFocus(browser,name,base,trackCspViolations));

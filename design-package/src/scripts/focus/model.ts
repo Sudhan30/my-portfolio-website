@@ -9,8 +9,13 @@ const MARK = 0.028;
 
 // Geometry and materials are shared between pieces and between objects.
 const shapes = new Map<string, BufferGeometry>();
-const inks = new Map<Ink, ReturnType<typeof paper>>();
-const stock = (ink: Ink) => inks.get(ink) ?? inks.set(ink, paper({ colour: PAPER[ink] })).get(ink)!;
+const inks = new Map<string, ReturnType<typeof paper>>();
+const stock = (ink: Ink, even: boolean) => {
+  const key = `${ink} ${even}`;
+  return inks.get(key) ?? inks.set(key, paper({ colour: ink === 'navy' ? NAVY : PAPER[ink], even })).get(key)!;
+};
+/** The eyes' plate and the magnifier's navy, for the few room marks in it. */
+const NAVY = '#18335c';
 
 function outline(w: number, h: number, radius: Piece['radius'], shaped: Piece['shape'] | Mark['shape'], tail?: Piece['tail']) {
   const x = w / 2, y = h / 2;
@@ -59,8 +64,8 @@ function geometry(size: Vec, radius: Piece['radius'], shape: Piece['shape'] | Ma
   return made;
 }
 
-function glued(piece: Piece, mark: Mark) {
-  const mesh = new Mesh(geometry([mark.w, mark.h, MARK], mark.radius ?? (mark.round ? Math.min(mark.w, mark.h) : Math.min(mark.w, mark.h) * 0.35), mark.shape), stock(mark.ink));
+function glued(piece: Piece, mark: Mark, even: boolean) {
+  const mesh = new Mesh(geometry([mark.w, mark.h, MARK], mark.radius ?? (mark.round ? Math.min(mark.w, mark.h) : Math.min(mark.w, mark.h) * 0.35), mark.shape), stock(mark.ink, even));
   mesh.position.set(mark.x, mark.y, (mark.back ? -1 : 1) * (piece.size[2] / 2 + MARK / 2 - 0.004 + (mark.over ? MARK : 0)));
   mesh.rotation.z = mark.rz ?? 0;
   mesh.receiveShadow = true;
@@ -86,15 +91,15 @@ export function framing(object: PaperObject, aspect: number, ...seconds: number[
   return framePoints(points, object.margin ?? MARGIN, aspect);
 }
 
-export function build(object: PaperObject) {
+export function build(object: PaperObject, { even = false } = {}) {
   const group = new Group();
   group.rotation.y = object.turn;
   const meshes = object.pieces.map((piece) => {
-    const mesh = new Mesh(geometry(piece.size, piece.radius, piece.shape, piece.tail), stock(piece.ink));
+    const mesh = new Mesh(geometry(piece.size, piece.radius, piece.shape, piece.tail), stock(piece.ink, even));
     mesh.name = piece.id;
     mesh.rotation.order = 'YXZ';
     mesh.castShadow = mesh.receiveShadow = true;
-    for (const mark of piece.marks ?? []) mesh.add(glued(piece, mark));
+    for (const mark of piece.marks ?? []) mesh.add(glued(piece, mark, even));
     group.add(mesh);
     return mesh;
   });
