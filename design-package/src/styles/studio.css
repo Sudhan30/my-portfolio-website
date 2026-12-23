@@ -56,7 +56,7 @@
 
   ::selection {
     background: #c4d9ff;
-    color: #12213a;
+    color: var(--ink);
   }
 
   :focus-visible {
@@ -233,12 +233,12 @@
     min-height: 48px;
     padding: var(--space-3) var(--space-5);
     border-radius: var(--radius-sm);
-    background: #18335c;
+    background: var(--navy);
     color: var(--accent-ink);
     font-weight: 500;
     font-size: 15px;
     text-decoration: none;
-    border: 1px solid #18335c;
+    border: 1px solid var(--navy);
     cursor: pointer;
     transition:
       background-color 180ms var(--ease-studio),
@@ -246,8 +246,8 @@
   }
 
   .button:hover {
-    background: #204fc7;
-    border-color: #204fc7;
+    background: var(--blue);
+    border-color: var(--blue);
     color: var(--accent-ink);
   }
 
@@ -267,14 +267,14 @@
 
   .button-secondary {
     background: transparent;
-    color: #18335c;
+    color: var(--navy);
     border-color: var(--border-strong);
   }
 
   .button-secondary:hover {
     background: transparent;
-    border-color: #18335c;
-    color: #18335c;
+    border-color: var(--navy);
+    color: var(--navy);
   }
 
   .text-link {
@@ -292,368 +292,6 @@
   }
 
   /* Engineering focus: every entry is always readable */
-  .focus-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-12) 4%;
-  }
-
-  .focus-figure {
-    padding: var(--space-2);
-    background: #edf3fc;
-    border-radius: 16px;
-  }
-
-  .focus-entry h3 {
-    margin: var(--space-5) 0 var(--space-2);
-  }
-
-  .focus-entry p {
-    max-width: 56ch;
-  }
-
-  .focus-entry .focus-tags {
-    margin-top: var(--space-3);
-    font-size: 14px;
-    color: var(--ink-muted);
-  }
-
-  .focus-view {
-    display: none;
-  }
-
-  .focus-figure img {
-    display: block;
-    width: 100%;
-    height: auto;
-  }
-
-  /* With scripting there is one large stage beside the list. */
-  .has-js .focus-board {
-    display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-    gap: var(--space-10);
-    align-items: start;
-  }
-
-  /* Held level with the line the topics are read on. */
-  .has-js .focus-view {
-    display: block;
-    position: sticky;
-    top: max(var(--space-6), calc(50vh - 290px));
-    top: max(var(--space-6), calc(50svh - 290px));
-  }
-
-  .has-js .focus-stage {
-    position: relative;
-    aspect-ratio: 5 / 4;
-    touch-action: pan-y;
-    touch-action: pan-y pinch-zoom;
-    border-radius: 16px;
-    background: #edf3fc;
-    overflow: hidden;
-  }
-
-  .has-js .focus-stage canvas {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-  }
-
-  /* One object fades in over a copy of the last. */
-  .has-js .focus-stage canvas.focus-arriving {
-    animation: focus-arrive 0.2s ease-out;
-  }
-
-  .has-js .focus-stage canvas.focus-leaving {
-    pointer-events: none;
-    animation: focus-leave 0.2s ease-in forwards;
-  }
-
-  @keyframes focus-arrive {
-    from { opacity: 0; }
-  }
-
-  @keyframes focus-leave {
-    to { opacity: 0; }
-  }
-
-  .has-js .focus-stage .focus-figure {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-    align-content: center;
-    padding: 0;
-    background: none;
-  }
-
-  .has-js .focus-stage .focus-figure[hidden] {
-    display: none;
-  }
-
-  .has-js .focus-stage .focus-figure picture,
-  .has-js .focus-stage .focus-figure img {
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    object-fit: contain;
-  }
-
-  .has-js .focus-view.is-live .focus-stage {
-    cursor: grab;
-  }
-
-  .has-js .focus-view.is-live .focus-figure {
-    visibility: hidden;
-  }
-
-  .has-js .focus-stage[data-dragging] {
-    cursor: grabbing;
-  }
-
-  .has-js .focus-controls {
-    display: flex;
-    gap: var(--space-3);
-    align-items: center;
-    min-height: 60px;
-    padding-top: var(--space-3);
-  }
-
-  .has-js .focus-controls p {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
-    font-size: 14px;
-    line-height: 1.35;
-    color: var(--ink-secondary);
-  }
-
-  .has-js .focus-controls button {
-    flex: none;
-    min-height: 44px;
-    margin-left: auto;
-    padding: 8px 14px;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--ink-secondary);
-    font: 500 13px/1.2 var(--font-sans);
-    cursor: pointer;
-  }
-
-  .has-js .focus-controls button:hover {
-    border-color: var(--accent-sapphire);
-    color: var(--accent-sapphire);
-  }
-
-  .has-js .focus-controls button[hidden] {
-    display: none;
-  }
-
-  .focus-announce {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .has-js .focus-board .focus-grid {
-    gap: 0;
-  }
-
-  /* Each topic is tall enough to be watched before the next takes over. */
-  .has-js .focus-entry {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    min-height: 55vh;
-    min-height: 55svh;
-    padding: var(--space-5) 0 var(--space-5) var(--space-4);
-    border-left: 2px solid var(--border-strong);
-    cursor: pointer;
-  }
-
-  /* The topics not on the stage step back, still readable. */
-  .has-js .focus-entry:has(button[aria-pressed='false']) :is(h3, p) {
-    color: var(--ink-muted);
-  }
-
-  .has-js .focus-entry:has(button[aria-pressed='true']) {
-    border-left-color: var(--accent-sapphire);
-  }
-
-  .has-js .focus-entry h3 {
-    margin-top: 0;
-  }
-
-  .has-js .focus-entry h3 button {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    letter-spacing: inherit;
-    text-align: left;
-    cursor: pointer;
-  }
-
-  .has-js .focus-entry h3 button[aria-pressed='true'] {
-    color: var(--accent-sapphire);
-  }
-
-  .has-js .focus-entry > .focus-figure {
-    display: none;
-  }
-
-  @media (max-width: 799px) {
-    .has-js .focus-board {
-      display: block;
-    }
-
-    .has-js .focus-view {
-      top: 0;
-      z-index: 2;
-      padding-top: var(--space-2);
-      background: var(--bg-canvas);
-    }
-
-    /* Stage and button together stay near two fifths of the screen. */
-    .has-js .focus-stage {
-      aspect-ratio: auto;
-      height: min(calc((100vw - 32px) * 0.75), calc(40vh - 72px));
-      height: min(calc((100vw - 32px) * 0.75), calc(40svh - 72px));
-    }
-
-    .has-js .focus-entry {
-      min-height: 46vh;
-      min-height: 46svh;
-    }
-  }
-
-  /* At the narrowest widths the caption takes three lines. */
-  @media (max-width: 420px) {
-    .has-js .focus-controls {
-      min-height: 72px;
-    }
-  }
-
-  /* On a short, wide screen a fixed stage would leave no room to read. Only
-     landscape, so that a phone's toolbar coming and going never crosses it. */
-  @media (orientation: landscape) and (max-height: 639px) {
-    .has-js .focus-view {
-      position: static;
-    }
-
-    .has-js .focus-entry {
-      min-height: 0;
-    }
-  }
-
-
-  /* Rows share the three column axis of "Building from scratch" */
-  .rows {
-    list-style: none;
-    padding: 0;
-  }
-
-  .axis-row {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: 4%;
-    align-items: baseline;
-    padding-block: var(--space-6);
-  }
-
-  .axis-row > :last-child {
-    grid-column: span 2;
-  }
-
-  .axis-row + .axis-row,
-  #decisions .axis-row {
-    border-top: 1px solid var(--border-strong);
-  }
-
-  .axis-row h3 {
-    font-size: 19px;
-    line-height: 1.3;
-  }
-
-  .axis-row p {
-    max-width: 68ch;
-  }
-
-  .axis-row h3 a {
-    text-decoration: none;
-  }
-
-  .axis-row h3 a:hover {
-    text-decoration: underline;
-  }
-
-  .principle-item .text-link {
-    margin-top: var(--space-2);
-  }
-
-  /* The mark sits outside the flow so the company name keeps the row baseline. */
-  .career-item h3 {
-    position: relative;
-    padding-left: 48px;
-  }
-
-  .employer-logo {
-    position: absolute;
-    top: 50%;
-    left: 0;
-    width: 36px;
-    height: 36px;
-    object-fit: contain;
-    transform: translateY(-50%);
-  }
-
-  .career-role {
-    font-weight: 500;
-    color: var(--ink-primary);
-  }
-
-  /* Credentials */
-  .credentials-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: 4%;
-    row-gap: var(--space-8);
-  }
-
-  .credential {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-  }
-
-  .credential-head {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-  }
-
-  .credential h3 {
-    font-size: 18px;
-    line-height: 1.25;
-  }
-
-  .credential-meta {
-    font-size: 14px;
-    color: var(--ink-muted);
-  }
-
-  /* Section Headings */
-  #decisions h2 {
-    margin-bottom: var(--space-8);
-  }
-
   .section-heading {
     display: flex;
     align-items: flex-end;
@@ -675,69 +313,9 @@
     max-width: 48ch;
   }
 
-  .distinctions {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    align-items: baseline;
-    gap: 16px 28px;
-    margin-top: 28px;
-  }
-
-  .distinctions h3 { font-size: 15px; }
-  .distinctions ul {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    list-style: none;
-    padding: 0;
-    margin: 0;
-  }
-
-  .distinctions li {
-    font-size: 13px;
-    color: var(--ink-secondary);
-    padding: 6px 12px;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-sm);
-    background: var(--bg-solid);
-  }
-
-  .distinctions a { color: #204fc7; text-decoration: none; }
-  .distinctions a:hover { text-decoration: underline; }
-
-  @media (max-width: 740px) {
-    .distinctions { grid-template-columns: 1fr; gap: 12px; }
-  }
-
-  /* Executive Closing Band */
-  .exec-closing {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-6);
-  }
-
-  .exec-closing h2 {
-    max-width: 24ch;
-  }
-
-  .exec-closing-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-  }
-
-  /* Case Study Pages (/work/[slug]/) */
-  .credential-logo {
-    width: 42px;
-    height: 42px;
-    object-fit: contain;
-    flex: none;
-  }
-
   .story {
-    --story-blue: #204fc7;
-    --story-navy: #18335c;
+    --story-blue: var(--blue);
+    --story-navy: var(--navy);
     --story-border: #d5dfea;
     padding-top: 28px;
   }
@@ -764,7 +342,7 @@
   }
   .story-header h1 span { display: block; color: var(--story-blue); }
   .story-deck {
-    color: #465977;
+    color: var(--grey);
     max-width: 53ch;
     font-size: clamp(17px, 1.42vw, 21px);
     line-height: 1.55;
@@ -773,7 +351,7 @@
     padding: clamp(22px, 3vw, 42px);
     color: var(--story-navy);
     border-radius: 16px;
-    background: #edf3fc;
+    background: var(--pale);
     font-size: clamp(18px, 1.6vw, 23px);
     line-height: 1.45;
     letter-spacing: -.02em;
@@ -811,7 +389,7 @@
     flex-wrap: wrap;
     gap: 24px;
     padding: clamp(22px, 3.5vw, 48px);
-    background: #edf3fc;
+    background: var(--pale);
     border-radius: 16px;
   }
   .story-end p {
@@ -895,55 +473,25 @@
 }
 
 @layer responsive {
-  @media (max-width: 860px) {
-    .credentials-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  @media (max-width: 1099px) {
-    .focus-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  @media (max-width: 799px) {
-    .focus-grid {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-
-  @media (max-width: 800px) {
-    .axis-row {
-      grid-template-columns: minmax(0, 1fr);
-      row-gap: var(--space-2);
-    }
-
-    .axis-row > :last-child {
-      grid-column: auto;
-    }
-
-    .career-item {
-      row-gap: var(--space-4);
-    }
-  }
-
-  /* Narrower screens: name, then the pages, then the profiles, each on its own row. */
+  /* Narrower screens: the name and three profile marks, then the five links. */
   @media (max-width: 960px) {
     .site-header {
-      padding-block: 10px;
+      padding-block: 0;
+      border-bottom: 0;
     }
     .site-header-inner {
-      flex-wrap: wrap;
-      row-gap: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: 'name social' 'nav nav';
+      gap: 0;
     }
     .site-header .wordmark {
-      width: 100%;
+      grid-area: name;
       font-size: 16px;
-      min-height: 40px;
+      min-height: 44px;
     }
     .site-header nav {
-      width: 100%;
+      gap: 0;
     }
     .site-header nav a {
       min-height: 44px;
@@ -951,16 +499,32 @@
       justify-content: center;
     }
     .site-header .site-nav {
+      grid-area: nav;
       justify-content: space-between;
-      gap: 4px;
+    }
+    .site-header .site-nav a:first-child {
+      justify-content: flex-start;
+    }
+    .site-header .site-nav a:last-child,
+    .site-header .site-social a {
+      justify-content: flex-end;
     }
     .site-header .site-social {
-      gap: var(--space-5);
-      border-top: 1px solid var(--border-subtle);
+      grid-area: social;
     }
-    .site-header .site-social a {
-      font-size: 13px;
-      color: var(--ink-muted);
+    .site-social svg {
+      display: block;
+      width: 20px;
+      height: 20px;
+      color: var(--ink);
+    }
+    .site-social span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
     .site-footer-links a {
       display: inline-flex;
@@ -969,10 +533,22 @@
     }
   }
 
-  @media (min-width: 640px) and (max-width: 960px) {
+  @media (min-width: 741px) and (max-width: 960px) {
     .site-header .site-nav {
       justify-content: flex-start;
       gap: var(--space-6);
+    }
+  }
+
+  @media (min-width: 961px) {
+    .site-social svg {
+      display: none;
+    }
+  }
+
+  @media (max-width: 340px) {
+    .site-header .wordmark {
+      font-size: 15px;
     }
   }
 
@@ -1039,30 +615,5 @@
       text-decoration: none;
       color: CanvasText;
     }
-  }
-}
-
-/* One list beside the stage. Outside the layers so it wins at every width. */
-.has-js .focus-board .focus-grid {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-/* On paper there is no stage: every topic, at its own height. */
-@media print {
-  .has-js .focus-board {
-    display: block;
-  }
-
-  .has-js .focus-view {
-    display: none;
-  }
-
-  .has-js .focus-entry {
-    min-height: 0;
-    break-inside: avoid;
-  }
-
-  .has-js .focus-entry:has(button) :is(h3, p, button) {
-    color: var(--ink-primary);
   }
 }
