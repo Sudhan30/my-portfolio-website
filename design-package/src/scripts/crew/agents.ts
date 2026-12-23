@@ -48,7 +48,7 @@ const stocks = new Map<string, ReturnType<typeof paper>>();
 export const stock = (colour: string) => stocks.get(colour) ?? stocks.set(colour, paper({ colour, even: true })).get(colour)!;
 /** Long enough for the round end to vanish inside the checker's stem. */
 const HANDLE = 1.7;
-const bright = new MeshStandardMaterial({ color: '#ffffff', roughness: 0.82, emissive: '#ffffff', emissiveIntensity: 0.22 });
+const bright = new MeshStandardMaterial({ color: '#ffffff', roughness: 0.82, emissive: '#ffffff', emissiveIntensity: 0.3 });
 
 export function part(geometry: BufferGeometry, colour: string | Material, parent: Object3D, x = 0, y = 0, z = 0) {
   const made = new Mesh(geometry, typeof colour === 'string' ? stock(colour) : colour);

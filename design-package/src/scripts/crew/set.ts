@@ -196,6 +196,8 @@ export function crewSet() {
     const first = at.records[0]!;
     const sunk = at.old.show ? Math.max(0, 1 - at.old.sink / 0.5) : 0;
     beside.visible = first.show ? first.grow === 1 : sunk > 0;
+    // The old stack's shadow fades as it sinks.
+    beside.material.uniforms.strength!.value = first.show ? 0.35 : 0.35 * sunk;
     beside.position.set(first.show ? first.u : STACK.u, TOP + 0.003, first.show ? first.w : STACK.w);
     const long = (edge - front) * at.line.top;
     across.visible = long > 0.001;
