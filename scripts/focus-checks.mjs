@@ -177,6 +177,16 @@ export async function checkFocus(browser, name, base, trackCspViolations) {
   await tall.button(4).focus();
   await tall.page.keyboard.press('Enter');
   await tall.played(4, 3);
+  // This room's own words, once copied, hold back a click on the words and not on the picture.
+  await tall.room(3).locator('p').first().evaluate((words) => getSelection().selectAllChildren(words));
+  await tall.room(3).locator('h4').evaluate((heading) => {
+    // Sent by hand: a real press on words would clear the selection before the click.
+    for (const type of ['pointerdown', 'click']) heading.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: 5, clientY: 5 }));
+  });
+  await tall.page.waitForTimeout(300);
+  assert.equal(await tall.plays(3), 3);
+  await tall.stage(3).click();
+  await tall.played(3, 4);
   await tall.page.evaluate(() => getSelection().removeAllRanges());
 
   // The button answers the keyboard, once for one press.

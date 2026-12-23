@@ -180,10 +180,10 @@ const { alt, caption } = focusObjects[index]!;
         if (!buttons[i]!.hidden && !target.closest('a')) {
           const pressed = target === buttons[i];
           // Selecting this room's words is not a click, and neither is turning the object.
-          // Words selected elsewhere on the page say nothing about this one.
+          // Words selected elsewhere, or a click on the picture, say nothing about that.
           const selection = getSelection();
           const selecting = !!selection && !selection.isCollapsed && selection.containsNode(article, true);
-          if (!pressed && (selecting || Math.hypot(event.clientX - down.x, event.clientY - down.y) > 6)) return;
+          if (!pressed && ((selecting && !hosts[i]!.contains(target)) || Math.hypot(event.clientX - down.x, event.clientY - down.y) > 6)) return;
           conductor.choose(i);
           void load(i);
         }

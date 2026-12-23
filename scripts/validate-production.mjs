@@ -49,7 +49,7 @@ assert.ok(gzipSync(await readFile('build/'+shared[0])).length<=160000);
 const objects=scripts.filter(path=>/^_astro\/(answer|stream|signals|records|path|phone|tower|notebook|bench)\.[\w-]+\.js$/.test(path));
 assert.equal(objects.length,9,'one chunk per paper object, and no spares');
 for(const path of objects)assert.ok(gzipSync(await readFile('build/'+path)).length<=12000,path);
-const lazy=[...shared,...objects,...scripts.filter(path=>/^_astro\/(scene|room|mount|model|pointer)\.[\w-]+\.js$/.test(path))];
+const lazy=[...shared,...objects,...scripts.filter(path=>/^_astro\/(scene|room|live|mount|model|pointer)\.[\w-]+\.js$/.test(path))];
 for(const path of files.filter(path=>path.endsWith('.html'))) {
   const html=await readFile('build/'+path,'utf8');
   for(const chunk of lazy)assert.ok(!html.includes(chunk),`${path}: ${chunk}`);
