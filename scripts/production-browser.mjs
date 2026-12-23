@@ -13,11 +13,19 @@ import { checkPlayables } from '../design-package/scripts/playable-checks.mjs';
 const base=process.env.PRODUCTION_TEST_URL ?? 'http://127.0.0.1:4322';
 const routes=['/','/work/ai-chat/','/work/data-platform/','/work/argus/','/work/freshprobe/','/work/gtm-agents/','/work/customer-identity/','/work/affiliate-pipeline/','/work/','/ai/','/projects/'];
 const result={timestamp:new Date().toISOString(),base,browsers:[]};
-// Engine names as arguments run those alone, each writing its own evidence, so
-// that two can run at once. Without a name all three run, as one file.
+// Arguments are engine names and part names, separated by spaces or commas, as in
+// `firefox pages,headers`. What is not named runs in full. A named run writes its
+// own evidence file per engine, so that several can run at once.
 const engines={chromium,firefox,webkit};
-const named=process.argv.slice(2);
-for(const name of named) assert.ok(Object.hasOwn(engines,name),`unknown engine ${name}; use ${Object.keys(engines).join(', ')}`);
+const partNames=['pages','hero','focus','headers','look','review','menu','playables'];
+const args=process.argv.slice(2).flatMap(arg=>arg.split(',')).filter(Boolean);
+for(const arg of args) assert.ok(Object.hasOwn(engines,arg)||partNames.includes(arg),`unknown argument ${arg}; engines are ${Object.keys(engines).join(', ')} and parts are ${partNames.join(', ')}`);
+const named=args.filter(arg=>Object.hasOwn(engines,arg));
+const parts=partNames.filter(part=>args.includes(part));
+// The headless shell draws WebGL with SwiftShader; the full Chromium, asked for
+// like this, draws with llvmpipe, which is about twice as fast.
+const launch={chromium:process.env.FULL_CHROMIUM==='1'?{channel:'chromium',args:['--ignore-gpu-blocklist','--enable-gpu','--use-gl=angle','--use-angle=gl-egl']}:{}};
+const since=(begin)=>`${((Date.now()-begin)/1000).toFixed(0)} s`;
 
 // Which navigation entry each route marks, and how.
 const lists = { '/work/': ['/work/gtm-agents/', '/work/customer-identity/', '/work/affiliate-pipeline/'],
@@ -205,9 +213,10 @@ async function checkStillPage(page, moves) {
 }
 
 for(const [name,engine] of Object.entries(engines).filter(([name])=>!named.length||named.includes(name))) {
-  let browser;try{browser=await engine.launch();}catch(error){result.browsers.push({name,status:'unavailable',reason:error.message.slice(0,1200)});continue;}
+  let browser;try{browser=await engine.launch(launch[name]);}catch(error){result.browsers.push({name,status:'unavailable',reason:error.message.slice(0,1200)});continue;}
   const item={name,status:'passed',layouts:0,axeScans:0,violations:[],externalRequests:[],pageErrors:[],checks:[]};
   try{
+    const pages=async(begin)=>{
     const context=await browser.newContext({reducedMotion:'reduce'});const page=await context.newPage();
     await page.addInitScript(trackCspViolations);
     page.on('pageerror',error=>item.pageErrors.push(error.message));
@@ -282,6 +291,7 @@ for(const [name,engine] of Object.entries(engines).filter(([name])=>!named.lengt
         }
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),`${width} ${route}: overflow`);
         assert.equal(await page.locator('h1').count(),1);item.layouts++;
+        if(item.layouts%10===0) console.log(`${name} pages: ${item.layouts} layouts, ${since(begin)}`);
         assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),'https://sudharsana.dev'+route);
         assert.deepEqual(await page.evaluate(()=>window.__cspViolations),[]);
         if(width===390 || width===1440){const axe=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();item.axeScans++;item.violations.push(...axe.violations.map(v=>({route,width,id:v.id,impact:v.impact})));}
@@ -380,19 +390,32 @@ for(const [name,engine] of Object.entries(engines).filter(([name])=>!named.lengt
     }
     item.checks.push('no-JavaScript navigation, pictures and readable rooms at every width');
     await plain.close();
-    item.checks.push(await checkHero(browser,name,base,trackCspViolations));
-    item.checks.push(await checkFocus(browser,name,base,trackCspViolations));
-    item.checks.push(await checkHeaders(browser,base,trackCspViolations));
-    item.checks.push(await checkLook(browser,base,trackCspViolations));
-    item.checks.push(await checkReview(browser,base,trackCspViolations));
-    item.checks.push(await checkMenu(browser,base,trackCspViolations));
-    const playable=await checkPlayables(browser,base,routes,{cspViolations:true});assert.equal(playable.length,7);
-    item.checks.push('playable figures on all seven stories under production CSP');
     assert.equal(item.violations.filter(v=>['critical','serious'].includes(v.impact)).length,0,JSON.stringify(item.violations));
+    };
+    const run={
+      pages,
+      hero:()=>checkHero(browser,name,base,trackCspViolations),
+      focus:()=>checkFocus(browser,name,base,trackCspViolations),
+      headers:()=>checkHeaders(browser,base,trackCspViolations),
+      look:()=>checkLook(browser,base,trackCspViolations),
+      review:()=>checkReview(browser,base,trackCspViolations),
+      menu:()=>checkMenu(browser,base,trackCspViolations),
+      playables:async()=>{
+        const playable=await checkPlayables(browser,base,routes,{cspViolations:true});assert.equal(playable.length,7);
+        return 'playable figures on all seven stories under production CSP';
+      },
+    };
+    // Each part says at once how it went, so that a run cut off shows how far it got.
+    for(const part of parts.length?parts:partNames){
+      const begin=Date.now();
+      try{const said=await run[part](begin);if(said)item.checks.push(said);}
+      catch(error){console.log(`${name} ${part}: FAILED after ${since(begin)}`);throw error;}
+      console.log(`${name} ${part}: passed in ${since(begin)}`);
+    }
   }catch(error){item.status='failed';item.error=error.stack;}
   finally{await browser.close();result.browsers.push(item);}
 }
-for(const [file,browsers] of named.length ? result.browsers.map(item=>[`production-browser-${item.name}.json`,[item]]) : [['production-browser.json',result.browsers]])
+for(const [file,browsers] of args.length ? result.browsers.map(item=>[`production-browser-${[item.name,...parts].join('-')}.json`,[item]]) : [['production-browser.json',result.browsers]])
   await writeFile(`design-package/evidence/${file}`,JSON.stringify({...result,browsers},null,2)+'\n');
 for(const item of result.browsers)console.log(`${item.name}: ${item.status}; ${item.layouts??0} layouts; ${item.axeScans??0} axe scans${item.error?'\n'+item.error:''}`);
 assert.equal(result.browsers.filter(b=>b.status==='failed').length,0);

@@ -23,7 +23,7 @@ npm test
 npm run preview
 ```
 
-The production artifact is `build/`. Root preparation generates Hosting headers, sitemap, robots, provenance, and SHA-256 checksums. The local studio guide is excluded from production. Browser validation is an explicit additional command (`node scripts/production-browser.mjs`) with a preview on port 4322.
+The production artifact is `build/`. Root preparation generates Hosting headers, sitemap, robots, provenance, and SHA-256 checksums. The local studio guide is excluded from production. Browser validation is an explicit additional command (`node scripts/production-browser.mjs`) with a preview on port 4322; it takes engine and part names, as in `firefox pages,headers`, and runs everything without them.
 
 ## Deployment
 
