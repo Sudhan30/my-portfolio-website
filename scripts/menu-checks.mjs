@@ -101,12 +101,17 @@ export async function checkMenu(browser, base, trackCspViolations) {
   // A press outside closes the menu and does nothing else; the header's own
   // links and button need one press as before. By mouse and by finger.
   for (const finger of [false, true]) {
-    const touch = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 390, height: 700 }, hasTouch: finger });
+    const touch = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 384, height: 690 }, hasTouch: finger });
     const phone = await touch.newPage();
     await phone.goto(base);
     await phone.evaluate(() => document.fonts.ready);
     await phone.evaluate(() => {
       window.__pressed = [];
+      window.__reached = 0;
+      // What the page itself is told about a press: the agents' story starts from it.
+      for (const type of ['pointerdown', 'pointerup', 'click']) {
+        document.querySelector('main').addEventListener(type, () => { window.__reached += 1; });
+      }
       // Record what a press would follow, and stay on the page.
       document.addEventListener('click', (event) => {
         const link = event.target.closest('a');
@@ -129,6 +134,11 @@ export async function checkMenu(browser, base, trackCspViolations) {
     await press(under);
     await expect(open).toBeHidden();
     assert.deepEqual(await phone.evaluate(() => window.__pressed), [], `${by}: a press outside does nothing else`);
+    assert.equal(new URL(phone.url()).pathname, '/', `${by}: the page stays`);
+    await press(opener);
+    await press(phone.locator('#person [data-crew]'));
+    await expect(open).toBeHidden();
+    assert.equal(await phone.evaluate(() => window.__reached), 0, `${by}: nothing under the menu hears of the press`);
     await press(under);
     assert.equal((await phone.evaluate(() => window.__pressed.splice(0))).length, 1, `${by}: the link works once the menu is closed`);
     await press(opener);
