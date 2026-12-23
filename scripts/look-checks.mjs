@@ -1,6 +1,7 @@
 // How the focus rooms look and move: no jump from a still to the live object, no
 // blank beat when the canvas moves, shadows that end inside the stage, real time
 // on a slow device, lean and lift under a pointer, and whole strips.
+import { screenshot } from './screenshot.mjs';
 import assert from 'node:assert/strict';
 import { expect } from '../design-package/node_modules/@playwright/test/index.mjs';
 import { PerspectiveCamera, Raycaster, Vector2, Vector3 } from '../design-package/node_modules/three/build/three.module.js';
@@ -61,7 +62,7 @@ function stripPoints(width, height) {
 
 /** Colours at points (fractions of the picture) of a screenshot of an element. */
 export async function colours(page, element, points) {
-  const shot = (await element.screenshot()).toString('base64');
+  const shot = (await screenshot(element)).toString('base64');
   return page.evaluate(async ({ shot, points }) => {
     const bytes = Uint8Array.from(atob(shot), (letter) => letter.charCodeAt(0));
     const picture = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
@@ -152,13 +153,13 @@ export async function checkLook(browser, base, trackCspViolations) {
       await jump.page.locator(`[data-room="${id}"]`).evaluate((article) => article.click());
       await expect(jump.stage(id)).toHaveClass(/is-drawn/, { timeout: 60000 });
       await expect(jump.stage(id)).toHaveAttribute('data-action', 'playing');
-      const live = await jump.stage(id).screenshot();
+      const live = await screenshot(jump.stage(id));
       // The same stage as it waited: the still, and no canvas.
       await jump.stage(id).evaluate((element) => {
         element.querySelectorAll('canvas').forEach((canvas) => { canvas.style.visibility = 'hidden'; });
         element.classList.remove('is-pictured');
       });
-      const still = await jump.stage(id).screenshot();
+      const still = await screenshot(jump.stage(id));
       await jump.stage(id).evaluate((element) => {
         element.querySelectorAll('canvas').forEach((canvas) => { canvas.style.visibility = ''; });
         element.classList.add('is-pictured');
