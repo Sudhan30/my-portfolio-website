@@ -169,11 +169,12 @@ export function agent(kind: Kind): Agent {
   } else {
     rod(1.1, 0.16, PAPER.blue, group, 0, 0.08, 0).name = 'checker foot';
     // The stem starts inside the foot, so that no gap opens as it bends.
-    rod(0.24, 1.42, PAPER.mist, turn, 0, 0.16 + 0.59, 0);
+    rod(0.24, 1.42, PAPER.mist, turn, 0, 0.16 + 0.59, 0).name = 'checker stem';
     ring = part(cached('ring', () => new TorusGeometry(0.41, 0.07, 20, 72)), NAVY, group);
     ring.rotation.order = 'YXZ';
     ring.name = 'ring';
     handle = rod(0.15, HANDLE, NAVY, group);
+    handle.name = 'handle';
   }
   const { head, eyes } = makeHead(turn);
   head.name = `${kind} head`;

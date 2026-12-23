@@ -1,6 +1,7 @@
 // The 3D hero: it plays once by itself, answers a press, the keyboard and a
 // drag, rests without drawing, and leaves its still wherever it cannot run.
 import assert from 'node:assert/strict';
+import { screenshot } from './screenshot.mjs';
 import { expect } from '../design-package/node_modules/@playwright/test/index.mjs';
 
 /**
@@ -84,7 +85,7 @@ export async function checkHero(browser, name, base, trackCspViolations) {
     await expect(button).toBeHidden();
     await expect(press).toBeHidden();
   };
-  const live = async ({ hero }) => expect(hero).toHaveClass(/is-live/, { timeout: 30000 });
+  const live = async ({ hero }) => expect(hero).toHaveClass(/is-live/, { timeout: 60000 });
   const attribute = async ({ stage }, key) => stage.getAttribute(`data-${key}`);
   const away = (page) => page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
   const back = (page) => page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
@@ -122,7 +123,7 @@ export async function checkHero(browser, name, base, trackCspViolations) {
   assert.deepEqual(await first.stage.boundingBox(), size, 'no layout shift when the scene arrives');
   await expect(first.button).toHaveAccessibleName('Play the argument again');
   await expect(first.press).toBeVisible();
-  await expect(first.stage).toHaveAttribute('data-argument', 'done', { timeout: 30000 });
+  await expect(first.stage).toHaveAttribute('data-argument', 'done', { timeout: 60000 });
   await expect(first.stage).toHaveAttribute('data-plays', '1');
   await expect(first.stage).toHaveAttribute('data-time', '0.00');
   await expect(first.stage).toHaveAttribute('data-idle', 'true');
@@ -134,21 +135,21 @@ export async function checkHero(browser, name, base, trackCspViolations) {
   const eyes = await browser.newPage();
   const settled = async (run) => {
     await run.page.waitForTimeout(150);
-    await expect(run.stage).toHaveAttribute('data-idle', 'true', { timeout: 30000 });
+    await expect(run.stage).toHaveAttribute('data-idle', 'true', { timeout: 60000 });
   };
-  const resting = await first.stage.screenshot();
+  const resting = await screenshot(first.stage);
   const area = await first.stage.boundingBox();
   const gazed = [];
   for (const x of [area.x + 40, area.x + area.width - 40]) {
     await first.page.mouse.move(x, area.y + area.height * 0.3);
     await settled(first);
-    gazed.push(await read(eyes, await first.stage.screenshot()));
+    gazed.push(await read(eyes, await screenshot(first.stage)));
   }
   for (const { count } of gazed) assert.equal(count, 6, 'all six eyes are in view');
   gazed[0].heads.forEach((head, i) => assert.ok(gazed[1].heads[i].x - head.x >= 5, `head ${i}: eyes moved ${(gazed[1].heads[i].x - head.x).toFixed(1)} px`));
   await first.page.mouse.move(0, 0);
   await settled(first);
-  const { changed } = await read(eyes, await first.stage.screenshot(), resting);
+  const { changed } = await read(eyes, await screenshot(first.stage), resting);
   assert.ok(changed < 200, `${changed} pixels differ from the resting picture`);
   await eyes.close();
   await away(first.page);
@@ -157,27 +158,51 @@ export async function checkHero(browser, name, base, trackCspViolations) {
   await first.page.waitForTimeout(1800);
   await expect(first.stage).toHaveAttribute('data-plays', '1');
 
-  // A press plays it; a press during the story does nothing.
-  await first.stage.click({ position: { x: 200, y: 200 } });
+  // A press plays it, the next stops it where it is, the next carries it on.
+  const at = async () => Number(await attribute(first, 'time'));
+  const spot = { position: { x: 200, y: 200 } };
+  await first.stage.click(spot);
   await expect(first.stage).toHaveAttribute('data-argument', 'playing');
-  await expect.poll(async () => Number(await attribute(first, 'time'))).toBeGreaterThan(0.3);
-  await first.stage.click({ position: { x: 200, y: 200 } });
+  await expect(first.button).toHaveAccessibleName('Pause the argument');
+  await expect.poll(at).toBeGreaterThan(0.5);
+  await first.stage.click(spot);
+  await expect(first.stage).toHaveAttribute('data-argument', 'paused');
+  await expect(first.button).toHaveAccessibleName('Continue the argument');
+  await settled(first);
+  const stopped = { time: await attribute(first, 'time'), frames: await attribute(first, 'frames') };
+  await first.page.waitForTimeout(1500);
+  assert.deepEqual({ time: await attribute(first, 'time'), frames: await attribute(first, 'frames') }, stopped, 'paused, time stands still and nothing is drawn');
+  await first.stage.click(spot);
+  await expect(first.stage).toHaveAttribute('data-argument', 'playing');
+  await expect.poll(at).toBeGreaterThan(Number(stopped.time));
+  await expect(first.stage).toHaveAttribute('data-argument', 'done', { timeout: 60000 });
   await expect(first.stage).toHaveAttribute('data-plays', '2');
-  assert.ok(Number(await attribute(first, 'time')) > 0.3, 'the story does not start over');
-  // Leaving lands on the resting pose.
+  await expect(first.button).toHaveAccessibleName('Play the argument again');
+  // A double click plays it, and leaving while paused lands on the resting pose.
+  await first.stage.dblclick(spot);
+  await expect(first.stage).toHaveAttribute('data-plays', '3');
+  await expect(first.stage).toHaveAttribute('data-argument', 'playing');
+  await expect.poll(at).toBeGreaterThan(0.5);
+  await first.stage.click(spot);
+  await expect(first.stage).toHaveAttribute('data-argument', 'paused');
   await away(first.page);
   await expect(first.stage).toHaveAttribute('data-argument', 'done');
   await back(first.page);
   await expect(first.stage).toHaveAttribute('data-time', '0.00');
+  await first.page.mouse.move(0, 0);
 
-  // The keyboard reaches it once and plays it.
+  // The keyboard reaches it once, plays it, stops it and carries it on.
   await first.button.focus();
   await first.page.keyboard.press('Enter');
-  await expect(first.stage).toHaveAttribute('data-plays', '3');
-  await expect(first.stage).toHaveAttribute('data-argument', 'done', { timeout: 30000 });
-  await first.page.keyboard.press(' ');
   await expect(first.stage).toHaveAttribute('data-plays', '4');
-  await expect(first.stage).toHaveAttribute('data-argument', 'done', { timeout: 30000 });
+  await expect.poll(at).toBeGreaterThan(0.5);
+  await first.page.keyboard.press('Enter');
+  await expect(first.stage).toHaveAttribute('data-argument', 'paused');
+  await first.page.keyboard.press(' ');
+  await expect(first.stage).toHaveAttribute('data-argument', 'done', { timeout: 60000 });
+  await first.page.keyboard.press(' ');
+  await expect(first.stage).toHaveAttribute('data-plays', '5');
+  await expect(first.stage).toHaveAttribute('data-argument', 'done', { timeout: 60000 });
 
   // A sideways drag turns the stage, which swings back; it is not a press.
   const box = await first.stage.boundingBox();
@@ -189,7 +214,7 @@ export async function checkHero(browser, name, base, trackCspViolations) {
   assert.ok(await yaw() <= 0.27, 'turning stops at 15 degrees');
   await first.page.mouse.up();
   await expect.poll(yaw).toBe(0);
-  await expect(first.stage).toHaveAttribute('data-plays', '4');
+  await expect(first.stage).toHaveAttribute('data-plays', '5');
   assert.equal(await first.stage.evaluate((el) => getComputedStyle(el).touchAction), 'pan-y pinch-zoom');
   await first.stage.locator('canvas').evaluate((canvas) => canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
   await still(first);
@@ -209,7 +234,7 @@ export async function checkHero(browser, name, base, trackCspViolations) {
   await still(late);
   await live(late);
   assert.deepEqual(await late.stage.boundingBox(), waiting, 'no jump when late code takes over');
-  await expect(late.stage).toHaveAttribute('data-argument', 'done', { timeout: 30000 });
+  await expect(late.stage).toHaveAttribute('data-argument', 'done', { timeout: 60000 });
   await expect(late.stage).toHaveAttribute('data-plays', '1');
   await late.done();
 
@@ -224,7 +249,7 @@ export async function checkHero(browser, name, base, trackCspViolations) {
   });
   // The renderer reports the refused context on the console, not as a page error.
   for (const run of [never, throwing]) {
-    await expect(run.hero).toHaveAttribute('data-failed', '', { timeout: 30000 });
+    await expect(run.hero).toHaveAttribute('data-failed', '', { timeout: 60000 });
     await still(run);
     await run.done();
   }
@@ -233,7 +258,7 @@ export async function checkHero(browser, name, base, trackCspViolations) {
   // A context lost in the middle of the argument goes back to the still.
   const cut = await open();
   await live(cut);
-  await expect(cut.stage).toHaveAttribute('data-argument', 'playing', { timeout: 30000 });
+  await expect(cut.stage).toHaveAttribute('data-argument', 'playing', { timeout: 60000 });
   await cut.stage.locator('canvas').evaluate((canvas) => canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
   await still(cut);
   await cut.done();
@@ -261,6 +286,8 @@ export async function checkHero(browser, name, base, trackCspViolations) {
     return quality();
   };
   await expect.poll(again, { timeout: 90000 }).toBe(4);
+  // Longer frames from here on: still too slow, and the story takes fewer of them.
+  await slow.page.evaluate(() => { window.__step = 100; });
   // Motion is drawn with one device pixel per CSS pixel, the picture that stays
   // with all of them. Every frame is looked at in the task that drew it.
   await expect(slow.stage).toHaveAttribute('data-argument', 'done', { timeout: 60000 });
@@ -299,7 +326,8 @@ export async function checkHero(browser, name, base, trackCspViolations) {
   await slow.done();
 
   const capped = await paced(33.4);
-  await expect(capped.stage).toHaveAttribute('data-argument', 'done', { timeout: 60000 });
+  // Enough frames to have been judged several times over.
+  await expect.poll(async () => Number(await attribute(capped, 'frames')), { timeout: 90000 }).toBeGreaterThan(80);
   await expect(capped.stage).toHaveAttribute('data-quality', '0');
   await capped.done();
 
@@ -319,5 +347,5 @@ export async function checkHero(browser, name, base, trackCspViolations) {
     await expect.poll(() => phone.page.evaluate(() => scrollY)).toBeGreaterThan(before + 100);
     await phone.done();
   }
-  return 'hero plays once, gaze, press, keyboard, drag, leaving early, idle, quality down and up, late, missing and broken code, lost context, touch and fallbacks';
+  return 'hero plays once, gaze, press, pause, keyboard, drag, leaving early, idle, quality down and up, late, missing and broken code, lost context, touch and fallbacks';
 }

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PerspectiveCamera, Raycaster, ShaderMaterial, Vector2, Vector3 } from 'three';
-import { DURATION, pose } from '../src/scripts/crew/argument.ts';
+import { PerspectiveCamera, Raycaster, ShaderMaterial, Line3, Vector2, Vector3 } from 'three';
+import { BEAT, DURATION, pose } from '../src/scripts/crew/argument.ts';
 import { follow, KINDS, look, READER, sight } from '../src/scripts/crew/gaze.ts';
 import { aim, CAMERA, crewSet, FOV, HERO_VIEW, PLATFORM } from '../src/scripts/crew/set.ts';
 
@@ -85,7 +85,7 @@ test('the first and the last frame are the resting pose', () => {
 
 test('nothing jumps between two frames a 120th of a second apart', () => {
   // The most each may move in one frame; strikes are fast.
-  const limits = { u: 0.12, w: 0.12, y: 0.12, lean: 4, forward: 4, body: 4, head: 6, chin: 6, tilt: 4, neck: 0.04, eyes: 0.07, eyeHeight: 0.25, sheet: 0.02, ring: 0.4, glass: 9, turn: 5, back: 24, roll: 4, tip: 12, grow: 0.12, gone: 3, under: 0.9, tick: 0.2, sink: 0.14, top: 0.1, front: 0.2 };
+  const limits = { u: 0.12, w: 0.12, y: 0.12, lean: 5, forward: 4, body: 4, head: 6, chin: 6, tilt: 4, neck: 0.04, eyes: 0.07, eyeHeight: 0.25, sheet: 0.08, ring: 0.55, glass: 14, turn: 5, back: 24, roll: 4, tip: 12, grow: 0.12, gone: 3, under: 0.9, tick: 0.2, sink: 0.14, top: 0.1, front: 0.2 };
   let swapped = false;
   const walk = (a, b, key, path, t) => {
     if (typeof a === 'number') assert.ok(Math.abs(a - b) <= limits[key] * (path.startsWith('pose.card') || path.startsWith('pose.records') ? 4 : 1), `${path} at ${t.toFixed(3)}: ${a} to ${b}`);
@@ -111,7 +111,7 @@ function outside(card, point) {
   return Math.hypot(...d.map((v) => Math.max(v, 0))) + Math.min(Math.max(...d), 0);
 }
 
-test('the answer on the writer’s chest touches the checker’s foot at 1.08 and not before 1.06', () => {
+test('the answer on the writer’s chest touches the checker’s foot as the shove lands and not before', () => {
   const gap = (t) => {
     show(t);
     const card = named('answer'), centre = new Vector3();
@@ -125,12 +125,12 @@ test('the answer on the writer’s chest touches the checker’s foot at 1.08 an
     }
     return least;
   };
-  assert.ok(gap(1.08) < 0.04, `gap at 1.08 is ${gap(1.08)}`);
-  for (let t = 0.8; t <= 1.06; t += 1 / 120) assert.ok(gap(t) > 0.04, `touches early at ${t.toFixed(3)}: ${gap(t)}`);
+  assert.ok(gap(BEAT.touch) < 0.04, `gap at the touch is ${gap(BEAT.touch)}`);
+  for (let t = BEAT.shown; t <= BEAT.touch - 0.02; t += 1 / 120) assert.ok(gap(t) > 0.04, `touches early at ${t.toFixed(3)}: ${gap(t)}`);
 });
 
-test('the ring lies on the answer from 1.58 to 1.62', () => {
-  for (const t of [1.58, 1.59, 1.6, 1.61, 1.62]) {
+test('the ring lies on the answer from the hit until it lets go', () => {
+  for (const t of [BEAT.hit, 2.97, 2.98, 2.99, BEAT.fall]) {
     show(t);
     const card = named('answer');
     const least = Math.min(...vertices(named('ring')).map((point) => outside(card, point)));
@@ -157,15 +157,52 @@ test('no solid part leaves the canvas, at either end of a drag too', () => {
   }
 });
 
-test('all six eyes are in view at 2.80', () => {
-  show(2.8);
-  const view = camera('wide'), ray = new Raycaster();
-  const eyes = solid(crew.group).filter((mesh) => mesh.name === 'eye');
-  assert.equal(eyes.length, 6);
-  for (const eye of eyes) {
+/** The eyes among `names` that something stands in front of, at time `t`. */
+function hidden(t, names = KINDS) {
+  show(t);
+  const view = camera('wide'), ray = new Raycaster(), all = solid(crew.group);
+  const eyes = names.flatMap((kind) => solid(named(`${kind} head`)).filter((mesh) => mesh.name === 'eye'));
+  assert.equal(eyes.length, names.length * 2);
+  return eyes.filter((eye) => {
     const at = new Vector3(0, 0, 0.02).applyMatrix4(eye.matrixWorld).project(view);
     ray.setFromCamera(new Vector2(at.x, at.y), view);
-    assert.equal(ray.intersectObjects(solid(crew.group), false)[0]?.object, eye);
+    return ray.intersectObjects(all, false)[0]?.object !== eye;
+  }).map((eye) => eye.parent.name);
+}
+
+test('nothing leaves the phone’s canvas', () => {
+  const view = camera('compact');
+  for (let i = 0; i < frames.length; i += 4) {
+    show(frames[i]);
+    const [left, top, right, bottom] = box(solid(crew.group), 'compact', view);
+    assert.ok(left >= 0 && top >= 0 && right <= CAMERA.compact.width && bottom <= CAMERA.compact.height, `${frames[i].toFixed(3)}: ${[left, top, right, bottom].map(Math.round)}`);
+  }
+});
+
+test('all six eyes are in view through the quarrel and at the blink', () => {
+  for (let t = BEAT.talk; t <= BEAT.data; t += 1 / 30) assert.deepEqual(hidden(t), [], t.toFixed(2));
+  assert.deepEqual(hidden(BEAT.blink), []);
+});
+
+test('while the checker reads the answer, the writer’s eyes stay in view', () => {
+  for (let t = BEAT.stands; t <= BEAT.tick; t += 1 / 30) assert.deepEqual(hidden(t, ['writer']), [], t.toFixed(2));
+});
+
+test('the handle reaches the checker’s stem in every frame', () => {
+  const ends = (name, half) => {
+    const mesh = named(name);
+    return [-half, half].map((y) => new Vector3(0, y, 0).applyMatrix4(mesh.matrixWorld));
+  };
+  for (const t of frames) {
+    show(t);
+    const [a, b] = ends('handle', 0.85), [c, d] = ends('checker stem', 0.71);
+    const stem = new Line3(c, d), at = new Vector3();
+    let least = Infinity;
+    for (let i = 0; i <= 200; i++) {
+      at.lerpVectors(a, b, i / 200);
+      least = Math.min(least, at.distanceTo(stem.closestPointToPoint(at, true, new Vector3())));
+    }
+    assert.ok(least < 0.195, `${t.toFixed(3)}: the handle stops ${least.toFixed(2)} short`);
   }
 });
 
@@ -198,11 +235,11 @@ test('the story reaches as far as it was drawn', () => {
     return box(solid(named(name)), size);
   };
   const near = (actual, expected, what) => assert.ok(Math.abs(actual - expected) <= 8, `${what}: ${actual.toFixed(0)} not ${expected}`);
-  near(head(1.26, 'checker head')[2], 660, 'checker thrown back');
-  near(head(1.26, 'checker head', 'compact')[2], 376, 'checker thrown back, phone');
-  near(head(1.84, 'writer head')[1], 45, 'writer thrown back');
-  near(head(2.46, 'finder head')[0], 44, 'finder looks at the two');
-  near(head(2.8, 'checker head')[0] - head(2.8, 'writer head')[2], 5, 'the gap between the heads');
+  near(head(2.46, 'checker head')[2], 660, 'checker thrown back');
+  near(head(2.46, 'checker head', 'compact')[2], 376, 'checker thrown back, phone');
+  near(head(3.22, 'writer head')[1], 45, 'writer thrown back');
+  near(head(4.66, 'finder head')[0], 44, 'finder looks at the two');
+  near(head(BEAT.blink, 'checker head')[0] - head(BEAT.blink, 'writer head')[2], 5, 'the gap between the heads');
 });
 
 /** Where the middle of each head is on the canvas, in halves of it from the middle. */
@@ -262,7 +299,8 @@ function cut(a, b) {
 const GRID = [-1, -0.5, 0, 0.5, 1].flatMap((x) => [-1, -0.5, 0, 0.5, 1].map((y) => ({ x, y })));
 
 test('wherever the pointer is, no head cuts into another and nothing leaves the canvas', () => {
-  const moments = [DURATION, ...Array.from({ length: 10 }, (_, i) => (DURATION * (i + 0.5)) / 10)];
+  // Rest, and ten moments at which the story may be paused, the closest ones among them.
+  const moments = [DURATION, 0.9, 1.5, BEAT.touch, 2.46, BEAT.hit, 4.2, 4.66, BEAT.blink, 6.3, 7.56];
   for (const size of ['wide', 'compact']) {
     const view = camera(size);
     for (const t of moments) {

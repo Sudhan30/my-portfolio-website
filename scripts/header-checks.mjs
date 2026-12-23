@@ -82,7 +82,8 @@ export async function checkHeaders(browser, base, trackCspViolations) {
     await settled(hidden);
     await hidden.done();
 
-    const below = await open(route, { viewport: { width: 390, height: 360 } });
+    // Short enough that less than 0.6 of the object shows under the 56 px header.
+    const below = await open(route, { viewport: { width: 390, height: 328 } });
     await expect(below.stage).toHaveAttribute('data-action', 'rest', { timeout: 30000 });
     await below.page.waitForTimeout(1500);
     await expect(below.stage).toHaveAttribute('data-action', 'rest');

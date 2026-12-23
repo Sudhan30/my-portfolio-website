@@ -21,6 +21,9 @@ for(const path of files.filter(path=>path.endsWith('.html'))) {
     assert.doesNotMatch(copy, /\b(?!(?:0|100)%)\d+%|\$\s*\d|\b\d+(?:\.\d+)?\s*(?:[mkb]\b|million|billion|thousand|\+)/i, path);
     assert.ok(!html.includes('story-metrics'), path);
   }
+  // The shared styles come first, so that a page's own file can override them.
+  const sheets=[...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(match=>match[1]);
+  assert.match(sheets[0]??'',/^\/_astro\/Base\.[\w-]+\.css$/,`${path}: Base.css first, not ${sheets.join(', ')}`);
   assert.match(html,/rel="canonical" href="https:\/\/sudharsana\.dev\//);
   for(const name of ['property="og:image"','name="twitter:image"'])assert.ok(html.includes(`${name} content="https://sudharsana.dev/social-crew.png"`),path);
   for(const name of ['property="og:image:alt"','name="twitter:image:alt"'])assert.match(html,new RegExp(`${name} content="[^"]+"`),path);
