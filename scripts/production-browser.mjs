@@ -97,6 +97,8 @@ async function checkEdges(page, width) {
   // Logo lists indent their text, and on a phone a case's meta follows its title.
   const stray = await page.evaluate(({ allowed, width }) => [...document.querySelectorAll('main :is(h1, h2, h3, h4, p)')]
     .filter((el) => !el.closest('.careers, .credentials, [data-stage], .room-stage') && !el.matches('.hero-caption'))
+    // Text for screen readers only has no place on the grid.
+    .filter((el) => el.getClientRects().length && el.getBoundingClientRect().width > 1 && getComputedStyle(el).clipPath === 'none')
     .filter((el) => !(width <= 740 && el.matches('.cases .meta')))
     .map((el) => ({ left: el.getBoundingClientRect().left, text: el.textContent.trim().slice(0, 30) }))
     .filter(({ left }) => !allowed.some((x) => Math.abs(left - x) <= 1.5)), { allowed: columns[width], width });
