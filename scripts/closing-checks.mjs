@@ -1,5 +1,5 @@
-// The closing band: its picture goes live, watches the mouse anywhere in the
-// band, and stays a picture wherever there is no mouse to watch.
+// The closing band: its picture goes live, watches the mouse over the band and
+// the footer, and stays a picture wherever there is no mouse to watch.
 import assert from 'node:assert/strict';
 import { expect } from '../design-package/node_modules/@playwright/test/index.mjs';
 import { read } from './hero-checks.mjs';
@@ -103,6 +103,13 @@ export async function checkClosing(browser, name, base, trackCspViolations) {
     assert.equal(seen.count, 6, `${what}: all six eyes are in view`);
     seen.heads.forEach((head, i) => assert.ok(towards(head, rest.heads[i]), `${what}: head ${i} from ${JSON.stringify(rest.heads[i])} to ${JSON.stringify(head)}`));
   }
+  // The footer, right under them, is still theirs.
+  const link = await page.locator('.site-footer a').last().boundingBox();
+  await page.mouse.move(link.x + link.width / 2, link.y + link.height / 2);
+  await settled();
+  const down = await look();
+  assert.equal(down.count, 6, 'a footer link: all six eyes are in view');
+  down.heads.forEach((head, i) => assert.ok(head.y - rest.heads[i].y > 1.5, `a footer link: head ${i} from ${JSON.stringify(rest.heads[i])} to ${JSON.stringify(head)}`));
   const frames = await host.getAttribute('data-frames');
   await page.waitForTimeout(1500);
   assert.equal(await host.getAttribute('data-frames'), frames, 'nothing is drawn while nothing moves');

@@ -1,5 +1,5 @@
-// The closing band's crew: its picture, live, and watching the mouse anywhere in
-// the band. No story, no press: at rest it is the picture itself.
+// The closing band's crew: its picture, live, and watching the mouse from the
+// band's top edge down to the end of the page. No story, no press: at rest it is the picture itself.
 import { createStage } from '../stage/stage.ts';
 import { KINDS, look as gazeAt } from './gaze.ts';
 import { aim, CAMERA, CLOSING_REACH, closingPose, crewSet, HERO_VIEW, light } from './set.ts';
@@ -12,7 +12,7 @@ export function mount(host: HTMLElement, mouse: Mouse) {
   const band = host.closest<HTMLElement>('.closing')!;
   const crew = crewSet();
   crew.group.rotation.y = HERO_VIEW.azimuth;
-  /** Where the mouse is over the band, in halves of the picture from its middle. */
+  /** Where the mouse is that they watch, in halves of the picture from its middle. */
   let over: { x: number; y: number } | null = null;
   const now = { mix: 0 };
 
@@ -50,13 +50,14 @@ export function mount(host: HTMLElement, mouse: Mouse) {
     crew.set(at);
   }
 
+  /** The footer under the band is theirs too; only over the band do they ask for the canvas. */
   function place() {
     const point = mouse.at;
     if (!point) return null;
     const around = band.getBoundingClientRect();
-    if (point.x < around.left || point.x > around.right || point.y < around.top || point.y > around.bottom) return null;
+    if (point.y < around.top) return null;
     const box = host.getBoundingClientRect();
-    return { x: ((point.x - box.left) / box.width) * 2 - 1, y: 1 - ((point.y - box.top) / box.height) * 2 };
+    return { x: ((point.x - box.left) / box.width) * 2 - 1, y: 1 - ((point.y - box.top) / box.height) * 2, onBand: point.y <= around.bottom };
   }
 
   /** The mouse moved, or the page under it. */
@@ -64,7 +65,7 @@ export function mount(host: HTMLElement, mouse: Mouse) {
     const next = place();
     if (next?.x === over?.x && next?.y === over?.y) return;
     // Another stage may still hold the canvas.
-    if (next) stage.claim();
+    if (next?.onBand) stage.claim();
     over = next;
     stage.invalidate();
   }
