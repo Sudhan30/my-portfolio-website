@@ -3,6 +3,56 @@
 import assert from 'node:assert/strict';
 import { expect } from '../design-package/node_modules/@playwright/test/index.mjs';
 
+/**
+ * In a screenshot of the stage: the middle of each head's pair of eyes, left to
+ * right, and how many pixels differ from a second screenshot.
+ */
+async function read(page, shot, other) {
+  return page.evaluate(async ([first, second]) => {
+    const pixels = async (data) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const canvas = new OffscreenCanvas(image.width, image.height), pen = canvas.getContext('2d', { willReadFrequently: true });
+      pen.drawImage(image, 0, 0);
+      return { d: pen.getImageData(0, 0, image.width, image.height).data, w: image.width, h: image.height };
+    };
+    const { d, w, h } = await pixels(first);
+    let changed = 0;
+    if (second) {
+      const b = await pixels(second);
+      for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - b.d[i]) + Math.abs(d[i + 1] - b.d[i + 1]) + Math.abs(d[i + 2] - b.d[i + 2]) > 24) changed++;
+    }
+    // An eye is a patch of white with the dark plate all round it.
+    const white = (i) => d[i * 4] > 180 && d[i * 4 + 1] > 180 && d[i * 4 + 2] > 180;
+    const dark = (i) => d[i * 4] < 70 && d[i * 4 + 2] < 120;
+    const seen = new Uint8Array(w * h), eyes = [];
+    for (let start = 0; start < w * h * 0.34; start++) {
+      if (seen[start] || !white(start)) continue;
+      const patch = [start];
+      seen[start] = 1;
+      let edge = 0, ringed = 0;
+      for (let n = 0; n < patch.length && patch.length < 3000; n++) {
+        for (const step of [-1, 1, -w, w]) {
+          const next = patch[n] + step;
+          if (white(next)) { if (!seen[next]) { seen[next] = 1; patch.push(next); } continue; }
+          edge++;
+          if ([1, 2, 3, 4].some((far) => dark(patch[n] + step * far))) ringed++;
+        }
+      }
+      const across = patch.map((i) => i % w), down = patch.map((i) => Math.floor(i / w));
+      // Taller than wide, which the sheet in the writer's slot is not.
+      const upright = Math.max(...down) - Math.min(...down) > Math.max(...across) - Math.min(...across);
+      if (upright && patch.length > 60 && patch.length < 3000 && ringed / edge > 0.8) {
+        eyes.push({ x: patch.reduce((sum, i) => sum + (i % w), 0) / patch.length, y: patch.reduce((sum, i) => sum + Math.floor(i / w), 0) / patch.length });
+      }
+    }
+    eyes.sort((a, b) => a.x - b.x);
+    const heads = [0, 2, 4].map((i) => eyes[i + 1] && { x: (eyes[i].x + eyes[i + 1].x) / 2, y: (eyes[i].y + eyes[i + 1].y) / 2 });
+    return { count: eyes.length, heads, changed };
+  }, [shot.toString('base64'), other?.toString('base64')]);
+}
+
 export async function checkHero(browser, name, base, trackCspViolations) {
   const open = async (options = {}, init, before) => {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
@@ -79,6 +129,28 @@ export async function checkHero(browser, name, base, trackCspViolations) {
   const frames = await attribute(first, 'frames');
   await first.page.waitForTimeout(1500);
   assert.equal(await attribute(first, 'frames'), frames, 'nothing is drawn while nothing moves');
+
+  // All three watch the pointer, and go back when it leaves.
+  const eyes = await browser.newPage();
+  const settled = async (run) => {
+    await run.page.waitForTimeout(150);
+    await expect(run.stage).toHaveAttribute('data-idle', 'true', { timeout: 30000 });
+  };
+  const resting = await first.stage.screenshot();
+  const area = await first.stage.boundingBox();
+  const gazed = [];
+  for (const x of [area.x + 40, area.x + area.width - 40]) {
+    await first.page.mouse.move(x, area.y + area.height * 0.3);
+    await settled(first);
+    gazed.push(await read(eyes, await first.stage.screenshot()));
+  }
+  for (const { count } of gazed) assert.equal(count, 6, 'all six eyes are in view');
+  gazed[0].heads.forEach((head, i) => assert.ok(gazed[1].heads[i].x - head.x >= 5, `head ${i}: eyes moved ${(gazed[1].heads[i].x - head.x).toFixed(1)} px`));
+  await first.page.mouse.move(0, 0);
+  await settled(first);
+  const { changed } = await read(eyes, await first.stage.screenshot(), resting);
+  assert.ok(changed < 200, `${changed} pixels differ from the resting picture`);
+  await eyes.close();
   await away(first.page);
   await first.page.waitForTimeout(400);
   await back(first.page);
@@ -247,5 +319,5 @@ export async function checkHero(browser, name, base, trackCspViolations) {
     await expect.poll(() => phone.page.evaluate(() => scrollY)).toBeGreaterThan(before + 100);
     await phone.done();
   }
-  return 'hero plays once, press, keyboard, drag, leaving early, idle, quality down and up, late, missing and broken code, lost context, touch and fallbacks';
+  return 'hero plays once, gaze, press, keyboard, drag, leaving early, idle, quality down and up, late, missing and broken code, lost context, touch and fallbacks';
 }

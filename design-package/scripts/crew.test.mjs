@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PerspectiveCamera, Raycaster, ShaderMaterial, Vector2, Vector3 } from 'three';
 import { DURATION, pose } from '../src/scripts/crew/argument.ts';
+import { follow, KINDS, look, READER, sight } from '../src/scripts/crew/gaze.ts';
 import { aim, CAMERA, crewSet, FOV, HERO_VIEW, PLATFORM } from '../src/scripts/crew/set.ts';
 
 const frames = Array.from({ length: Math.round(DURATION * 120) + 1 }, (_, i) => Math.min(DURATION, i / 120));
@@ -202,4 +203,77 @@ test('the story reaches as far as it was drawn', () => {
   near(head(1.84, 'writer head')[1], 45, 'writer thrown back');
   near(head(2.46, 'finder head')[0], 44, 'finder looks at the two');
   near(head(2.8, 'checker head')[0] - head(2.8, 'writer head')[2], 5, 'the gap between the heads');
+});
+
+/** Where the middle of each head is on the canvas, in halves of it from the middle. */
+function headsAt(at, size) {
+  show(at);
+  const view = camera(size);
+  return Object.fromEntries(KINDS.map((kind) => [kind, named(`${kind} head`).getWorldPosition(new Vector3()).project(view)]));
+}
+
+/** A pose in which all three have finished turning to `pointer`. */
+function watching(t, pointer, size) {
+  const heads = headsAt(t, size), posed = pose(t);
+  for (const kind of KINDS) {
+    const to = sight(pointer, heads[kind]);
+    look(posed[kind], { ...to, ...follow(to, posed[kind]) }, 1);
+  }
+  return posed;
+}
+
+test('each of the three looks where the pointer is', () => {
+  const rest = pose(DURATION), heads = headsAt(DURATION, 'wide');
+  for (const kind of KINDS) {
+    const { x, y } = heads[kind];
+    const toward = (dx, dy) => watching(DURATION, { x: x + dx, y: y + dy }, 'wide')[kind];
+    assert.ok(toward(0.8, 0).eyes[0] > toward(-0.8, 0).eyes[0] + 0.15, `${kind}: eyes follow to the right`);
+    assert.ok(toward(0.8, 0).head > toward(-0.8, 0).head, `${kind}: the head follows`);
+    assert.ok(toward(0, 0.8).eyes[1] > toward(0, -0.8).eyes[1] + 0.02, `${kind}: up is up`);
+    assert.ok(toward(0, 0.8).chin > toward(0, -0.8).chin, `${kind}: the chin follows`);
+    assert.deepEqual(sight({ x, y }, heads[kind]), { ...READER }, `${kind}: its own face is the reader`);
+    for (const dx of [-2, -0.3, 0.3, 2]) {
+      for (const dy of [-2, 0, 2]) {
+        const posed = toward(dx, dy);
+        assert.ok(Math.abs(posed.head - rest[kind].head) <= 14, `${kind} turns ${posed.head - rest[kind].head}`);
+        assert.ok(Math.abs(posed.eyes[0]) <= 0.201 && posed.eyes[1] >= -0.101 && posed.eyes[1] <= 0.061, `${kind} eyes ${posed.eyes}`);
+      }
+    }
+  }
+});
+
+/** Whether two heads cut into each other: the separating axis test on their boxes. */
+function cut(a, b) {
+  const box = (name) => {
+    const at = new Vector3(), axes = [new Vector3(), new Vector3(), new Vector3()];
+    named(name).matrixWorld.extractBasis(...axes);
+    named(name).getWorldPosition(at);
+    return { at, axes, half: [0.66, 0.45, 0.36] };
+  };
+  const p = box(a), q = box(b), between = q.at.clone().sub(p.at);
+  const all = [...p.axes, ...q.axes, ...p.axes.flatMap((u) => q.axes.map((v) => u.clone().cross(v)))];
+  return all.every((axis) => {
+    if (axis.lengthSq() < 1e-8) return true;
+    const radius = ({ axes, half }) => axes.reduce((sum, u, i) => sum + Math.abs(u.dot(axis)) * half[i], 0);
+    return Math.abs(between.dot(axis)) < radius(p) + radius(q);
+  });
+}
+
+const GRID = [-1, -0.5, 0, 0.5, 1].flatMap((x) => [-1, -0.5, 0, 0.5, 1].map((y) => ({ x, y })));
+
+test('wherever the pointer is, no head cuts into another and nothing leaves the canvas', () => {
+  const moments = [DURATION, ...Array.from({ length: 10 }, (_, i) => (DURATION * (i + 0.5)) / 10)];
+  for (const size of ['wide', 'compact']) {
+    const view = camera(size);
+    for (const t of moments) {
+      for (const pointer of GRID) {
+        const posed = watching(t, pointer, size);
+        show(posed);
+        const where = `${size} ${t.toFixed(2)} ${pointer.x},${pointer.y}`;
+        for (const [a, b] of [['finder head', 'writer head'], ['writer head', 'checker head'], ['finder head', 'checker head']]) assert.ok(!cut(a, b), `${where}: ${a} cuts ${b}`);
+        const [left, top, right, bottom] = box(KINDS.map((kind) => named(`${kind} head`)).flatMap(solid), size, view);
+        assert.ok(left >= 0 && top >= 0 && right <= CAMERA[size].width && bottom <= CAMERA[size].height, `${where}: ${[left, top, right, bottom].map(Math.round)}`);
+      }
+    }
+  }
 });
