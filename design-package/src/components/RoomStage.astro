@@ -52,10 +52,13 @@ const { alt, caption } = focusObjects[index]!;
   /* Unseen rather than hidden, so that the description stays readable. With no
      script, or nothing to play, the finished picture is all there is. */
   .room-live .start { opacity: 0; }
-  .room-live:global(.is-armed):not([data-action='done']) .start { opacity: 1; }
-  .room-live:global(.is-armed):not([data-action='done']) .done { opacity: 0; }
-  .room-live:global(.is-pictured) img.start, .room-live:global(.is-pictured) img.done { opacity: 0; }
-  /* A canvas that has just arrived still holds another room's picture. */
+  /* On screen only: paper always gets the finished picture. */
+  @media screen {
+    .room-live:global(.is-armed):not([data-action='done']) .start { opacity: 1; }
+    .room-live:global(.is-armed):not([data-action='done']) .done { opacity: 0; }
+    /* A canvas on top has the picture now; a still under it would double it. */
+    .room-live:global(.is-pictured)[data-action] img.start, .room-live:global(.is-pictured)[data-action] img.done { opacity: 0; }
+  }
   .room-live[data-live]:not(:global(.is-drawn)) :global(canvas:last-child) { visibility: hidden; }
   .room-live[data-dragging] { cursor: grabbing; }
   /* For the keyboard and screen readers: a mouse press goes to the stage itself. */
@@ -75,8 +78,6 @@ const { alt, caption } = focusObjects[index]!;
   .room-live button:focus-visible { outline: 2px solid #204fc7; outline-offset: -4px; }
   .room-result { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   @media print {
-    .room-live img.start { opacity: 0 !important; }
-    .room-live img.done { opacity: 1 !important; }
     .room-live :global(canvas), .room-live button, .room-result { display: none; }
   }
 </style>
