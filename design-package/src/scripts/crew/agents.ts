@@ -6,7 +6,7 @@ import {
   type BufferGeometry, type Material, type Object3D,
 } from 'three';
 import { PAPER, paper } from '../stage/paper.ts';
-import { trayed } from './argument.ts';
+import { SLOT, trayed } from './argument.ts';
 
 export const NAVY = '#18335c';
 const PLATE = '#0c2e61';
@@ -46,6 +46,8 @@ export const REST: Record<Kind, AgentPose> = {
 const stocks = new Map<string, ReturnType<typeof paper>>();
 /** The paper a colour is cut from. */
 export const stock = (colour: string) => stocks.get(colour) ?? stocks.set(colour, paper({ colour, even: true })).get(colour)!;
+/** Long enough for the round end to vanish inside the checker's stem. */
+const HANDLE = 1.7;
 const bright = new MeshStandardMaterial({ color: '#ffffff', roughness: 0.82, emissive: '#ffffff', emissiveIntensity: 0.22 });
 
 export function part(geometry: BufferGeometry, colour: string | Material, parent: Object3D, x = 0, y = 0, z = 0) {
@@ -129,9 +131,9 @@ function finderBody(on: Object3D) {
 
 function writerBody(on: Object3D) {
   const box = slab(1.56, 1.26, 0.96, 0.14, PAPER.pale, on, 0, 0.63, 0);
-  mark(on, 0.96, 0, 0.92, 1.36, 0.12, NAVY);
+  mark(on, 0.96, 0, SLOT.y, 1.36, 0.12, NAVY);
   rod(0.36, 0.24, PAPER.mist, on, 0, 1.36, 0);
-  const sheet = part(cached('sheet', () => new BoxGeometry(1.26, 0.04, 1)), PAPER.warm, on, 0, 0.92, 0);
+  const sheet = part(cached('sheet', () => new BoxGeometry(1.26, 0.04, 1)), PAPER.warm, on, 0, SLOT.y, 0);
   return { box, sheet };
 }
 
@@ -171,7 +173,7 @@ export function agent(kind: Kind): Agent {
     ring = part(cached('ring', () => new TorusGeometry(0.41, 0.07, 20, 72)), NAVY, group);
     ring.rotation.order = 'YXZ';
     ring.name = 'ring';
-    handle = rod(0.15, 1.55, NAVY, group);
+    handle = rod(0.15, HANDLE, NAVY, group);
   }
   const { head, eyes } = makeHead(turn);
   head.name = `${kind} head`;
@@ -207,7 +209,7 @@ export function agent(kind: Kind): Agent {
       if (sheet) {
         sheet.visible = pose.sheet > 0.001;
         sheet.scale.z = Math.max(0.001, pose.sheet);
-        sheet.position.z = 0.49 + pose.sheet / 2;
+        sheet.position.z = SLOT.z + pose.sheet / 2;
       }
       if (ring && handle) {
         const [u, w, high] = pose.ring;
@@ -222,7 +224,7 @@ export function agent(kind: Kind): Agent {
         along.addScaledVector(facing, -along.dot(facing)).normalize();
         grip.copy(centre).addScaledVector(along, 0.43);
         along.copy(joint).sub(grip).normalize();
-        handle.position.copy(grip).addScaledVector(along, 1.55 / 2);
+        handle.position.copy(grip).addScaledVector(along, HANDLE / 2);
         handle.quaternion.setFromUnitVectors(up, along);
       }
     },

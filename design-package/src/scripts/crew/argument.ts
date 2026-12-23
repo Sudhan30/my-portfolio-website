@@ -12,7 +12,7 @@ export const ANSWER = { w: 1.3, h: 0.9, d: 0.1, y: STACK.high * 3, back: 10 } as
 export const RING = { u: 0.44, w: 1.72, y: 0.94 } as const;
 /** How far the reader looks down, which the ring faces. */
 export const FACE = 0.44 / RAD;
-const SLOT = { y: 0.92, z: 0.49 } as const;
+export const SLOT = { y: 1.1, z: 0.49 } as const;
 export const SHEET = 0.1;
 const TRAY_TURN = 26;
 /** Where the `n`th record from the front stands in the finder's tray. */
